@@ -62,3 +62,10 @@ def test_to_times_interpolates_and_clamps():
     da = xr.DataArray([0.0, 0.9, 1.2], coords={"step": [0, 3, 6], "valid_time": ("step", vt)}, dims=("step",))
     out = to_times(da, pd.DatetimeIndex(["2026-12-14T01:30", "2026-12-14T06:00"]), clamp=(0.0, 1.0))
     assert np.allclose(out.values, [0.45, 1.0])
+
+
+def test_to_times_ignores_reference_time_coord():
+    vt = pd.date_range("2026-12-14T00:00", periods=2, freq="3h")
+    da = xr.DataArray([0.0, 0.6], coords={"step": [0, 3], "valid_time": ("step", vt), "time": np.datetime64("2026-12-14")}, dims=("step",))
+    out = to_times(da, pd.DatetimeIndex(["2026-12-14T01:30"]))
+    assert np.allclose(out.values, [0.3])

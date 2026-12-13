@@ -14,7 +14,8 @@ def to_grid(da: xr.DataArray, lat: np.ndarray, lon: np.ndarray) -> xr.DataArray:
 def to_times(da: xr.DataArray, times: pd.DatetimeIndex, clamp: tuple[float, float] | None = None) -> xr.DataArray:
     """Linear interpolation in time using the `valid_time` coordinate of the `step` dim."""
     vt = pd.DatetimeIndex(np.asarray(da["valid_time"].values)).tz_localize(None)
-    work = da.assign_coords(step=("step", vt.values)).rename(step="time")
+    work = da.drop_vars([c for c in ("time",) if c in da.coords and "time" not in da.dims])
+    work = work.assign_coords(step=("step", vt.values)).rename(step="time")
     if "valid_time" in work.coords:
         work = work.drop_vars("valid_time")
     target = pd.DatetimeIndex(times)

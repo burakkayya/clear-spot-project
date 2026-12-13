@@ -22,10 +22,10 @@ MAX_CONCURRENCY = 4
 _TYPE = {"oper": "fc", "wave": "fc", "scda": "fc", "scwv": "fc", "enfo": "ef", "waef": "ef"}
 
 
-def run_url(run: datetime, step: int, *, model: str = "ifs", stream: str = "oper") -> str:
+def run_url(run: datetime, step: int, *, model: str = "ifs", stream: str = "oper", type_: str | None = None) -> str:
     d = run.strftime("%Y%m%d")
     hh = run.strftime("%H")
-    return f"{BASE}/{d}/{hh}z/{model}/0p25/{stream}/{d}{hh}0000-{step}h-{stream}-{_TYPE[stream]}"
+    return f"{BASE}/{d}/{hh}z/{model}/0p25/{stream}/{d}{hh}0000-{step}h-{stream}-{type_ or _TYPE[stream]}"
 
 
 def parse_index(text: str) -> list[dict]:
@@ -69,10 +69,11 @@ def _fetch_range(url: str, entry: dict) -> bytes:
 
 
 def download_step(run: datetime, step: int, params: list[str], *, model: str = "ifs", stream: str = "oper",
-                  levels: dict[str, list[int]] | None = None, cache_dir: Path | None = None) -> dict[str, Path]:
+                  levels: dict[str, list[int]] | None = None, cache_dir: Path | None = None,
+                  type_: str | None = None) -> dict[str, Path]:
     """Download the selected messages of one step into `{sfc,pl}` GRIB files (cached)."""
-    url = run_url(run, step, model=model, stream=stream)
-    cache_dir = Path(cache_dir or RAW_DIR / "ecmwf") / f"{model}-{stream}-{run:%Y%m%d%H}"
+    url = run_url(run, step, model=model, stream=stream, type_=type_)
+    cache_dir = Path(cache_dir or RAW_DIR / "ecmwf") / f"{model}-{stream}{type_ or ''}-{run:%Y%m%d%H}"
     cache_dir.mkdir(parents=True, exist_ok=True)
     key = "-".join(sorted(params)) + ("-" + "-".join(f"{k}{'_'.join(map(str, v))}" for k, v in sorted(levels.items())) if levels else "")
     entries = select(parse_index(get_with_backoff(url + ".index").decode()), params, levels)
@@ -113,11 +114,11 @@ def _open_grib(path: Path, bbox=TURKEY_BBOX) -> xr.Dataset:
 
 
 def fetch(run: datetime, steps: list[int], params: list[str], *, model: str = "ifs", stream: str = "oper",
-          levels: dict[str, list[int]] | None = None, bbox=TURKEY_BBOX) -> xr.Dataset:
+          levels: dict[str, list[int]] | None = None, bbox=TURKEY_BBOX, type_: str | None = None) -> xr.Dataset:
     """Turkey subset with dims (step, [number], [level], latitude, longitude) and `valid_time`."""
     per_step = []
     for step in steps:
-        files = download_step(run, step, params, model=model, stream=stream, levels=levels)
+        files = download_step(run, step, params, model=model, stream=stream, levels=levels, type_=type_)
         dss = [_open_grib(p, bbox) for p in files.values()]
         ds = xr.merge(dss, compat="override") if len(dss) > 1 else dss[0]
         if "step" not in ds.dims:

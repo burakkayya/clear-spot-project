@@ -1,0 +1,234 @@
+"""Pipeline runs: live (every 10 min) and model (each ECMWF run) tiles for many 1° tiles."""
+from __future__ import annotations
+
+import logging
+import math
+from datetime import date, datetime, timedelta, timezone
+from typing import Callable
+
+import numpy as np
+import pandas as pd
+import xarray as xr
+
+from .config import GRID_STEP, MODEL_STEP, NOWCAST_STEPS, STEP_MINUTES, Settings
+from .export.encode import iso
+from .export.index import update_index
+from .export.live import build_live_tile
+from .export.model import build_model_tile
+from .export.validate import validate
+from .publish import Publisher, get_publisher
+from .scoring.inversion import fog_top_m
+from .scoring.precip import rate_and_type
+from .scoring.regrid import to_grid, to_times
+from .scoring.sunprob import sun_probability, transmittance
+from .sources import ecmwf
+from .sun.clearsky import dni_clear_grid, linke_for
+from .sun.geometry import solar_position_fast
+from .tiles import grid_coords
+
+log = logging.getLogger(__name__)
+
+OPER_SFC = ["tcc", "lcc", "mcc", "hcc", "2t", "10u", "10v", "tp", "ptype"]
+PL_LEVELS = [1000, 925, 850, 700]
+OPER_STEPS = list(range(0, 145, 3)) + list(range(150, 241, 6))
+LIVE_LAYERS: list[Callable] = []  # satellite nowcast hooks, filled by clearspot.nowcast (Task 15)
+Source = Callable[..., xr.Dataset]
+
+
+def _naive(t) -> pd.Timestamp:
+    ts = pd.Timestamp(t)
+    return ts.tz_convert("UTC").tz_localize(None) if ts.tzinfo else ts
+
+
+def steps_covering(run: datetime, start, end, available=OPER_STEPS) -> list[int]:
+    h0 = (_naive(start) - _naive(run)).total_seconds() / 3600
+    h1 = (_naive(end) - _naive(run)).total_seconds() / 3600
+    inside = [s for s in available if h0 <= s <= h1]
+    before = [s for s in available if s < h0][-1:]
+    after = [s for s in available if s > h1][:1]
+    return before + inside + after
+
+
+def _orography(source: Source, run: datetime) -> xr.DataArray | None:
+    try:
+        z = source(run, [0], ["z"])["z"]
+        return (z.isel(step=0) if "step" in z.dims else z) / 9.80665
+    except Exception as exc:  # orography is optional (falls back to sea level)
+        log.warning("orography unavailable: %s", exc)
+        return None
+
+
+def _elevation(orog: xr.DataArray | None, lat, lon) -> np.ndarray:
+    if orog is None:
+        return np.zeros((len(lat), len(lon)))
+    return np.maximum(to_grid(orog, lat, lon).values, 0.0)
+
+
+def _precip_rate(tp: xr.DataArray) -> xr.DataArray:
+    """mm/h from accumulated tp (m), assigned to the end of each interval."""
+    vt = pd.DatetimeIndex(tp["valid_time"].values)
+    vals = np.asarray(tp.values, float)
+    if len(vt) < 2:
+        return tp * 0
+    dt_h = (np.diff(vt.values) / np.timedelta64(1, "h")).astype(float)
+    d = np.diff(vals, axis=0) * 1000.0 / dt_h.reshape((-1,) + (1,) * (vals.ndim - 1))
+    d = np.concatenate([d[:1], d], axis=0)
+    return tp.copy(data=np.clip(d, 0, None))
+
+
+def _sunprob_grid(sfc: xr.Dataset, times: pd.DatetimeIndex, lat, lon, alt) -> np.ndarray:
+    la, lo = np.meshgrid(lat, lon, indexing="ij")
+    cl = {k: to_grid(to_times(sfc[k], times, clamp=(0, 1)), lat, lon).values for k in ("tcc", "lcc", "mcc", "hcc")}
+    el, _ = solar_position_fast(times, la, lo)
+    linke = linke_for(times[0], float(np.mean(lat)), float(np.mean(lon)))
+    dni = dni_clear_grid(times, el, alt, linke)
+    return sun_probability(dni, transmittance(cl["tcc"], cl["lcc"], cl["mcc"], cl["hcc"]), el)
+
+
+def _hourly(sfc: xr.Dataset, start, tid: str) -> dict[str, np.ndarray]:
+    hl, hn = grid_coords(tid, MODEL_STEP)
+    hours = pd.DatetimeIndex([start + pd.Timedelta(hours=h) for h in range(6)])
+    t2m = to_grid(to_times(sfc["2t"], hours), hl, hn).values - 273.15
+    u = to_grid(to_times(sfc["10u"], hours), hl, hn).values
+    v = to_grid(to_times(sfc["10v"], hours), hl, hn).values
+    speed = np.hypot(u, v)
+    dir_from = np.degrees(np.arctan2(-u, -v)) % 360
+    return {"t2m": np.clip(np.rint(t2m), -128, 127).astype(np.int8),
+            "wind10": np.clip(np.rint(speed * 4), 0, 255).astype(np.uint8),
+            "windDir": (np.rint(dir_from / 2) % 180).astype(np.uint8)}
+
+
+def live_fields(tid: str, times: pd.DatetimeIndex, sfc: xr.Dataset, pl: xr.Dataset,
+                orog: xr.DataArray | None) -> tuple[dict, dict]:
+    lat, lon = grid_coords(tid, GRID_STEP)
+    alt = _elevation(orog, lat, lon)
+    sun = _sunprob_grid(sfc, times, lat, lon, alt)
+    rate = to_grid(to_times(_precip_rate(sfc["tp"]), times, clamp=(0, None)), lat, lon).values
+    ptype = np.rint(to_grid(to_times(sfc["ptype"], times), lat, lon).values)
+    rate_u8, type_u8 = rate_and_type(rate, ptype)
+    t0 = times[:1]
+    tl = {lev: to_grid(to_times(pl["t"].sel(level=lev), t0), lat, lon).values[0] - 273.15 for lev in PL_LEVELS}
+    zl = {lev: to_grid(to_times(pl["gh"].sel(level=lev), t0), lat, lon).values[0] for lev in PL_LEVELS}
+    lcc0 = to_grid(to_times(sfc["lcc"], t0, clamp=(0, 1)), lat, lon).values[0]
+    t2m0 = to_grid(to_times(sfc["2t"], t0), lat, lon).values[0] - 273.15
+    fog = fog_top_m(tl, zl, lcc0, alt, t2m0)
+    fields = {"sunProb": sun, "precipRate": rate_u8, "precipType": type_u8, "fogTopM": fog}
+    return fields, _hourly(sfc, times[0], tid)
+
+
+def _layers(settings: Settings) -> dict[str, str]:
+    return {"ecmwf": "ok", "fci": "ok" if (settings.has_eumetsat and LIVE_LAYERS) else "disabled",
+            "hsaf": "disabled", "cmems": "ok" if settings.has_cmems else "disabled",
+            "s2": "ok" if settings.has_cdse else "disabled", "sarah": "ok" if settings.has_cmsaf else "disabled"}
+
+
+def run_live(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, run: datetime | None = None,
+             publisher: Publisher | None = None, settings: Settings | None = None) -> dict[str, str]:
+    settings = settings or Settings.from_env()
+    publisher = publisher or get_publisher(settings)
+    now = now.astimezone(timezone.utc)
+    valid_from = now.replace(minute=now.minute - now.minute % STEP_MINUTES, second=0, microsecond=0)
+    times = pd.DatetimeIndex([_naive(valid_from) + pd.Timedelta(minutes=STEP_MINUTES * k) for k in range(NOWCAST_STEPS)])
+    run = run or ecmwf.latest_run(now, require_step=24)
+    steps = steps_covering(run, times[0] - pd.Timedelta(hours=3), times[-1])
+    sfc = source(run, steps, OPER_SFC)
+    pl = source(run, steps, ["t", "gh"], levels={"t": PL_LEVELS, "gh": PL_LEVELS})
+    orog = _orography(source, run)
+    issued = iso(now)
+    out: dict[str, str] = {}
+    for tid in tiles:
+        fields, hourly = live_fields(tid, times, sfc, pl, orog)
+        sources = ["ecmwf-ifs"]
+        for layer in LIVE_LAYERS:
+            fields, extra = layer(tid, times, fields)
+            sources += extra
+        tile = validate("live", build_live_tile(tid, now, valid_from, fields, hourly, sources))
+        publisher.put_json_gz(f"v1/live/{tid}.json.gz", tile)
+        out[tid] = issued
+    update_index(publisher, {t: {"live": issued} for t in out}, _layers(settings), now=now)
+    return out
+
+
+def _members_first(da: xr.DataArray) -> xr.DataArray:
+    return da.transpose(*[d for d in ("number", "step") if d in da.dims], ...)
+
+
+def _part_means(prob: np.ndarray, per_part: int) -> np.ndarray:
+    """(days*3*per_part, y, x) uint8 with 255=night → (days, 3, y, x) means ignoring night."""
+    p = prob.astype(float)
+    p[prob == 255] = np.nan
+    days = p.shape[0] // (3 * per_part)
+    p = p.reshape(days, 3, per_part, *p.shape[1:])
+    with np.errstate(all="ignore"):
+        m = np.nanmean(p, axis=2)
+    return np.where(np.isnan(m), 255, np.rint(m)).astype(np.uint8)
+
+
+def _step_hours(ds: xr.Dataset) -> np.ndarray:
+    st = np.asarray(ds["step"].values)
+    return (st / np.timedelta64(1, "h")).astype(int) if np.issubdtype(st.dtype, np.timedelta64) else st.astype(int)
+
+
+def run_model(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, run: datetime | None = None,
+              publisher: Publisher | None = None, settings: Settings | None = None) -> dict[str, str]:
+    settings = settings or Settings.from_env()
+    publisher = publisher or get_publisher(settings)
+    now = now.astimezone(timezone.utc)
+    run = run or ecmwf.latest_run(now, stream="enfo", require_step=348)
+    d0: date = run.date()
+    # tomorrow + day after: 05–14 UTC = 08–17 Istanbul, three parts of three hours
+    block_dates = [d0 + timedelta(days=1), d0 + timedelta(days=2)]
+    btimes = pd.DatetimeIndex([pd.Timestamp(d) + pd.Timedelta(hours=h, minutes=30) for d in block_dates for h in range(5, 14)])
+    sfc = source(run, steps_covering(run, btimes[0], btimes[-1]), ["tcc", "lcc", "mcc", "hcc", "2t"])
+    orog = _orography(source, run)
+    days = [d0 + timedelta(days=k) for k in range(15)]
+    ens = source(run, [12 + 24 * k for k in range(15)], ["tcc", "2t"], stream="enfo")
+    t_oper = source(run, OPER_STEPS, ["2t"])
+    try:
+        ep = xr.merge([source(run, [240], ["tpg1"], stream="enfo", type_="ep"),
+                       source(run, [360], ["tpg1"], stream="enfo", type_="ep")], compat="override")
+    except Exception as exc:
+        log.warning("precip probability unavailable: %s", exc)
+        ep = None
+    issued = iso(now)
+    for tid in tiles:
+        lat, lon = grid_coords(tid, MODEL_STEP)
+        alt = _elevation(orog, lat, lon)
+        blocks = _part_means(_sunprob_grid(sfc, btimes, lat, lon, alt), per_part=3)
+        tcc = to_grid(_members_first(ens["tcc"]), lat, lon).values  # (number, 15, y, x) or (15, y, x)
+        if tcc.ndim == 3:
+            tcc = tcc[None]
+        sun_daily = np.rint((tcc < 0.5).mean(axis=0) * 100).astype(np.uint8)
+        spread = np.clip(np.rint(tcc.std(axis=0) * 200), 0, 100).astype(np.uint8)
+        t2 = to_grid(t_oper["2t"], lat, lon).values - 273.15
+        vt = pd.DatetimeIndex(t_oper["valid_time"].values)
+        tmax = np.zeros((15, len(lat), len(lon)))
+        tmin = np.zeros_like(tmax)
+        ens_t = to_grid(_members_first(ens["2t"]), lat, lon).values - 273.15
+        ens_mean = ens_t.mean(axis=0) if ens_t.ndim == 4 else ens_t
+        ranges = []
+        for k, d in enumerate(days):
+            sel = (vt.date == d)
+            if sel.sum() >= 2:
+                tmax[k], tmin[k] = t2[sel].max(axis=0), t2[sel].min(axis=0)
+                ranges.append(tmax[k] - tmin[k])
+            else:  # beyond the deterministic range: ensemble-mean afternoon value minus mean diurnal range
+                tmax[k] = ens_mean[k]
+                tmin[k] = ens_mean[k] - (np.mean(ranges, axis=0) if ranges else 8.0)
+        precip = np.zeros((15, len(lat), len(lon)), np.uint8)
+        if ep is not None:
+            hours = _step_hours(ep)
+            tp = to_grid(ep["tpg1"], lat, lon).values
+            tp = tp if tp.ndim == 3 else tp[None]
+            for k in range(15):
+                idx = int(np.argmin(np.abs(hours - 24 * (k + 1))))
+                precip[k] = np.clip(np.rint(tp[idx]), 0, 100).astype(np.uint8)
+        tile = build_model_tile(
+            tid, run, now,
+            {"dates": [d.isoformat() for d in block_dates], "sunProb": blocks},
+            {"dates": [d.isoformat() for d in days], "sunProb": sun_daily, "precipProb": precip,
+             "tmax": np.clip(np.rint(tmax), -128, 127).astype(np.int8),
+             "tmin": np.clip(np.rint(tmin), -128, 127).astype(np.int8), "ensembleSpread": spread})
+        publisher.put_json_gz(f"v1/model/{tid}.json.gz", validate("model", tile))
+    update_index(publisher, {t: {"model": issued} for t in tiles}, {"ecmwf": "ok"}, now=now)
+    return {t: issued for t in tiles}
