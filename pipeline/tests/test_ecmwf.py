@@ -1,0 +1,68 @@
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+import responses
+
+from clearspot.sources import ecmwf
+from clearspot.sources.http import SourceUnavailable, get_with_backoff
+
+SAMPLE = (Path(__file__).parent / "data" / "ecmwf_sample.index").read_text()
+RUN = datetime(2026, 12, 13, 0, tzinfo=timezone.utc)
+SLOWDOWN = b'<?xml version="1.0"?><Error><Code>SlowDown</Code></Error>'
+
+
+def test_parse_index_offsets():
+    entries = ecmwf.parse_index(SAMPLE)
+    tcc = [e for e in entries if e["param"] == "tcc"][0]
+    assert tcc["_offset"] == 17172262 and tcc["_length"] == 470415 and tcc["step"] == "6"
+
+
+def test_select_respects_levels():
+    entries = ecmwf.parse_index(SAMPLE)
+    chosen = ecmwf.select(entries, ["tcc", "t"], levels={"t": [925]})
+    assert sorted(e["param"] for e in chosen) == ["t", "tcc"]
+    assert ecmwf.select(entries, ["t"], levels={"t": [850]}) == []
+
+
+@responses.activate
+def test_download_step_one_range_request_per_param(tmp_path):
+    base = ecmwf.run_url(RUN, 6, model="ifs", stream="oper")
+    responses.add(responses.GET, base + ".index", body=SAMPLE)
+    responses.add(responses.GET, base + ".grib2", body=b"GRIBDATA", status=206)
+    out = ecmwf.download_step(RUN, 6, ["tcc", "2t"], cache_dir=tmp_path)
+    ranges = [c.request.headers.get("Range") for c in responses.calls if c.request.url.endswith(".grib2")]
+    assert sorted(ranges) == ["bytes=17172262-17642676", "bytes=23083346-23400644"]
+    assert out["sfc"].exists() and out["sfc"].read_bytes() == b"GRIBDATA" * 2
+
+
+@responses.activate
+def test_backoff_slowdown_then_ok():
+    responses.add(responses.GET, "https://x/y", body=SLOWDOWN, status=503)
+    responses.add(responses.GET, "https://x/y", body=SLOWDOWN, status=503)
+    responses.add(responses.GET, "https://x/y", body=b"ok")
+    sleeps = []
+    assert get_with_backoff("https://x/y", sleep=sleeps.append) == b"ok"
+    assert sleeps == [1, 2]
+
+
+@responses.activate
+def test_backoff_gives_up_after_six_tries():
+    for _ in range(6):
+        responses.add(responses.GET, "https://x/z", body=SLOWDOWN, status=503)
+    with pytest.raises(SourceUnavailable):
+        get_with_backoff("https://x/z", sleep=lambda s: None)
+
+
+def test_run_url_layout():
+    assert ecmwf.run_url(RUN, 48, model="ifs", stream="enfo") == (
+        "https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com/20261213/00z/ifs/0p25/enfo/20261213000000-48h-enfo-ef")
+
+
+@pytest.mark.network
+def test_fetch_real_turkey_subset():
+    run = ecmwf.latest_run(datetime.now(timezone.utc), require_step=3)
+    ds = ecmwf.fetch(run, [0, 3], ["tcc", "2t"])
+    assert float(ds["tcc"].min()) >= 0 and float(ds["tcc"].max()) <= 1
+    lat = ds["latitude"].values
+    assert lat.min() <= 35.76 and lat.max() >= 42.0

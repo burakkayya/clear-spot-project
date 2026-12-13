@@ -1,0 +1,129 @@
+"""ECMWF open data (CC BY 4.0) from the AWS mirror, downloaded by index byte ranges.
+
+`data.ecmwf.int` is not reachable from the development network, so the AWS
+`ecmwf-forecasts` bucket is used. Only the requested GRIB messages are fetched.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import numpy as np
+import xarray as xr
+
+from ..config import RAW_DIR, TURKEY_BBOX
+from .http import NotFound, exists, get_with_backoff
+
+BASE = "https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com"
+MAX_CONCURRENCY = 4
+_TYPE = {"oper": "fc", "wave": "fc", "scda": "fc", "scwv": "fc", "enfo": "ef", "waef": "ef"}
+
+
+def run_url(run: datetime, step: int, *, model: str = "ifs", stream: str = "oper") -> str:
+    d = run.strftime("%Y%m%d")
+    hh = run.strftime("%H")
+    return f"{BASE}/{d}/{hh}z/{model}/0p25/{stream}/{d}{hh}0000-{step}h-{stream}-{_TYPE[stream]}"
+
+
+def parse_index(text: str) -> list[dict]:
+    return [json.loads(line) for line in text.splitlines() if line.strip()]
+
+
+def select(entries: list[dict], params: list[str], levels: dict[str, list[int]] | None = None) -> list[dict]:
+    levels = levels or {}
+    out = []
+    for e in entries:
+        p = e.get("param")
+        if p not in params:
+            continue
+        if e.get("levtype") == "pl":
+            wanted = levels.get(p)
+            if wanted is None or int(e.get("levelist", -1)) not in wanted:
+                continue
+        out.append(e)
+    return out
+
+
+def latest_run(now: datetime, *, model: str = "ifs", stream: str = "oper", hours: tuple[int, ...] = (0, 12),
+               require_step: int = 0, lookback: int = 4) -> datetime:
+    """Newest run (of `hours`) whose `require_step` index is already published."""
+    now = now.astimezone(timezone.utc)
+    t = now.replace(minute=0, second=0, microsecond=0)
+    found = 0
+    while found < lookback * 4 and t > now - timedelta(days=3):
+        if t.hour in hours:
+            found += 1
+            if exists(run_url(t, require_step, model=model, stream=stream) + ".index"):
+                return t
+        t -= timedelta(hours=1)
+    raise NotFound(f"no {model}/{stream} run with step {require_step} in the last {lookback} runs")
+
+
+def _fetch_range(url: str, entry: dict) -> bytes:
+    start = int(entry["_offset"])
+    end = start + int(entry["_length"]) - 1
+    return get_with_backoff(url, headers={"Range": f"bytes={start}-{end}"})
+
+
+def download_step(run: datetime, step: int, params: list[str], *, model: str = "ifs", stream: str = "oper",
+                  levels: dict[str, list[int]] | None = None, cache_dir: Path | None = None) -> dict[str, Path]:
+    """Download the selected messages of one step into `{sfc,pl}` GRIB files (cached)."""
+    url = run_url(run, step, model=model, stream=stream)
+    cache_dir = Path(cache_dir or RAW_DIR / "ecmwf") / f"{model}-{stream}-{run:%Y%m%d%H}"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    key = "-".join(sorted(params)) + ("-" + "-".join(f"{k}{'_'.join(map(str, v))}" for k, v in sorted(levels.items())) if levels else "")
+    entries = select(parse_index(get_with_backoff(url + ".index").decode()), params, levels)
+    groups = {"sfc": [e for e in entries if e.get("levtype") != "pl"], "pl": [e for e in entries if e.get("levtype") == "pl"]}
+    out: dict[str, Path] = {}
+    for kind, group in groups.items():
+        if not group:
+            continue
+        path = cache_dir / f"{step:03d}-{kind}-{hashlib.sha1(key.encode()).hexdigest()[:10]}.grib2"
+        expected = sum(int(e["_length"]) for e in group)
+        if not (path.exists() and path.stat().st_size == expected):
+            with ThreadPoolExecutor(MAX_CONCURRENCY) as pool:
+                chunks = list(pool.map(lambda e: _fetch_range(url + ".grib2", e), group))
+            path.write_bytes(b"".join(chunks))
+        out[kind] = path
+    return out
+
+
+def _open_grib(path: Path, bbox=TURKEY_BBOX) -> xr.Dataset:
+    import cfgrib
+
+    parts = []
+    for ds in cfgrib.open_datasets(str(path), backend_kwargs={"indexpath": ""}):
+        drop = [c for c in ("heightAboveGround", "surface", "meanSea", "entireAtmosphere") if c in ds.coords]
+        ds = ds.drop_vars(drop)
+        if "isobaricInhPa" in ds.dims:
+            ds = ds.rename({"isobaricInhPa": "level"})
+        if "number" in ds.coords and "number" not in ds.dims:
+            ds = ds.expand_dims("number")
+        ds = ds.rename({v: ds[v].attrs.get("GRIB_shortName", v) for v in ds.data_vars})
+        parts.append(ds)
+    merged = xr.merge(parts, compat="override", join="outer") if len(parts) > 1 else parts[0]
+    lon0, lat0, lon1, lat1 = bbox
+    lat = merged["latitude"]
+    lat_slice = slice(lat1 + 0.25, lat0 - 0.25) if lat[0] > lat[-1] else slice(lat0 - 0.25, lat1 + 0.25)
+    merged = merged.sel(latitude=lat_slice, longitude=slice(lon0 - 0.25, lon1 + 0.25))
+    return merged.sortby("latitude").load()
+
+
+def fetch(run: datetime, steps: list[int], params: list[str], *, model: str = "ifs", stream: str = "oper",
+          levels: dict[str, list[int]] | None = None, bbox=TURKEY_BBOX) -> xr.Dataset:
+    """Turkey subset with dims (step, [number], [level], latitude, longitude) and `valid_time`."""
+    per_step = []
+    for step in steps:
+        files = download_step(run, step, params, model=model, stream=stream, levels=levels)
+        dss = [_open_grib(p, bbox) for p in files.values()]
+        ds = xr.merge(dss, compat="override") if len(dss) > 1 else dss[0]
+        if "step" not in ds.dims:
+            ds = ds.expand_dims("step")
+        per_step.append(ds)
+    out = xr.concat(per_step, dim="step", coords="minimal", compat="override")
+    out = out.assign_coords(valid_time=("step", np.array([np.datetime64(run.replace(tzinfo=None)) + np.timedelta64(s, "h") for s in steps])))
+    out.attrs.update(run=run.isoformat(), model=model, stream=stream, source="ECMWF open data (CC BY 4.0)")
+    return out
