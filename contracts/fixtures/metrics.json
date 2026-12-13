@@ -1,0 +1,11 @@
+{
+ "schema": 1,
+ "status": "pending",
+ "updatedAt": "2026-12-14T09:00:00Z",
+ "horizons": {},
+ "tiles": {},
+ "gate": {
+  "falseAlarm03Max": 0.15,
+  "pass": null
+ }
+}

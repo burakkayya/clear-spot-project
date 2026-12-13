@@ -1,0 +1,67 @@
+{
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": 1
+  },
+  "tile": {
+   "type": "string",
+   "pattern": "^t\\d{2}_\\d{2}$"
+  },
+  "source": {
+   "enum": [
+    "era5",
+    "sarah3"
+   ]
+  },
+  "months": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "sunnyHoursFrac": {
+      "type": "number"
+     },
+     "waveCalmFrac": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "sunnyHoursFrac"
+    ],
+    "additionalProperties": false
+   },
+   "minItems": 12,
+   "maxItems": 12
+  },
+  "spots": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "flex": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 12,
+      "maxItems": 12
+     }
+    },
+    "required": [
+     "flex"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "schema",
+  "tile",
+  "source",
+  "months"
+ ],
+ "additionalProperties": false,
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "clearspot/v1/climate.schema.json"
+}
