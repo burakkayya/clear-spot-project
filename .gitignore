@@ -1,0 +1,56 @@
+# data & build outputs
+data/
+!data/.gitkeep
+*.pmtiles
+*.osm.pbf
+*.osrm*
+*.grib2
+*.nc
+*.parquet
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# node / angular
+node_modules/
+dist/
+.angular/
+coverage/
+*.tsbuildinfo
+
+# capacitor / android / ios
+app/android/app/build/
+app/android/build/
+app/android/.gradle/
+app/android/local.properties
+app/android/app/release/
+app/ios/App/Pods/
+app/ios/App/build/
+*.keystore
+*.jks
+
+# env & secrets
+.env
+.env.*
+!.env.example
+
+# test artifacts
+test-results/
+playwright-report/
+artifacts/
+
+# os / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
