@@ -45,6 +45,14 @@ export class TiledField {
     return missing !== null && v === missing ? NaN : v;
   }
 
+  /** Value of the cell containing the point (no interpolation; for directions and categories). */
+  nearest(lat: number, lon: number, step = 0): number {
+    const f = this.tiles.get(tileId(lat, lon));
+    if (!f) return NaN;
+    const n = Math.round(1 / f.grid.dLat);
+    return this.global(Math.floor(lat * n), Math.floor(lon * n), n, step, f.missing);
+  }
+
   sample(lat: number, lon: number, step = 0): number {
     const any = this.tiles.get(tileId(lat, lon)) ?? this.tiles.values().next().value;
     if (!any) return NaN;
