@@ -113,6 +113,19 @@ def _open_grib(path: Path, bbox=TURKEY_BBOX) -> xr.Dataset:
     return merged.sortby("latitude").load()
 
 
+def with_valid_time(ds: xr.Dataset, run: datetime, steps: list[int]) -> xr.Dataset:
+    """Attach `valid_time` along `step`: from timedelta steps in the data, else from the requested steps."""
+    base = np.datetime64(run.replace(tzinfo=None), "ns")
+    st = np.asarray(ds["step"].values) if "step" in ds.coords else None
+    if st is not None and np.issubdtype(st.dtype, np.timedelta64) and st.size == ds.sizes.get("step", 0):
+        vt = base + st.astype("timedelta64[ns]")
+    else:
+        vt = np.array([base + np.timedelta64(int(s), "h") for s in steps])
+    if "valid_time" in ds.coords:
+        ds = ds.drop_vars("valid_time")
+    return ds.assign_coords(valid_time=("step", vt))
+
+
 def fetch(run: datetime, steps: list[int], params: list[str], *, model: str = "ifs", stream: str = "oper",
           levels: dict[str, list[int]] | None = None, bbox=TURKEY_BBOX, type_: str | None = None) -> xr.Dataset:
     """Turkey subset with dims (step, [number], [level], latitude, longitude) and `valid_time`."""
@@ -125,6 +138,6 @@ def fetch(run: datetime, steps: list[int], params: list[str], *, model: str = "i
             ds = ds.expand_dims("step")
         per_step.append(ds)
     out = xr.concat(per_step, dim="step", coords="minimal", compat="override")
-    out = out.assign_coords(valid_time=("step", np.array([np.datetime64(run.replace(tzinfo=None)) + np.timedelta64(s, "h") for s in steps])))
+    out = with_valid_time(out, run, steps)
     out.attrs.update(run=run.isoformat(), model=model, stream=stream, source="ECMWF open data (CC BY 4.0)")
     return out

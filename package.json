@@ -1,0 +1,8 @@
+{
+  "name": "clearspot",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "test:engine": "npm test -w packages/engine"
+  }
+}

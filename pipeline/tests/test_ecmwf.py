@@ -66,3 +66,18 @@ def test_fetch_real_turkey_subset():
     assert float(ds["tcc"].min()) >= 0 and float(ds["tcc"].max()) <= 1
     lat = ds["latitude"].values
     assert lat.min() <= 35.76 and lat.max() >= 42.0
+
+
+def test_valid_time_uses_dataset_steps_when_multiple_windows():
+    import numpy as np
+    import xarray as xr
+    ds = xr.Dataset({"tpg1": (("step",), [10.0, 20.0])}, coords={"step": np.array([24, 48], "timedelta64[h]")})
+    out = ecmwf.with_valid_time(ds, RUN, [240])
+    assert [str(v)[:13] for v in out["valid_time"].values] == ["2026-12-14T00", "2026-12-15T00"]
+
+
+def test_valid_time_from_requested_int_steps():
+    import xarray as xr
+    ds = xr.Dataset({"tcc": (("step",), [0.1, 0.2])}, coords={"step": [0, 3]})
+    out = ecmwf.with_valid_time(ds, RUN, [0, 3])
+    assert [str(v)[:13] for v in out["valid_time"].values] == ["2026-12-13T00", "2026-12-13T03"]
