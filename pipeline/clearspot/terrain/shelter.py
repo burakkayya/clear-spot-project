@@ -10,9 +10,9 @@ from .dem import Sampler, offset
 MAX_SHELTER = 80
 
 
-def sectors(sampler: Sampler, buildings: list, lat: float, lon: float) -> list[int]:
-    polys = [b.poly for b in buildings]
-    tree = STRtree(polys) if polys else None
+def sectors(sampler: Sampler, buildings: list, lat: float, lon: float, tree: STRtree | None = None) -> list[int]:
+    if tree is None and buildings:
+        tree = STRtree([b.poly for b in buildings])
     ground = float(sampler.height(lat, lon)[0])
     dists = np.arange(30.0, 201.0, 10.0)
     out = []

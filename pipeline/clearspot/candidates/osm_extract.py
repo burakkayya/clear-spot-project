@@ -78,12 +78,35 @@ def _kind(tags) -> str | None:
     return None
 
 
-def prefilter(pbf: Path, out: Path) -> Path:
-    """Shrink a big extract to candidate/building/road objects with osmium-tool (if installed)."""
-    if not shutil.which("osmium") or out.exists():
-        return out if out.exists() else pbf
-    subprocess.run(["osmium", "tags-filter", str(pbf), "nwr/leisure=park,garden,beach_resort", "nwr/tourism=viewpoint,picnic_site",
-                    "n/natural=peak", "nwr/natural=beach,bay", "w/highway", "wr/building", "-o", str(out), "--overwrite"], check=True)
+LAYER_FILTERS = {
+    "candidates": ["nwr/leisure=park,garden,beach_resort", "nwr/tourism=viewpoint,picnic_site", "n/natural=peak",
+                   "nwr/natural=beach,bay"],
+    "buildings": ["wr/building"],
+    "roads": ["w/highway"],
+    "rivers": ["w/waterway=river,stream"],
+}
+
+
+def prefilter(pbf: Path | str, out_dir: Path | str) -> dict[str, Path]:
+    """Split a big extract into small per-layer files with osmium-tool (C++, fast)."""
+    pbf, out_dir = Path(pbf), Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = {}
+    for layer, filters in LAYER_FILTERS.items():
+        target = out_dir / f"{layer}.osm.pbf"
+        if not target.exists() or target.stat().st_mtime < pbf.stat().st_mtime:
+            subprocess.run(["osmium", "tags-filter", str(pbf), *filters, "-o", str(target), "--overwrite"], check=True,
+                           capture_output=True)
+        out[layer] = target
+    return out
+
+
+def clip(pbf: Path | str, bbox: tuple[float, float, float, float], out: Path | str) -> Path:
+    """Cut a (lon_min, lat_min, lon_max, lat_max) box out of an OSM file."""
+    out = Path(out)
+    w, s_, e, n = bbox
+    subprocess.run(["osmium", "extract", "-b", f"{w},{s_},{e},{n}", str(pbf), "-o", str(out), "--overwrite"], check=True,
+                   capture_output=True)
     return out
 
 
@@ -168,10 +191,11 @@ def buildings(path: Path | str, points: list[tuple[float, float]], radius_m: flo
     return out
 
 
-def roads(path: Path | str, points: list[tuple[float, float]], radius_m: float = 1600) -> list[Road]:
+def roads(path: Path | str, points: list[tuple[float, float]], radius_m: float = 1600, key: str = "highway") -> list[Road]:
+    """Lines tagged `key` near any point; `drivable` only meaningful for highways."""
     idx = _Near(points, radius_m)
     out = []
-    for obj in osmium.FileProcessor(str(path)).with_locations().with_filter(osmium.filter.KeyFilter("highway")):
+    for obj in osmium.FileProcessor(str(path)).with_locations().with_filter(osmium.filter.KeyFilter(key)):
         if not obj.is_way():
             continue
         coords = [(n.lon, n.lat) for n in obj.nodes if n.location.valid()]

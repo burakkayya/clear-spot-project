@@ -11,8 +11,35 @@ def _todo(name: str):
 
 
 sea = _todo("sea")
-static = _todo("static")
 travel = _todo("travel")
 climate = _todo("climate")
 verify = _todo("verify")
 backtest = _todo("backtest")
+
+
+def static(args, now: datetime) -> None:
+    """Monthly: candidates, horizon, shelter, access and sea attributes per tile."""
+    import logging
+
+    from .candidates.osm_extract import extract, prefilter
+    from .cli import resolve_tiles
+    from .config import RAW_DIR, Settings
+    from .export.encode import iso
+    from .export.index import update_index
+    from .export.static import build_spots_tile
+    from .publish import get_publisher
+    from .terrain.dem import Sampler, ensure_tiles
+
+    log = logging.getLogger("clearspot.static")
+    tiles = resolve_tiles(args.tiles)
+    files = prefilter(RAW_DIR / "osm" / "turkey-latest.osm.pbf", RAW_DIR / "osm" / "layers")
+    cands = extract(files["candidates"], tiles)
+    pub = get_publisher(Settings.from_env())
+    done = {}
+    for tid in tiles:
+        sampler = Sampler(ensure_tiles([tid], neighbors=True))
+        tile = build_spots_tile(tid, cands[tid], sampler, osm_files=files, now=now)
+        pub.put_json_gz(f"v1/static/{tid}/spots.json.gz", tile)
+        done[tid] = {"static": iso(now)}
+        log.info("%s: %d spots", tid, len(tile["spots"]))
+        update_index(pub, {tid: done[tid]}, {}, now=now)

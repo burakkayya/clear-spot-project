@@ -26,9 +26,9 @@ def orientation(lat: float, lon: float, land, radius_m: float = 300) -> float:
     bearings = np.arange(0, 360, 10.0)
     la, lo = _offset(lat, lon, bearings, np.full(bearings.shape, radius_m))
     sea = ~np.asarray(land(la, lo), bool)
-    if not sea.any():
-        return float("nan")
     rad = np.radians(bearings[sea])
+    if not sea.any() or sea.all() or math.hypot(np.sin(rad).sum(), np.cos(rad).sum()) < 1e-6:
+        return 180.0  # open water all around or no water: unknown orientation, assume south
     return float(np.degrees(math.atan2(np.sin(rad).sum(), np.cos(rad).sum())) % 360)
 
 
