@@ -81,3 +81,26 @@ def test_urban_share_tracks_built_up_area():
     assert urban_share(39.9, 32.85, dense) >= 90
     assert urban_share(39.9, 32.85, dense[:1]) <= 5
     assert urban_share(39.9, 32.85, []) == 0
+
+
+def test_far_inland_places_are_kept_as_walk_only():
+    from shapely.geometry import LineString
+    from clearspot.candidates.osm_extract import Road
+    rd = [Road(LineString([(32.80, 39.80), (32.80, 40.00)]), True)]
+    assert coast.inland_access(39.90, 32.90, rd) == ("walk", None)   # ≈ 8.5 km: no road time, the app times it on foot
+    assert coast.inland_access(39.90, 32.83, rd)[0] == "walk"
+
+
+def test_shade_cover_counts_trees_and_buildings_within_40_m():
+    from shapely.geometry import Point, box
+    from clearspot.candidates.osm_extract import Building
+    from clearspot.candidates.shade import shade_cover
+    lat, lon = 39.9, 32.85
+    dlat, dlon = 40 / 110_540, 40 / (111_320 * 0.7672)
+    half_wood = [box(lon - 2 * dlon, lat, lon + 2 * dlon, lat + 2 * dlat)]  # covers the northern half
+    assert 40 <= shade_cover(lat, lon, half_wood, []) <= 60
+    assert shade_cover(lat, lon, [], []) == 0
+    tower = [Building(box(lon - 2 * dlon, lat - 2 * dlat, lon + 2 * dlon, lat), 30.0)]
+    assert shade_cover(lat, lon, half_wood, tower) >= 90
+    one_tree = [Point(lon, lat).buffer(4 / 111_000)]
+    assert 0 < shade_cover(lat, lon, one_tree, []) < 5

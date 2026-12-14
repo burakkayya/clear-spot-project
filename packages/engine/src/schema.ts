@@ -39,6 +39,8 @@ export interface Spot {
   access: Access; accessWalkMin?: number;
   /** 0–100 built-up share around the place (night-sky light pollution proxy). */
   urban?: number;
+  /** 0–100 tree and building cover within 40 m (shade mode). */
+  shade?: number;
   sea?: { normalDeg: number; exposure: number[]; substrate: 'sand' | 'pebble' | 'rock' | 'unknown'; riverMouthKm: number; depthM: number };
 }
 export interface SpotsTile { schema: 1; tile: string; builtAt: string; spots: Spot[] }

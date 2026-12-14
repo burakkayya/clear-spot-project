@@ -24,7 +24,7 @@ class FlatLandWest:
 
 def test_prefilter_splits_layers(tmp_path):
     files = prefilter(MINI, tmp_path)
-    assert set(files) == {"candidates", "buildings", "roads", "rivers"}
+    assert set(files) == {"candidates", "buildings", "roads", "rivers", "trees"}
     assert len(extract(files["candidates"], ["t39_32"])["t39_32"]) == 4
 
 
@@ -44,3 +44,4 @@ def test_build_spots_tile_from_mini(tmp_path):
     assert pal["access"] == "car" and pal["sea"]["substrate"] == "pebble" and pal["sea"]["depthM"] == 6.0
     assert abs(((pal["sea"]["normalDeg"] - 90 + 180) % 360) - 180) <= 25
     assert by_name["Gizli Koy"]["access"] == "boat"
+    assert all(0 <= sp["shade"] <= 100 for sp in tile["spots"])

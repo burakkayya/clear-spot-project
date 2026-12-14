@@ -12,3 +12,4 @@ export * from './sea';
 export * from './night';
 export * from './notify';
 export * from './rank';
+export * from './weather';

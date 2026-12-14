@@ -84,6 +84,7 @@ LAYER_FILTERS = {
     "buildings": ["wr/building"],
     "roads": ["w/highway"],
     "rivers": ["w/waterway=river,stream"],
+    "trees": ["n/natural=tree", "w/natural=tree_row", "wr/natural=wood,scrub", "wr/landuse=forest,orchard"],
 }
 
 
@@ -204,4 +205,34 @@ def roads(path: Path | str, points: list[tuple[float, float]], radius_m: float =
         if len(coords) < 2 or not any(idx.near(lat, lon) for lon, lat in coords[:: max(1, len(coords) // 8)] + coords[-1:]):
             continue
         out.append(Road(LineString(coords), obj.tags.get("highway") in DRIVABLE))
+    return out
+
+
+TREE_CROWN_M = 4.0
+TREE_ROW_M = 3.0
+
+
+def trees(path: Path | str, points: list[tuple[float, float]], radius_m: float = 60) -> list:
+    """Shade-giving geometries (lon/lat) near any point: single trees as 4 m crowns, tree rows as 3 m strips, woods/forests."""
+    idx = _Near(points, radius_m)
+    out = []
+    fp = osmium.FileProcessor(str(path)).with_locations("sparse_mem_array").with_areas()
+    for obj in fp:
+        tags = obj.tags
+        try:
+            if obj.is_node() and tags.get("natural") == "tree":
+                if idx.near(obj.location.lat, obj.location.lon):
+                    out.append(Point(obj.location.lon, obj.location.lat).buffer(TREE_CROWN_M / 111_000, 8))
+            elif obj.is_way() and tags.get("natural") == "tree_row":
+                line = LineString([(n.lon, n.lat) for n in obj.nodes])
+                c = line.centroid
+                if idx.near(c.y, c.x):
+                    out.append(line.buffer(TREE_ROW_M / 111_000, 4))
+            elif obj.is_area():
+                geom = wkb.loads(_wkb.create_multipolygon(obj), hex=True)
+                c = geom.representative_point()
+                if idx.near(c.y, c.x) or any(idx.near(y, x) for x, y in list(geom.envelope.exterior.coords)[:4]):
+                    out.append(geom)
+        except Exception:
+            continue
     return out

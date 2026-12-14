@@ -83,6 +83,7 @@ Every file the pipeline publishes and the app reads. The pipeline (`pipeline/cle
 | shelter | number[12] | 0–100 % wind reduction, sector s covers wind FROM 30s−15..30s+15 |
 | access | `car\|walk\|boat` | |
 | accessWalkMin | number? | walk minutes from the car access point |
+| shade | number? | 0–100 share of a 40 m circle under mapped trees, woods or buildings (shade mode) |
 | urban | number? | 0–100 built-up share within 1 km (building footprint vs a dense town centre); night mode's light-pollution proxy |
 | sea | `{normalDeg, exposure: number[8], substrate: sand\|pebble\|rock\|unknown, riverMouthKm, depthM}`? | exposure sector s = wave FROM 45s−22.5..45s+22.5, 0–100 % |
 

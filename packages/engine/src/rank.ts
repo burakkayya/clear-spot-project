@@ -5,14 +5,23 @@ import { moonIllumination, nightScore } from './night';
 import type { SeaTile, Spot } from './schema';
 import { seaSummary, type SeaSummary } from './sea';
 import { sunWindow } from './sun';
-import { fallbackMinutes, timeOfDayFactor, TravelTable, travelRange } from './travel';
+import { fallbackMinutes, haversineKm, timeOfDayFactor, TravelTable, travelRange } from './travel';
 
-export type Mode = 'sun' | 'sea' | 'night';
+/** In the app's order: Güneş · Gölge · Deniz · Rüzgar · Gece. */
+export type Mode = 'sun' | 'shade' | 'sea' | 'wind' | 'night';
+export type Reach = 'car' | 'walk' | 'boat';
+export type WindRegime = 'shelter' | 'breeze';
 export const TRAVEL_WEIGHT = 0.35;
 const COMFORT_W = [0.3, 0.6, 0.85, 1.0, 0.8];
 const WAVE_W: Record<string, number> = { glassy: 1, calm: 0.95, light: 0.75, wavy: 0.45 };
 /** A pick must clear this bar before the app promises it (spec §12.3: nearest place that passes the threshold). */
-export const PASS = { sunMinutes: 60, seaClarity: 60, nightClear: 0.6 } as const;
+export const PASS = { sunMinutes: 60, seaClarity: 60, nightClear: 0.6, shadeCover: 50, shelterMaxMs: 2, breeze: [2, 7] } as const;
+/** Feels-like in full sun (°C) from which shade is worth a trip. */
+export const HOT_FEELS = 27;
+/** Air temperature (°C) from which the wind mode looks for a breeze instead of shelter. */
+export const BREEZE_FROM_C = 24;
+const WALK_KMH = 4.5;
+const DETOUR = 1.3;
 /** Steady rain at arrival (mm/h) drops a place in every mode. */
 const RAIN_DROP_MM_H = 1;
 
@@ -24,14 +33,25 @@ export interface RecommendInput {
 export interface Recommendation {
   spot: Spot; travelMin: [number, number]; arrival: Date; score: number; sunnyMinutes: number;
   window: [Date, Date] | null; prob: number; comfortClass: number; aboveFog: boolean; sea?: SeaSummary; reasons: string[];
+  /** How the trip is made: by car, only on foot (no road route), or only by boat. */
+  reach: Reach;
+  /** Feels-like in full sun at arrival is hot enough for shade to matter. */
+  hot: boolean;
+  /** Wind at 1.5 m on the spot (m/s) and what the wind mode is looking for. */
+  windLocal: number; windRegime: WindRegime;
 }
 
-function travelMinutes(input: RecommendInput, spot: Spot): number {
+function travelMinutes(input: RecommendInput, spot: Spot): { min: number; reach: Reach } {
+  const reach: Reach = spot.access === 'boat' ? 'boat' : 'car';
   for (const t of input.travel ?? []) {
     const m = t.minutes(input.user.lat, input.user.lon, spot.id);
-    if (m !== null) return m;
+    if (m === Infinity) { // no road route: kept, timed on foot
+      const km = haversineKm(input.user.lat, input.user.lon, spot.lat, spot.lon) * DETOUR;
+      return { min: Math.round((km / WALK_KMH) * 60), reach: reach === 'boat' ? 'boat' : 'walk' };
+    }
+    if (m !== null) return { min: m, reach };
   }
-  return fallbackMinutes(input.user.lat, input.user.lon, spot.lat, spot.lon) + (spot.accessWalkMin ?? 0);
+  return { min: fallbackMinutes(input.user.lat, input.user.lon, spot.lat, spot.lon) + (spot.accessWalkMin ?? 0), reach };
 }
 
 export function recommend(input: RecommendInput): Recommendation[] {
@@ -44,9 +64,8 @@ export function recommend(input: RecommendInput): Recommendation[] {
   const icy = input.icy ?? (live.ice ? iceOnTheWay(live, input.user) : undefined);
   for (const spot of input.spots) {
     if (icy?.(spot)) continue;
-    const raw = travelMinutes(input, spot);
-    if (!Number.isFinite(raw)) continue; // the road network cannot get there
-    const minutes = Math.round(raw * factor);
+    const trip = travelMinutes(input, spot);
+    const minutes = Math.round(trip.min * (trip.reach === 'car' ? factor : 1));
     const arrival = new Date(input.now.getTime() + minutes * 60_000);
     const step = Math.max(0, Math.min(live.steps - 1, Math.round((arrival.getTime() - live.validFrom.getTime()) / (live.stepMinutes * 60_000))));
     const rain = live.precipRate.sample(spot.lat, spot.lon, step) / 10;
@@ -58,8 +77,11 @@ export function recommend(input: RecommendInput): Recommendation[] {
     const t = live.t2m.sample(spot.lat, spot.lon, hourIdx);
     const wind = live.wind10.sample(spot.lat, spot.lon, hourIdx) / 4;
     const dir = live.windDir.nearest(spot.lat, spot.lon, hourIdx) * 2;
-    const feels = feelsLike(Number.isNaN(t) ? 15 : t, localWind(Number.isNaN(wind) ? 0 : wind, Number.isNaN(dir) ? 0 : dir, spot.shelter),
-      (700 * sw.sunnyMinutes) / stay);
+    const air = Number.isNaN(t) ? 15 : t;
+    const windHere = localWind(Number.isNaN(wind) ? 0 : wind, Number.isNaN(dir) ? 0 : dir, spot.shelter);
+    const feels = feelsLike(air, windHere, (700 * sw.sunnyMinutes) / stay);
+    const hot = feelsLike(air, windHere, 700) >= HOT_FEELS;
+    const windRegime: WindRegime = air >= BREEZE_FROM_C ? 'breeze' : 'shelter';
     const cls = comfortClass(feels);
     let good: number;
     let nightClear: number | null = null;
@@ -72,6 +94,15 @@ export function recommend(input: RecommendInput): Recommendation[] {
       if (sea.cls === 'rough') continue;
       good = stay * (sea.clarity / 100) * WAVE_W[sea.cls] * (1 - sea.foam / 200) + 0.2 * sw.sunnyMinutes;
       reasons.push(...sea.lineKeys);
+    } else if (input.mode === 'shade') {
+      const cover = (spot.shade ?? 0) / 100;
+      good = stay * cover * (hot ? 1 : 0.3);
+      reasons.push('reason.shade');
+    } else if (input.mode === 'wind') {
+      good = windRegime === 'shelter'
+        ? stay * (1 - Math.min(1, windHere / 6))
+        : stay * Math.max(0, 1 - Math.abs(windHere - 4) / 4);
+      reasons.push(windRegime === 'shelter' ? 'reason.sheltered' : 'reason.breeze');
     } else if (input.mode === 'night') {
       if (!live.clear) continue;
       const clear = live.clear.sample(spot.lat, spot.lon, step) / 100;
@@ -86,6 +117,7 @@ export function recommend(input: RecommendInput): Recommendation[] {
     out.push({
       spot, travelMin: travelRange(minutes), arrival, score: good - TRAVEL_WEIGHT * minutes, sunnyMinutes: sw.sunnyMinutes,
       window: sw.window, prob: nightClear ?? sw.probAtLeast(stay / 2), comfortClass: cls, aboveFog, sea, reasons,
+      reach: trip.reach, hot, windLocal: windHere, windRegime,
     });
   }
   return out.sort((a, b) => b.score - a.score || a.travelMin[0] - b.travelMin[0]);
@@ -95,6 +127,8 @@ export function recommend(input: RecommendInput): Recommendation[] {
 export function worthIt(r: Recommendation, mode: Mode): boolean {
   if (mode === 'sea') return !!r.sea && r.sea.clarity >= PASS.seaClarity;
   if (mode === 'night') return r.prob >= PASS.nightClear;
+  if (mode === 'shade') return r.hot && (r.spot.shade ?? 0) >= PASS.shadeCover;
+  if (mode === 'wind') return r.windRegime === 'shelter' ? r.windLocal <= PASS.shelterMaxMs : r.windLocal >= PASS.breeze[0] && r.windLocal <= PASS.breeze[1];
   return r.sunnyMinutes >= PASS.sunMinutes;
 }
 

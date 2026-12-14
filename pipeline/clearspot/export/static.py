@@ -11,7 +11,8 @@ from shapely.geometry import Point
 from shapely.strtree import STRtree
 
 from ..candidates import coast
-from ..candidates.osm_extract import Candidate, buildings, clip, roads
+from ..candidates.osm_extract import Candidate, buildings, clip, roads, trees
+from ..candidates.shade import RADIUS_M as SHADE_RADIUS_M, shade_cover
 from ..candidates.rank import quality, select
 from ..candidates.urban import RADIUS_M as URBAN_RADIUS_M, urban_share
 from ..sources import emodnet
@@ -40,23 +41,23 @@ def build_spots_tile(tid: str, candidates: list[Candidate], sampler, *, osm_file
     with tempfile.TemporaryDirectory() as tmp:
         blds = buildings(clip(osm_files["buildings"], _box(tid, 0.015), Path(tmp) / "b.osm.pbf"), pts, URBAN_RADIUS_M) if pts else []
         rds = roads(clip(osm_files["roads"], _box(tid, 0.05), Path(tmp) / "r.osm.pbf"), pts, coast.INLAND_WALK_MAX_M + 100) if pts else []
+        tr = trees(clip(osm_files["trees"], _box(tid, 0.01), Path(tmp) / "t.osm.pbf"), pts, SHADE_RADIUS_M + 500) if pts and "trees" in osm_files else []
         rivs = roads(clip(osm_files["rivers"], _box(tid, 0.06), Path(tmp) / "w.osm.pbf"), sea_pts, 6000, key="waterway") if sea_pts else []
     tree = STRtree([b.poly for b in blds]) if blds else None
+    ttree = STRtree(tr) if tr else None
     spots = []
     for c in sel:
         ele = float(sampler.height(c.lat, c.lon)[0])
         if c.kind in SEA_KINDS:
             access, walk = coast.access(c.lat, c.lon, rds)
         else:
-            land = coast.land_access(c.lat, c.lon, rds)
-            if land is None:
-                continue  # more than 4 km from any road: no honest travel time to promise
-            access, walk = land
+            access, walk = coast.inland_access(c.lat, c.lon, rds)  # far from roads: kept, timed on foot by the app
         spot = {
             "id": c.id, "kind": c.kind, "name": c.name, "lat": round(c.lat, 6), "lon": round(c.lon, 6), "ele": round(ele),
             "quality": quality(c), "horizon": horizon.profile(sampler, c.lat, c.lon, ele, horizon_radius_m),
             "shelter": shelter.sectors(sampler, blds, c.lat, c.lon, tree=tree), "access": access,
             "urban": urban_share(c.lat, c.lon, blds, tree=tree),
+            "shade": shade_cover(c.lat, c.lon, tr, blds, tree_tree=ttree, bld_tree=tree),
         }
         if walk is not None:
             spot["accessWalkMin"] = int(walk)

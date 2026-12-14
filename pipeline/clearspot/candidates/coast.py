@@ -87,3 +87,8 @@ def land_access(lat: float, lon: float, roads, walk_max_m: float = INLAND_WALK_M
     if best <= walk_max_m:
         return "walk", int(round(best * DETOUR / WALK_SPEED_M_MIN))
     return None
+
+
+def inland_access(lat: float, lon: float, roads) -> tuple[str, int | None]:
+    """Like `land_access`, but a place far from any road is kept as walk-only (the app times the walk from the user)."""
+    return land_access(lat, lon, roads) or ("walk", None)
