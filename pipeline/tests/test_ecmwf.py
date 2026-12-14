@@ -81,3 +81,13 @@ def test_valid_time_from_requested_int_steps():
     ds = xr.Dataset({"tcc": (("step",), [0.1, 0.2])}, coords={"step": [0, 3]})
     out = ecmwf.with_valid_time(ds, RUN, [0, 3])
     assert [str(v)[:13] for v in out["valid_time"].values] == ["2026-12-13T00", "2026-12-13T03"]
+
+
+@responses.activate
+def test_index_is_cached_after_first_download(tmp_path):
+    base = ecmwf.run_url(RUN, 6, model="ifs", stream="oper")
+    responses.add(responses.GET, base + ".index", body=SAMPLE)
+    responses.add(responses.GET, base + ".grib2", body=b"GRIBDATA", status=206)
+    ecmwf.download_step(RUN, 6, ["tcc"], cache_dir=tmp_path)
+    ecmwf.download_step(RUN, 6, ["2t"], cache_dir=tmp_path)
+    assert sum(1 for c in responses.calls if c.request.url.endswith(".index")) == 1

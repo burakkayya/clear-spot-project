@@ -76,7 +76,10 @@ def download_step(run: datetime, step: int, params: list[str], *, model: str = "
     cache_dir = Path(cache_dir or RAW_DIR / "ecmwf") / f"{model}-{stream}{type_ or ''}-{run:%Y%m%d%H}"
     cache_dir.mkdir(parents=True, exist_ok=True)
     key = "-".join(sorted(params)) + ("-" + "-".join(f"{k}{'_'.join(map(str, v))}" for k, v in sorted(levels.items())) if levels else "")
-    entries = select(parse_index(get_with_backoff(url + ".index").decode()), params, levels)
+    index_path = cache_dir / f"{step:03d}.index"  # published indexes never change: fetch once
+    if not index_path.exists():
+        index_path.write_bytes(get_with_backoff(url + ".index"))
+    entries = select(parse_index(index_path.read_text(encoding="utf-8")), params, levels)
     groups = {"sfc": [e for e in entries if e.get("levtype") != "pl"], "pl": [e for e in entries if e.get("levtype") == "pl"]}
     out: dict[str, Path] = {}
     for kind, group in groups.items():
