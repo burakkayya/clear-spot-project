@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: 'e2e',
   timeout: 60_000,
+  expect: { timeout: 15_000 }, // software WebGL + the map make first paint 3–9 s on a loaded machine
   retries: 0,
   reporter: [['list']],
   use: { baseURL: 'http://localhost:4300', trace: 'retain-on-failure', ...devices['Pixel 7'] },
