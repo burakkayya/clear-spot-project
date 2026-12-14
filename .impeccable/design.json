@@ -1,0 +1,703 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T20:40:47.426667+00:00",
+  "title": "Design System: ClearSpot",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Limestone Ground",
+        "canonical": "#f6f0e3",
+        "tonalRamp": [
+          "oklch(15% 0.005 86)",
+          "oklch(26% 0.008 86)",
+          "oklch(38% 0.012 86)",
+          "oklch(49% 0.015 86)",
+          "oklch(61% 0.018 86)",
+          "oklch(72% 0.015 86)",
+          "oklch(84% 0.011 86)",
+          "oklch(95% 0.008 86)"
+        ]
+      },
+      "ground-2": {
+        "role": "neutral",
+        "displayName": "Ground 2",
+        "canonical": "#eee4cf",
+        "tonalRamp": [
+          "oklch(15% 0.007 86)",
+          "oklch(26% 0.013 86)",
+          "oklch(38% 0.019 86)",
+          "oklch(49% 0.025 86)",
+          "oklch(61% 0.030 86)",
+          "oklch(72% 0.024 86)",
+          "oklch(84% 0.018 86)",
+          "oklch(95% 0.012 86)"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Card Cream",
+        "canonical": "#fffbf2",
+        "tonalRamp": [
+          "oklch(15% 0.003 87)",
+          "oklch(26% 0.006 87)",
+          "oklch(38% 0.008 87)",
+          "oklch(49% 0.010 87)",
+          "oklch(61% 0.012 87)",
+          "oklch(72% 0.010 87)",
+          "oklch(84% 0.008 87)",
+          "oklch(95% 0.005 87)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#ded2b9",
+        "tonalRamp": [
+          "oklch(15% 0.009 85)",
+          "oklch(26% 0.016 85)",
+          "oklch(38% 0.023 85)",
+          "oklch(49% 0.030 85)",
+          "oklch(61% 0.036 85)",
+          "oklch(72% 0.029 85)",
+          "oklch(84% 0.022 85)",
+          "oklch(95% 0.015 85)"
+        ]
+      },
+      "track": {
+        "role": "neutral",
+        "displayName": "Track",
+        "canonical": "#e6dccb",
+        "tonalRamp": [
+          "oklch(15% 0.006 81)",
+          "oklch(26% 0.011 81)",
+          "oklch(38% 0.016 81)",
+          "oklch(49% 0.021 81)",
+          "oklch(61% 0.025 81)",
+          "oklch(72% 0.020 81)",
+          "oklch(84% 0.015 81)",
+          "oklch(95% 0.011 81)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Warm Ink",
+        "canonical": "#2a241c",
+        "tonalRamp": [
+          "oklch(15% 0.004 75)",
+          "oklch(26% 0.007 75)",
+          "oklch(38% 0.011 75)",
+          "oklch(49% 0.014 75)",
+          "oklch(61% 0.017 75)",
+          "oklch(72% 0.013 75)",
+          "oklch(84% 0.010 75)",
+          "oklch(95% 0.007 75)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "#5c5344",
+        "tonalRamp": [
+          "oklch(15% 0.007 80)",
+          "oklch(26% 0.012 80)",
+          "oklch(38% 0.017 80)",
+          "oklch(49% 0.022 80)",
+          "oklch(61% 0.026 80)",
+          "oklch(72% 0.021 80)",
+          "oklch(84% 0.016 80)",
+          "oklch(95% 0.011 80)"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink 3",
+        "canonical": "#7a705f",
+        "tonalRamp": [
+          "oklch(15% 0.007 81)",
+          "oklch(26% 0.012 81)",
+          "oklch(38% 0.018 81)",
+          "oklch(49% 0.023 81)",
+          "oklch(61% 0.028 81)",
+          "oklch(72% 0.023 81)",
+          "oklch(84% 0.017 81)",
+          "oklch(95% 0.012 81)"
+        ]
+      },
+      "sun": {
+        "role": "primary",
+        "displayName": "Sun Yellow",
+        "canonical": "#f2b90f",
+        "tonalRamp": [
+          "oklch(15% 0.041 86)",
+          "oklch(26% 0.073 86)",
+          "oklch(38% 0.104 86)",
+          "oklch(49% 0.135 86)",
+          "oklch(61% 0.163 86)",
+          "oklch(72% 0.132 86)",
+          "oklch(84% 0.100 86)",
+          "oklch(95% 0.069 86)"
+        ]
+      },
+      "sun-hover": {
+        "role": "primary",
+        "displayName": "Sun Hover",
+        "canonical": "#e6ad06",
+        "tonalRamp": [
+          "oklch(15% 0.040 85)",
+          "oklch(26% 0.070 85)",
+          "oklch(38% 0.100 85)",
+          "oklch(49% 0.131 85)",
+          "oklch(61% 0.157 85)",
+          "oklch(72% 0.127 85)",
+          "oklch(84% 0.097 85)",
+          "oklch(95% 0.066 85)"
+        ]
+      },
+      "sun-soft": {
+        "role": "primary",
+        "displayName": "Sun Soft",
+        "canonical": "#fbe7a6",
+        "tonalRamp": [
+          "oklch(15% 0.021 93)",
+          "oklch(26% 0.038 93)",
+          "oklch(38% 0.054 93)",
+          "oklch(49% 0.070 93)",
+          "oklch(61% 0.084 93)",
+          "oklch(72% 0.068 93)",
+          "oklch(84% 0.052 93)",
+          "oklch(95% 0.036 93)"
+        ]
+      },
+      "sun-deep": {
+        "role": "primary",
+        "displayName": "Sun Deep",
+        "canonical": "#8f6600",
+        "tonalRamp": [
+          "oklch(15% 0.028 81)",
+          "oklch(26% 0.049 81)",
+          "oklch(38% 0.070 81)",
+          "oklch(49% 0.091 81)",
+          "oklch(61% 0.110 81)",
+          "oklch(72% 0.089 81)",
+          "oklch(84% 0.068 81)",
+          "oklch(95% 0.046 81)"
+        ]
+      },
+      "sea": {
+        "role": "secondary",
+        "displayName": "Aegean Turquoise",
+        "canonical": "#12918c",
+        "tonalRamp": [
+          "oklch(15% 0.025 190)",
+          "oklch(26% 0.044 190)",
+          "oklch(38% 0.063 190)",
+          "oklch(49% 0.082 190)",
+          "oklch(61% 0.098 190)",
+          "oklch(72% 0.079 190)",
+          "oklch(84% 0.060 190)",
+          "oklch(95% 0.041 190)"
+        ]
+      },
+      "sea-soft": {
+        "role": "secondary",
+        "displayName": "Sea Soft",
+        "canonical": "#bfe6e2",
+        "tonalRamp": [
+          "oklch(15% 0.010 189)",
+          "oklch(26% 0.018 189)",
+          "oklch(38% 0.026 189)",
+          "oklch(49% 0.034 189)",
+          "oklch(61% 0.040 189)",
+          "oklch(72% 0.033 189)",
+          "oklch(84% 0.025 189)",
+          "oklch(95% 0.017 189)"
+        ]
+      },
+      "sea-deep": {
+        "role": "secondary",
+        "displayName": "Sea Deep",
+        "canonical": "#0b6764",
+        "tonalRamp": [
+          "oklch(15% 0.019 191)",
+          "oklch(26% 0.034 191)",
+          "oklch(38% 0.049 191)",
+          "oklch(49% 0.063 191)",
+          "oklch(61% 0.076 191)",
+          "oklch(72% 0.062 191)",
+          "oklch(84% 0.047 191)",
+          "oklch(95% 0.032 191)"
+        ]
+      },
+      "sand": {
+        "role": "neutral",
+        "displayName": "Sand",
+        "canonical": "#e9d7ae",
+        "tonalRamp": [
+          "oklch(15% 0.014 87)",
+          "oklch(26% 0.025 87)",
+          "oklch(38% 0.036 87)",
+          "oklch(49% 0.047 87)",
+          "oklch(61% 0.057 87)",
+          "oklch(72% 0.046 87)",
+          "oklch(84% 0.035 87)",
+          "oklch(95% 0.024 87)"
+        ]
+      },
+      "olive": {
+        "role": "neutral",
+        "displayName": "Olive",
+        "canonical": "#a7b386",
+        "tonalRamp": [
+          "oklch(15% 0.016 120)",
+          "oklch(26% 0.028 120)",
+          "oklch(38% 0.040 120)",
+          "oklch(49% 0.052 120)",
+          "oklch(61% 0.063 120)",
+          "oklch(72% 0.051 120)",
+          "oklch(84% 0.038 120)",
+          "oklch(95% 0.026 120)"
+        ]
+      },
+      "cloud": {
+        "role": "neutral",
+        "displayName": "Cloud",
+        "canonical": "#b8afa0",
+        "tonalRamp": [
+          "oklch(15% 0.006 81)",
+          "oklch(26% 0.010 81)",
+          "oklch(38% 0.015 81)",
+          "oklch(49% 0.019 81)",
+          "oklch(61% 0.023 81)",
+          "oklch(72% 0.019 81)",
+          "oklch(84% 0.014 81)",
+          "oklch(95% 0.010 81)"
+        ]
+      },
+      "night": {
+        "role": "tertiary",
+        "displayName": "Night Blue",
+        "canonical": "#1e2942",
+        "tonalRamp": [
+          "oklch(15% 0.012 265)",
+          "oklch(26% 0.021 265)",
+          "oklch(38% 0.031 265)",
+          "oklch(49% 0.040 265)",
+          "oklch(61% 0.048 265)",
+          "oklch(72% 0.039 265)",
+          "oklch(84% 0.030 265)",
+          "oklch(95% 0.020 265)"
+        ]
+      },
+      "night-ink": {
+        "role": "tertiary",
+        "displayName": "Night Ink",
+        "canonical": "#f4efe2",
+        "tonalRamp": [
+          "oklch(15% 0.005 89)",
+          "oklch(26% 0.008 89)",
+          "oklch(38% 0.011 89)",
+          "oklch(49% 0.015 89)",
+          "oklch(61% 0.018 89)",
+          "oklch(72% 0.014 89)",
+          "oklch(84% 0.011 89)",
+          "oklch(95% 0.008 89)"
+        ]
+      },
+      "danger": {
+        "role": "state",
+        "displayName": "Danger",
+        "canonical": "#a93c29",
+        "tonalRamp": [
+          "oklch(15% 0.037 32)",
+          "oklch(26% 0.065 32)",
+          "oklch(38% 0.093 32)",
+          "oklch(49% 0.121 32)",
+          "oklch(61% 0.145 32)",
+          "oklch(72% 0.117 32)",
+          "oklch(84% 0.089 32)",
+          "oklch(95% 0.061 32)"
+        ]
+      },
+      "warn": {
+        "role": "state",
+        "displayName": "Warn",
+        "canonical": "#a86509",
+        "tonalRamp": [
+          "oklch(15% 0.031 65)",
+          "oklch(26% 0.055 65)",
+          "oklch(38% 0.079 65)",
+          "oklch(49% 0.102 65)",
+          "oklch(61% 0.123 65)",
+          "oklch(72% 0.099 65)",
+          "oklch(84% 0.076 65)",
+          "oklch(95% 0.052 65)"
+        ]
+      },
+      "warn-bg": {
+        "role": "state",
+        "displayName": "Warn Background",
+        "canonical": "#f6e2bd",
+        "tonalRamp": [
+          "oklch(15% 0.013 83)",
+          "oklch(26% 0.023 83)",
+          "oklch(38% 0.034 83)",
+          "oklch(49% 0.044 83)",
+          "oklch(61% 0.053 83)",
+          "oklch(72% 0.042 83)",
+          "oklch(84% 0.032 83)",
+          "oklch(95% 0.022 83)"
+        ]
+      },
+      "warn-ink": {
+        "role": "state",
+        "displayName": "Warn Ink",
+        "canonical": "#6a4500",
+        "tonalRamp": [
+          "oklch(15% 0.022 74)",
+          "oklch(26% 0.039 74)",
+          "oklch(38% 0.056 74)",
+          "oklch(49% 0.073 74)",
+          "oklch(61% 0.088 74)",
+          "oklch(72% 0.071 74)",
+          "oklch(84% 0.054 74)",
+          "oklch(95% 0.037 74)"
+        ]
+      },
+      "ok": {
+        "role": "state",
+        "displayName": "OK",
+        "canonical": "#2e7a4d",
+        "tonalRamp": [
+          "oklch(15% 0.026 154)",
+          "oklch(26% 0.046 154)",
+          "oklch(38% 0.065 154)",
+          "oklch(49% 0.085 154)",
+          "oklch(61% 0.102 154)",
+          "oklch(72% 0.083 154)",
+          "oklch(84% 0.063 154)",
+          "oklch(95% 0.043 154)"
+        ]
+      },
+      "focus": {
+        "role": "state",
+        "displayName": "Focus",
+        "canonical": "#0b6764",
+        "tonalRamp": [
+          "oklch(15% 0.019 191)",
+          "oklch(26% 0.034 191)",
+          "oklch(38% 0.049 191)",
+          "oklch(49% 0.063 191)",
+          "oklch(61% 0.076 191)",
+          "oklch(72% 0.062 191)",
+          "oklch(84% 0.047 191)",
+          "oklch(95% 0.032 191)"
+        ]
+      },
+      "map-bg": {
+        "role": "neutral",
+        "displayName": "Map Ground",
+        "canonical": "#f3ecdc",
+        "tonalRamp": [
+          "oklch(15% 0.006 87)",
+          "oklch(26% 0.010 87)",
+          "oklch(38% 0.014 87)",
+          "oklch(49% 0.018 87)",
+          "oklch(61% 0.022 87)",
+          "oklch(72% 0.018 87)",
+          "oklch(84% 0.014 87)",
+          "oklch(95% 0.009 87)"
+        ]
+      },
+      "map-water": {
+        "role": "neutral",
+        "displayName": "Map Water",
+        "canonical": "#bfe3df",
+        "tonalRamp": [
+          "oklch(15% 0.010 188)",
+          "oklch(26% 0.017 188)",
+          "oklch(38% 0.024 188)",
+          "oklch(49% 0.031 188)",
+          "oklch(61% 0.038 188)",
+          "oklch(72% 0.030 188)",
+          "oklch(84% 0.023 188)",
+          "oklch(95% 0.016 188)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Home headline, page titles, empty-state headlines."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Recommended place name and card section titles."
+      },
+      "site-hero": {
+        "displayName": "Site Hero",
+        "purpose": "The one headline on SEO site pages."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Facts line, list names, inputs."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Mode segments, alternatives heading, chips, field labels."
+      },
+      "fine": {
+        "displayName": "Fine",
+        "purpose": "Footer estimate note and hour ticks only."
+      }
+    },
+    "mapGlyphs": {
+      "stacks": [
+        "cs-regular",
+        "cs-semibold"
+      ],
+      "sources": "Open Sans (Latin/Greek/Cyrillic) + Noto Sans Arabic, OFL, bundled under public/fonts",
+      "cjk": "device font via MapLibre local ideographs",
+      "rtl": "bundled vendor/mapbox-gl-rtl-text.js, lazy"
+    },
+    "mapPalette": {
+      "background": "#f3ecdc",
+      "wood": "#d9dcbd",
+      "grass": "#e6e3c8",
+      "sand": "#ecdcb2",
+      "residential": "#ede3cf",
+      "park": "#d5dcb4",
+      "water": "#bfe3df",
+      "waterway": "#a9d8d3",
+      "building": "#e2d6bf",
+      "road-minor": "#fffaf0",
+      "road-major": "#fffdf7",
+      "motorway": "#f7dd94",
+      "boundary": "#b8ab92",
+      "place-label": "#5c5344 halo #f6f0e3",
+      "water-label": "#0b6764 halo #bfe3df",
+      "spot-label": "#2a241c halo #fffbf2",
+      "user-dot": "#0b6764 stroke #fff 3px",
+      "disc-sun-ramp": [
+        "#b8afa0",
+        "#f6dc8a",
+        "#f2b90f"
+      ],
+      "disc-sea-ramp": [
+        "#c9c0ae",
+        "#8fd0c8",
+        "#0b6764"
+      ],
+      "disc-night-ramp": [
+        "#c9c4d6",
+        "#6f7bab",
+        "#1e2942"
+      ]
+    },
+    "mapFit": {
+      "phone": "top 130, bottom 52% of height + 32, sides 40",
+      "desktop": "top 90, bottom 60, reading-start side 460, other side 60",
+      "maxZoom": 13.5
+    },
+    "shadows": [
+      {
+        "name": "sheet",
+        "value": "0 1px 2px rgb(60 40 10 / 0.1), 0 8px 28px rgb(60 40 10 / 0.14)",
+        "purpose": "Home sheet, hovered city tiles."
+      },
+      {
+        "name": "small",
+        "value": "0 1px 2px rgb(60 40 10 / 0.12), 0 3px 10px rgb(60 40 10 / 0.1)",
+        "purpose": "Pills, round buttons, mode switch, cards."
+      },
+      {
+        "name": "go-glow",
+        "value": "0 1px 0 rgb(0 0 0 / 0.08), 0 4px 14px rgb(170 120 0 / 0.25)",
+        "purpose": "Sun Go button; hover 0 6px 18px at 0.32."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "All UI transitions."
+      },
+      {
+        "name": "button",
+        "value": "160ms",
+        "purpose": "Outline button background."
+      },
+      {
+        "name": "go",
+        "value": "150ms",
+        "purpose": "Go press and glow."
+      },
+      {
+        "name": "segment",
+        "value": "180ms",
+        "purpose": "Mode switch colour."
+      },
+      {
+        "name": "shimmer",
+        "value": "1.4s linear infinite",
+        "purpose": "Skeleton loading."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "All animation and transition durations under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone-min",
+        "value": "360px"
+      },
+      {
+        "name": "desktop",
+        "value": "900px"
+      }
+    ],
+    "focus": {
+      "value": "3px solid #0b6764, offset 2px, radius 6px"
+    }
+  },
+  "components": [
+    {
+      "name": "Go Button",
+      "kind": "button",
+      "refersTo": "button-go",
+      "description": "The single primary action on the home sheet; recoloured by the active mode.",
+      "html": "<a class=\"ds-go\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 11l19-9-9 19-2-8-8-2z\"/></svg>Git</a>",
+      "css": ".ds-go{display:flex;justify-content:center;align-items:center;gap:8px;min-height:48px;border-radius:10px;background:#f2b90f;color:#2a241c;font:700 1rem system-ui,sans-serif;text-decoration:none;box-shadow:0 1px 0 rgb(0 0 0 / .08),0 4px 14px rgb(170 120 0 / .25);transition:transform 150ms cubic-bezier(.16,1,.3,1),box-shadow 150ms cubic-bezier(.16,1,.3,1)}.ds-go:hover{box-shadow:0 1px 0 rgb(0 0 0 / .08),0 6px 18px rgb(170 120 0 / .32)}.ds-go:active{transform:translateY(1px)}.ds-go:focus-visible{outline:3px solid #0b6764;outline-offset:2px}"
+    },
+    {
+      "name": "Go Button (Sea)",
+      "kind": "button",
+      "refersTo": "button-go-sea",
+      "description": "Go in Deniz mode.",
+      "html": "<a class=\"ds-go-sea\" href=\"#\">Git</a>",
+      "css": ".ds-go-sea{display:flex;justify-content:center;align-items:center;min-height:48px;border-radius:10px;background:#0b6764;color:#fff;font:700 1rem system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgb(11 103 100 / .3)}.ds-go-sea:hover{filter:brightness(1.05)}.ds-go-sea:active{transform:translateY(1px)}.ds-go-sea:focus-visible{outline:3px solid #0b6764;outline-offset:2px}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action on secondary screens (save, retry, remove).",
+      "html": "<button class=\"ds-btn\">Kaydet</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid #2a241c;background:transparent;color:#2a241c;font:600 1rem system-ui,sans-serif;cursor:pointer;transition:background-color 160ms cubic-bezier(.16,1,.3,1)}.ds-btn:hover{background:#eee4cf}.ds-btn:active{background:#2a241c;color:#fffbf2}.ds-btn:focus-visible{outline:3px solid #0b6764;outline-offset:2px}"
+    },
+    {
+      "name": "Mode Switch",
+      "kind": "nav",
+      "refersTo": "mode-switch",
+      "description": "Güneş / Deniz / Gece segmented radiogroup under the header row.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\"><button class=\"ds-seg-on\" role=\"radio\" aria-checked=\"true\">Güneş</button><button role=\"radio\" aria-checked=\"false\">Deniz</button><button role=\"radio\" aria-checked=\"false\">Gece</button></div>",
+      "css": ".ds-seg{display:inline-grid;grid-auto-flow:column;gap:2px;padding:3px;border-radius:999px;background:#fffbf2;box-shadow:0 1px 2px rgb(60 40 10 / .12),0 3px 10px rgb(60 40 10 / .1)}.ds-seg button{border:0;background:transparent;padding:8px 14px;min-height:40px;border-radius:999px;font:600 .875rem system-ui,sans-serif;color:#5c5344;cursor:pointer;transition:background-color 180ms cubic-bezier(.16,1,.3,1)}.ds-seg button:hover{color:#2a241c;background:#eee4cf}.ds-seg button:focus-visible{outline:3px solid #0b6764;outline-offset:2px}.ds-seg .ds-seg-on,.ds-seg .ds-seg-on:hover{background:#f2b90f;color:#2a241c}"
+    },
+    {
+      "name": "Search Pill",
+      "kind": "input",
+      "refersTo": "search-pill",
+      "description": "Map-floating link into search, first item of the header row.",
+      "html": "<a class=\"ds-search\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-3.5-3.5\"/></svg><span>Kafe, koy ya da park ara</span></a>",
+      "css": ".ds-search{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border-radius:999px;background:#fffbf2;color:#5c5344;box-shadow:0 1px 2px rgb(60 40 10 / .12),0 3px 10px rgb(60 40 10 / .1);text-decoration:none;font:400 1rem system-ui,sans-serif}.ds-search:hover{color:#2a241c}.ds-search:focus-visible{outline:3px solid #0b6764;outline-offset:2px}.ds-search span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+    },
+    {
+      "name": "Light Ribbon",
+      "kind": "custom",
+      "refersTo": "light-ribbon-cell",
+      "description": "Signature: the stay as six 15-minute cells lit by probability.",
+      "html": "<div class=\"ds-ribbon\"><span style=\"--p:1\"></span><span style=\"--p:1\"></span><span style=\"--p:.8\"></span><span style=\"--p:.6\"></span><span style=\"--p:.3\"></span><span style=\"--p:.1\"></span></div>",
+      "css": ".ds-ribbon{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;height:14px}.ds-ribbon span{border-radius:4px;background:color-mix(in oklab,#f2b90f calc(var(--p) * 100%),#e6dccb)}"
+    },
+    {
+      "name": "Best Card Sheet",
+      "kind": "card",
+      "refersTo": "sheet",
+      "description": "Home sheet: headline, place, ribbon, window, facts, Go.",
+      "html": "<section class=\"ds-sheet\"><h1>Güneş 13 dk uzakta</h1><h2>Dikmen Seyir Tepesi</h2><p class=\"ds-meta\">Seyir noktası · 10–16 dk</p><p class=\"ds-meta\">12:30–14:15 arası güneşte</p><p><b>%100 ihtimal</b> · Hissedilen: serin <span class=\"ds-chip\">Sisin üstünde</span></p></section>",
+      "css": ".ds-sheet{display:grid;gap:8px;padding:20px;border-radius:14px;background:#fffbf2;color:#2a241c;box-shadow:0 1px 2px rgb(60 40 10 / .1),0 8px 28px rgb(60 40 10 / .14);font:400 1rem/1.45 system-ui,sans-serif}.ds-sheet h1{margin:0;font:700 1.728rem/1.15 Bitter,Georgia,serif;letter-spacing:-.01em}.ds-sheet h2{margin:0;font:600 1.2rem/1.15 Bitter,Georgia,serif}.ds-sheet p{margin:0}.ds-meta{font-size:.875rem;color:#5c5344}.ds-chip{display:inline-block;padding:1px 8px;border-radius:999px;background:#fbe7a6;font-weight:600;font-size:.875rem}"
+    },
+    {
+      "name": "Alternative Row",
+      "kind": "custom",
+      "refersTo": "sheet",
+      "description": "Compact alternative: name, travel range, bare percentage in Sun Deep.",
+      "html": "<a class=\"ds-alt\" href=\"#\"><span class=\"ds-alt-n\">Hüseyingazi Tepesi</span><span class=\"ds-alt-m\">30–44 dk</span><span class=\"ds-alt-v\">%100</span></a>",
+      "css": ".ds-alt{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:baseline;padding:12px 0;min-height:44px;color:#2a241c;text-decoration:none;font:400 1rem system-ui,sans-serif;border-top:1px solid #ded2b9;font-variant-numeric:tabular-nums}.ds-alt:hover .ds-alt-n{text-decoration:underline;text-underline-offset:3px}.ds-alt:focus-visible{outline:3px solid #0b6764;outline-offset:2px}.ds-alt-n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-alt-m{color:#5c5344;font-size:.875rem}.ds-alt-v{color:#8f6600;font-weight:600;font-size:.875rem}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Select or text input on settings and saved plans.",
+      "html": "<label class=\"ds-field\">Dil<select><option>Türkçe</option></select></label>",
+      "css": ".ds-field{display:grid;gap:6px;font:600 .875rem system-ui,sans-serif;color:#5c5344}.ds-field select{min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid #ded2b9;background:#fffbf2;color:#2a241c;font:400 1rem system-ui,sans-serif}.ds-field select:hover{border-color:#7a705f}.ds-field select:focus-visible{border-color:#0b6764;outline:3px solid #0b6764;outline-offset:0}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Light on Limestone",
+    "overview": "ClearSpot answers one question, where the good hour is right now, and draws the answer as light on a warm cream map. The ground is limestone and paper, the ink is a warm brown-black, and the only saturated colours are the three things the product measures: sun yellow for sunlight, Aegean turquoise for sea clarity, and a deep evening blue for clear night sky. Colour therefore always means data or the single action that follows from it; it is never decoration.\n\nThe home screen is a full-bleed map with one sheet carrying one place, one time window and one Go. Everything else (search, saved places, settings, alternatives) is quiet chrome in the same cream card material. Bitter, a slab serif, speaks the headline and the place name in a friendly, unhurried voice; every number, label and control is the device's own sans, so nine languages, Arabic RTL and Chinese all read natively. The public SEO pages reuse this exact world in a reading layout rather than inventing a marketing skin.\n\nThe system rejects the weather-app default (number walls, icon grids, charts), the booking-site photo card, and the cold grey tool look. Depth is soft daylight shadow on cream, never glass, never gradient text.",
+    "keyCharacteristics": [
+      "Cream limestone ground and card surfaces with warm brown ink; no greys, no pure white surfaces.",
+      "Saturated colour is reserved for measured light: sun, sea, night, and the Go action in the active mode's colour.",
+      "Slab-serif display (Bitter) for headlines and place names only; system sans for everything else.",
+      "One signature device, the light ribbon, repeated as probability-filled discs on the map.",
+      "Soft, warm-tinted daylight shadows; 14 px sheets, 10 px controls, pills for map-floating chrome.",
+      "Mirrors fully in RTL: the sheet, ribbon, icons and map fit all follow the reading direction."
+    ],
+    "rules": [
+      {
+        "name": "The Colour Is Data Rule",
+        "body": "Sun, sea and night hues appear only where they encode measured light or the Go that acts on it. A yellow that does not mean sunshine is a bug.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mode Owns the Accent Rule",
+        "body": "The active mode recolours the Go button, the ribbon and the discs together: Güneş is sun on ink, Deniz is sea-deep on white, Gece is night on night-ink. Never mix two mode hues in one sheet.",
+        "section": "colors"
+      },
+      {
+        "name": "The Cream Map Rule",
+        "body": "The base map is the same paper as the UI (background #f3ecdc, water #bfe3df, wood #d9dcbd, parks #d5dcb4, roads near-white #fffaf0/#fffdf7, motorways #f7dd94). Labels are Ink 2 haloed in Ground; water names Sea Deep haloed in water. No grey or dark base layer.",
+        "section": "colors"
+      },
+      {
+        "name": "The Serif Speaks, the Sans Measures Rule",
+        "body": "Bitter is for headlines and place names; every number, time, percentage and control is system sans with tabular numerals (`.num`, `time`).",
+        "section": "typography"
+      },
+      {
+        "name": "The Native Script Rule",
+        "body": "Arabic and Chinese headings drop negative tracking (letter-spacing 0); no script is ever forced through a Latin face.",
+        "section": "typography"
+      },
+      {
+        "name": "The Daylight Shadow Rule",
+        "body": "Shadows are warm-tinted (rgb 60 40 10 or the mode hue), soft and blurred. No neutral black drop shadows, no hard offsets.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep every surface on Limestone Ground (#f6f0e3) or Card Cream (#fffbf2) with Warm Ink (#2a241c) text.",
+      "Do reserve Sun Yellow (#f2b90f), Aegean Turquoise (#12918c) and Night Blue (#1e2942) for measured light and the Go button of the active mode.",
+      "Do use Sun Deep (#8f6600) when sun-coloured text sits on cream.",
+      "Do set headlines and place names in Bitter, and every number in system sans with tabular numerals.",
+      "Do keep the header as one row [search][saved][settings] with the mode switch below it, and the phone sheet capped at 52dvh so Go stays above the fold.",
+      "Do place the desktop sheet on the reading-start side and give the map fit 460 px padding on that side.",
+      "Do render map labels with the bundled `cs-regular` / `cs-semibold` stacks and the bundled RTL plugin; let the device draw CJK.",
+      "Do show confidence as a bare percentage; keep \"Bilgiler tahminidir\" in the footer only.",
+      "Do mirror layout, ribbon and directional icons in RTL."
+    ],
+    "donts": [
+      "Don't build number walls, icon grids or charts on the home screen; one place, one window, one Go.",
+      "Don't use photo cards, campaign language or crowded tiles on site pages; they reuse the app world in a reading layout.",
+      "Don't introduce grey or cold neutrals, glass or backdrop blur, gradient text, or neutral-black drop shadows.",
+      "Don't use Sun Yellow as text on cream or as decoration that does not mean sunshine.",
+      "Don't add eyebrow labels or kickers above the headline; the headline opens the sheet.",
+      "Don't add labels like \"measured\" or \"forecast\", confidence warnings or explainer boxes to screens.",
+      "Don't load web map fonts from a remote glyph server or force Arabic and Chinese through a Latin face."
+    ]
+  }
+}
