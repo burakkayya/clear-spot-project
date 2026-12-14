@@ -30,8 +30,8 @@ test('spot above the fog sea is flagged', () => {
   const recs = recommend({ mode: 'sun', user, now: new Date(NOON), live,
     spots: [spot('hill', 39.95, 32.95, { ele: 1100 }), spot('valley', 39.95, 32.75, { ele: 1020 })] });
   const byId = Object.fromEntries(recs.map((r) => [r.spot.id, r]));
-  expect(byId.hill.aboveFog).toBe(true);
-  expect(byId.valley.aboveFog).toBe(false);
+  expect(byId['hill'].aboveFog).toBe(true);
+  expect(byId['valley'].aboveFog).toBe(false);
 });
 
 test('probability of at least X minutes', () => {

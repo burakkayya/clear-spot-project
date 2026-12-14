@@ -57,8 +57,9 @@ export interface ClimateTile {
   months: { sunnyHoursFrac: number; waveCalmFrac?: number }[]; spots?: Record<string, { flex: number[] }>;
 }
 
-const obj = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null;
-const has = (v: Record<string, any>, ...keys: string[]) => keys.every((k) => k in v);
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const obj = (v: unknown): v is any => typeof v === 'object' && v !== null;
+const has = (v: object, ...keys: string[]) => keys.every((k) => k in v);
 const isGrid = (g: unknown) => obj(g) && has(g, 'lat0', 'lon0', 'dLat', 'dLon', 'nLat', 'nLon');
 
 export const isIndexFile = (v: unknown): v is IndexFile => obj(v) && v.schema === 1 && has(v, 'layers', 'tiles', 'attribution');
