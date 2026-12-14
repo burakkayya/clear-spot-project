@@ -107,5 +107,15 @@
  "scene.loading": "Строим сцену…",
  "scene.flat": "3D здесь недоступно, оставим плоскую картинку.",
  "scene.error": "3D-сцена в этот раз не загрузилась.",
- "scene.hint": "Тяни, чтобы вращать, щипок — масштаб"
+ "scene.hint": "Тяни, чтобы вращать, щипок — масштаб",
+ "notify.sunny": "{name}: на солнце {span}",
+ "notify.cloudy": "{name} затягивает облаками. Поищем другое место?",
+ "notify.rain": "{name}: идёт дождь",
+ "notify.calm": "{name}: сейчас тихое, чистое море",
+ "notify.rough": "{name}: море разволновалось",
+ "plan.trend": "{name}, {date}: осталась неделя, следим за трендом",
+ "plan.prob": "{name}, {date}: шанс солнца {p} %",
+ "plan.blocks": "{name} завтра: лучшие часы {span}",
+ "plan.morning": "Сегодня в {name}: {span}",
+ "notify.channel": "Сохранённые места"
 }

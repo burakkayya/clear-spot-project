@@ -107,5 +107,15 @@
  "scene.loading": "Sahne kuruluyor…",
  "scene.flat": "Bu cihazda 3D yok, sade görünümde kalıyoruz.",
  "scene.error": "3D sahne bu sefer yüklenmedi.",
- "scene.hint": "Döndürmek için sürükle, yakınlaşmak için iki parmak"
+ "scene.hint": "Döndürmek için sürükle, yakınlaşmak için iki parmak",
+ "notify.sunny": "{name}: {span} arası güneşte",
+ "notify.cloudy": "{name} bulutlanıyor. Başka bir yere bakalım mı?",
+ "notify.rain": "{name}: yağmur yolda",
+ "notify.calm": "{name}: deniz şu an sakin ve berrak",
+ "notify.rough": "{name}: deniz dalgalandı",
+ "plan.trend": "{name}, {date}: bir hafta var, eğilimi izliyoruz",
+ "plan.prob": "{name}, {date}: güneş ihtimali %{p}",
+ "plan.blocks": "{name} yarın: en iyi saatler {span}",
+ "plan.morning": "Bugün {name}: {span}",
+ "notify.channel": "Kayıtlı yerler"
 }

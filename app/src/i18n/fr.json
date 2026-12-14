@@ -107,5 +107,15 @@
  "scene.loading": "On construit la scène…",
  "scene.flat": "La 3D n'est pas disponible ici, on reste à plat.",
  "scene.error": "La scène 3D n'a pas chargé cette fois.",
- "scene.hint": "Glisse pour tourner, pince pour zoomer"
+ "scene.hint": "Glisse pour tourner, pince pour zoomer",
+ "notify.sunny": "{name} : au soleil {span}",
+ "notify.cloudy": "{name} se couvre. On cherche ailleurs ?",
+ "notify.rain": "{name} : la pluie arrive",
+ "notify.calm": "{name} : mer calme et claire en ce moment",
+ "notify.rough": "{name} : la mer s'est agitée",
+ "plan.trend": "{name} le {date} : encore une semaine, on suit la tendance",
+ "plan.prob": "{name} le {date} : {p} % de chances de soleil",
+ "plan.blocks": "{name} demain : meilleures heures {span}",
+ "plan.morning": "Aujourd'hui à {name} : {span}",
+ "notify.channel": "Lieux enregistrés"
 }

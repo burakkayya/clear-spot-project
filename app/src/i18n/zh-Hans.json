@@ -107,5 +107,15 @@
  "scene.loading": "正在搭建场景…",
  "scene.flat": "这里无法使用 3D，先保持平面。",
  "scene.error": "这次 3D 场景没有加载出来。",
- "scene.hint": "拖动旋转，双指缩放"
+ "scene.hint": "拖动旋转，双指缩放",
+ "notify.sunny": "{name}：{span} 有阳光",
+ "notify.cloudy": "{name} 正在转阴，换个地方？",
+ "notify.rain": "{name}：雨要来了",
+ "notify.calm": "{name}：此刻海面平静清澈",
+ "notify.rough": "{name}：海上起浪了",
+ "plan.trend": "{name}，{date}：还有一周，我们在关注趋势",
+ "plan.prob": "{name}，{date}：晴天概率 {p}%",
+ "plan.blocks": "{name} 明天：最佳时段 {span}",
+ "plan.morning": "今天在 {name}：{span}",
+ "notify.channel": "收藏的地点"
 }

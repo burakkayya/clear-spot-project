@@ -2,6 +2,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, PLATFORM_ID } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { I18nService } from './core/i18n.service';
+import { NotifyService } from './core/notify.service';
 import { ShareHandler } from './features/share/share-handler';
 
 @Component({
@@ -15,6 +16,9 @@ export class App {
   protected readonly i18n = inject(I18nService);
 
   constructor() {
-    if (isPlatformBrowser(inject(PLATFORM_ID))) inject(ShareHandler).install();
+    if (isPlatformBrowser(inject(PLATFORM_ID))) {
+      inject(ShareHandler).install();
+      inject(NotifyService).install();
+    }
   }
 }

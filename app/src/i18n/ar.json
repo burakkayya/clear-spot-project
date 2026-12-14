@@ -107,5 +107,15 @@
  "scene.loading": "نبني المشهد…",
  "scene.flat": "العرض ثلاثي الأبعاد غير متاح هنا، سنبقيه مسطحًا.",
  "scene.error": "لم يُحمَّل المشهد ثلاثي الأبعاد هذه المرة.",
- "scene.hint": "اسحب للتدوير، وقرّب بإصبعين"
+ "scene.hint": "اسحب للتدوير، وقرّب بإصبعين",
+ "notify.sunny": "{name}: تحت الشمس {span}",
+ "notify.cloudy": "{name} تغيم. نبحث عن مكان آخر؟",
+ "notify.rain": "{name}: المطر في الطريق",
+ "notify.calm": "{name}: بحر هادئ وصافٍ الآن",
+ "notify.rough": "{name}: هاج البحر",
+ "plan.trend": "{name} في {date}: بقي أسبوع، نتابع الاتجاه",
+ "plan.prob": "{name} في {date}: احتمال الشمس {p}٪",
+ "plan.blocks": "{name} غدًا: أفضل الساعات {span}",
+ "plan.morning": "اليوم في {name}: {span}",
+ "notify.channel": "الأماكن المحفوظة"
 }

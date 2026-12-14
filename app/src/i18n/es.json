@@ -107,5 +107,15 @@
  "scene.loading": "Montando la escena…",
  "scene.flat": "Aquí no hay 3D, así que lo dejamos en plano.",
  "scene.error": "La escena 3D no cargó esta vez.",
- "scene.hint": "Arrastra para girar, pellizca para acercar"
+ "scene.hint": "Arrastra para girar, pellizca para acercar",
+ "notify.sunny": "{name}: al sol {span}",
+ "notify.cloudy": "{name} se está nublando. ¿Buscamos otro sitio?",
+ "notify.rain": "{name}: viene lluvia",
+ "notify.calm": "{name}: agua tranquila y clara ahora mismo",
+ "notify.rough": "{name}: el mar se ha picado",
+ "plan.trend": "{name} el {date}: falta una semana, seguimos la tendencia",
+ "plan.prob": "{name} el {date}: {p} % de probabilidad de sol",
+ "plan.blocks": "{name} mañana: mejores horas {span}",
+ "plan.morning": "Hoy en {name}: {span}",
+ "notify.channel": "Lugares guardados"
 }

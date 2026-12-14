@@ -107,5 +107,15 @@
  "scene.loading": "Szene wird gebaut…",
  "scene.flat": "3D ist hier nicht verfügbar, wir bleiben flach.",
  "scene.error": "Die 3D-Szene hat diesmal nicht geladen.",
- "scene.hint": "Ziehen zum Drehen, zwei Finger zum Zoomen"
+ "scene.hint": "Ziehen zum Drehen, zwei Finger zum Zoomen",
+ "notify.sunny": "{name}: in der Sonne {span}",
+ "notify.cloudy": "{name} zieht zu. Anderer Ort?",
+ "notify.rain": "{name}: Regen im Anmarsch",
+ "notify.calm": "{name}: gerade ruhiges, klares Wasser",
+ "notify.rough": "{name}: das Meer ist rau geworden",
+ "plan.trend": "{name} am {date}: noch eine Woche, wir beobachten den Trend",
+ "plan.prob": "{name} am {date}: {p} % Sonnenchance",
+ "plan.blocks": "{name} morgen: beste Stunden {span}",
+ "plan.morning": "Heute in {name}: {span}",
+ "notify.channel": "Gespeicherte Orte"
 }

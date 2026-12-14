@@ -107,5 +107,15 @@
  "scene.loading": "Costruiamo la scena…",
  "scene.flat": "Qui il 3D non è disponibile, restiamo in piano.",
  "scene.error": "La scena 3D stavolta non si è caricata.",
- "scene.hint": "Trascina per ruotare, pizzica per zoomare"
+ "scene.hint": "Trascina per ruotare, pizzica per zoomare",
+ "notify.sunny": "{name}: al sole {span}",
+ "notify.cloudy": "{name} si sta rannuvolando. Cerchiamo altro?",
+ "notify.rain": "{name}: arriva la pioggia",
+ "notify.calm": "{name}: mare calmo e limpido adesso",
+ "notify.rough": "{name}: il mare si è agitato",
+ "plan.trend": "{name} il {date}: manca una settimana, seguiamo la tendenza",
+ "plan.prob": "{name} il {date}: {p}% di probabilità di sole",
+ "plan.blocks": "{name} domani: ore migliori {span}",
+ "plan.morning": "Oggi a {name}: {span}",
+ "notify.channel": "Luoghi salvati"
 }
