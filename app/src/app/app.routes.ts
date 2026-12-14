@@ -1,5 +1,9 @@
-import { Routes } from '@angular/router';
+import { Routes, UrlSegment } from '@angular/router';
 import { HomePage } from './features/home/home.page';
+import { LANGS } from './core/i18n.service';
+
+/** Site pages only match when the first segment is one of our languages. */
+const langFirst = (_route: unknown, segs: UrlSegment[]) => !!segs[0] && (LANGS as readonly string[]).includes(segs[0].path);
 
 export const routes: Routes = [
   { path: '', component: HomePage },
@@ -10,5 +14,9 @@ export const routes: Routes = [
   { path: 'settings', loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage) },
   { path: 'sources', loadComponent: () => import('./features/settings/sources.page').then((m) => m.SourcesPage) },
   { path: 'legal/:doc', loadComponent: () => import('./features/settings/legal.page').then((m) => m.LegalPage) },
+  { path: ':lang', canMatch: [langFirst], loadComponent: () => import('./site/landing.page').then((m) => m.LandingPage) },
+  { path: ':lang/iklim/:city', canMatch: [langFirst], loadComponent: () => import('./site/climate.page').then((m) => m.ClimatePage) },
+  { path: ':lang/:city/koylar', canMatch: [langFirst], data: { mode: 'coves' }, loadComponent: () => import('./site/city.page').then((m) => m.CityPage) },
+  { path: ':lang/:city', canMatch: [langFirst], loadComponent: () => import('./site/city.page').then((m) => m.CityPage) },
   { path: '**', redirectTo: '' },
 ];
