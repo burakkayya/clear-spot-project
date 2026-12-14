@@ -186,3 +186,18 @@ test('places without a road route stay, labelled walk-only', async ({ page }) =>
   await page.goto('/');
   await expect(page.getByTestId('best-card')).toContainText('Yalnız yürüyerek');
 });
+
+test('after sunset the app turns to its evening theme', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T14:35:00Z'));
+  await serveFixtures(page, both({ sun: 255, clear: 80, at: '2026-12-14T14:00:00Z' }));
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('in daylight the theme is light', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T09:20:00Z'));
+  await serveFixtures(page, both({ sun: 95 }));
+  await page.goto('/');
+  await expect(page.getByTestId('best-card')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});

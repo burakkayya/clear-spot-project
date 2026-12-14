@@ -2,7 +2,8 @@ import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, effect
 import type { FeatureCollection } from 'geojson';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import type { Overlay } from '../../core/reco.service';
-import { fitPadding, mapStyle, relabel, spotLabelLayer } from './map-style';
+import { ThemeService } from '../../core/theme.service';
+import { discRing, fitPadding, mapStyle, recolor, relabel, spotLabelLayer } from './map-style';
 
 export interface MapPoint { id: string; lat: number; lon: number; name: string; value: number; rank: number; kind: 'sun' | 'shade' | 'sea' | 'wind' | 'night' }
 
@@ -11,7 +12,7 @@ export interface MapPoint { id: string; lat: number; lon: number; name: string; 
   selector: 'cs-map',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<div #el class="map" role="region" [attr.aria-label]="label()"></div>',
-  styles: ':host{display:block;position:absolute;inset:0} .map{position:absolute;inset:0;background:#f3ecdc}',
+  styles: ':host{display:block;position:absolute;inset:0} .map{position:absolute;inset:0;background:var(--cs-ground)}',
 })
 export class MapComponent {
   readonly tilesUrl = input.required<string>();
@@ -27,6 +28,7 @@ export class MapComponent {
   private map: MlMap | null = null;
   private ready = false;
   private shownOverlays = new Set<string>();
+  private readonly themes = inject(ThemeService);
 
   constructor() {
     const destroy = inject(DestroyRef);
@@ -40,7 +42,7 @@ export class MapComponent {
       }
       const c = this.center() ?? { lat: 39.92, lon: 32.85 };
       const map = new maplibregl.Map({
-        container: this.el().nativeElement, style: mapStyle(this.tilesUrl(), this.lang(), new URL('fonts', document.baseURI).href.replace(/\/$/, '')), center: [c.lon, c.lat], zoom: 10.5,
+        container: this.el().nativeElement, style: mapStyle(this.tilesUrl(), this.lang(), new URL('fonts', document.baseURI).href.replace(/\/$/, ''), this.themes.theme()), center: [c.lon, c.lat], zoom: 10.5,
         attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false,
       });
       this.map = map;
@@ -60,8 +62,8 @@ export class MapComponent {
             'shade', ['interpolate', ['linear'], ['get', 'value'], 0, '#cfd1bd', 0.5, '#9cae6e', 1, '#56702e'],
             'wind', ['interpolate', ['linear'], ['get', 'value'], 0, '#d8c8bb', 0.5, '#e09a6f', 1, '#b4582c'],
             ['interpolate', ['linear'], ['get', 'value'], 0, '#b8afa0', 0.45, '#f6dc8a', 1, '#f2b90f']],
-          'circle-stroke-color': ['case', ['get', 'sel'], '#2a241c', '#fffbf2'], 'circle-stroke-width': ['case', ['get', 'sel'], 2.5, 1.75] } });
-        map.addLayer(spotLabelLayer());
+          'circle-stroke-color': discRing(this.themes.theme()), 'circle-stroke-width': ['case', ['get', 'sel'], 2.5, 1.75] } });
+        map.addLayer(spotLabelLayer(this.themes.theme()));
         map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 7, 'circle-color': '#0b6764', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
         map.on('click', 'spot-dot', (e) => { const id = e.features?.[0]?.properties?.['id']; if (id) this.pick.emit(String(id)); });
         map.on('mouseenter', 'spot-dot', () => (map.getCanvas().style.cursor = 'pointer'));
@@ -83,6 +85,7 @@ export class MapComponent {
     effect(() => { this.center(); if (this.ready) { (this.map!.getSource('me') as GeoJSONSource).setData(this.meGeojson()); this.fit(); } });
     effect(() => { this.overlays(); if (this.ready) this.syncOverlays(); });
     effect(() => { const lang = this.lang(); if (this.ready) { relabel(this.map!, lang); this.fit(); } });
+    effect(() => { const t = this.themes.theme(); if (this.ready) recolor(this.map!, t); });
   }
 
   private geojson(): FeatureCollection {

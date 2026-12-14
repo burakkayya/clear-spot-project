@@ -20,7 +20,7 @@ import type { TerrainTile } from './terrain';
   `,
   styles: `
     :host { display: block; }
-    .frame { position: relative; aspect-ratio: 4 / 3; border-radius: var(--cs-r-sheet); overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #fbf6ea, #efe5d0); box-shadow: var(--cs-shadow-sm); }
+    .frame { position: relative; aspect-ratio: 4 / 3; border-radius: var(--cs-r-sheet); overflow: hidden; background: radial-gradient(ellipse at 50% 40%, var(--cs-card), var(--cs-ground-2)); box-shadow: var(--cs-shadow-sm); }
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; opacity: 0; transition: opacity 400ms var(--cs-ease); }
     .ready canvas { opacity: 1; }
     .veil { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 12px; color: var(--cs-ink-2); font-size: var(--cs-t-sm); }

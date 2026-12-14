@@ -29,3 +29,16 @@ describe('spot labels', () => {
     expect((spotLabelLayer().layout as any)['text-font']).toEqual(['cs-semibold']);
   });
 });
+
+describe('map theme', () => {
+  it('repaints the paper, water and roads for the evening', async () => {
+    const { recolor } = await import('./map-style');
+    const calls: Record<string, unknown> = {};
+    const fake = { getLayer: () => ({}), setPaintProperty: (id: string, k: string, v: unknown) => (calls[`${id}.${k}`] = v) };
+    recolor(fake as any, 'dark');
+    expect(calls['bg.background-color']).toBe('#1f1c17');
+    expect(calls['water.fill-color']).toBe('#173338');
+    recolor(fake as any, 'light');
+    expect(calls['bg.background-color']).toBe('#f3ecdc');
+  });
+});

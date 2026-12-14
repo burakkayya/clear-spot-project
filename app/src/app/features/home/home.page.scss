@@ -32,6 +32,7 @@ cs-mode-switch { justify-self: start; max-width: 100%; }
 
 .note { font-size: var(--cs-t-sm); color: var(--cs-ink-2); padding: 6px 10px; border-radius: 8px; background: var(--cs-ground); }
 .note.warn { background: #f6e2bd; color: #6a4500; }
+:host-context([data-theme="dark"]) .note.warn { background: #4a3714; color: #f4d79a; }
 .badge { font-size: var(--cs-t-sm); color: var(--cs-ink-2); margin: 0; }
 
 .alt-title { font-family: var(--cs-ui); font-size: var(--cs-t-sm); font-weight: 600; color: var(--cs-ink-2); margin-block-start: var(--cs-gap-3); }
