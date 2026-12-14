@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18nService, LANG_NAMES, LANGS, type Lang } from '../../core/i18n.service';
+import { NotifyService } from '../../core/notify.service';
 import { FooterNoteComponent } from '../../shared/footer-note.component';
 import { IconComponent } from '../../shared/icon.component';
 
@@ -54,5 +55,6 @@ export class SettingsPage {
   protected readonly notify = signal(read('cs.notify', '1') === '1');
   protected setLang(l: Lang): void { this.i18n.setLang(l); }
   protected setQuality(q: string): void { this.quality.set(q); write('cs.quality', q); }
-  protected setNotify(on: boolean): void { this.notify.set(on); write('cs.notify', on ? '1' : '0'); }
+  private readonly notifier = inject(NotifyService);
+  protected setNotify(on: boolean): void { this.notify.set(on); write('cs.notify', on ? '1' : '0'); void this.notifier.sync(); }
 }

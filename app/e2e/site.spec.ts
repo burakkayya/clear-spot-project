@@ -37,3 +37,10 @@ test('a site page links into the app and refreshes on the client', async ({ page
   await expect(page.getByRole('heading', { level: 1 })).toHaveText("Ankara'da bugün güneş nerede?");
   await expect(page.getByRole('link', { name: 'Haritada aç' })).toBeVisible();
 });
+
+test('city pages follow the data: towns in processed tiles appear, others wait', () => {
+  expect(existsSync(resolve(OUT, 'tr/kusadasi/index.html'))).toBe(true); // t37_27 has places
+  expect(existsSync(resolve(OUT, 'en/didim/koylar/index.html'))).toBe(true); // and sea forecasts
+  expect(existsSync(resolve(OUT, 'tr/istanbul/index.html'))).toBe(false); // t41_28 not processed yet
+  expect(readFileSync(resolve(OUT, 'tr/index.html'), 'utf-8')).toContain('Kuşadası');
+});
