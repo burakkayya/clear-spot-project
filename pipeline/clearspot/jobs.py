@@ -43,3 +43,18 @@ def static(args, now: datetime) -> None:
         done[tid] = {"static": iso(now)}
         log.info("%s: %d spots", tid, len(tile["spots"]))
         update_index(pub, {tid: done[tid]}, {}, now=now)
+
+
+def terrain(args, now: datetime) -> None:
+    """Monthly: terrain-RGB PMTiles (z8–12) used by the 3D scene."""
+    import logging
+
+    from .cli import resolve_tiles
+    from .config import OUT_DIR
+    from .terrain.dem import Sampler, ensure_tiles
+    from .terrain.rgb_tiles import build
+
+    tiles = resolve_tiles(args.tiles)
+    sampler = Sampler(ensure_tiles(tiles, neighbors=False))
+    n = build(tiles, sampler, OUT_DIR / "tiles" / "terrain.pmtiles")
+    logging.getLogger("clearspot.terrain").info("terrain: %d tiles for %d areas", n, len(tiles))
