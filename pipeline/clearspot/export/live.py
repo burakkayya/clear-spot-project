@@ -25,6 +25,10 @@ def build_live_tile(tid: str, issued_at: datetime, valid_from: datetime, fields:
     }
     if fields.get("clearProb") is not None:
         out_fields["clearProb"] = b64(check("clearProb", fields["clearProb"], s3, np.uint8))
+    if fields.get("sunProbAboveFog") is not None:
+        out_fields["sunProbAboveFog"] = b64(check("sunProbAboveFog", fields["sunProbAboveFog"], s3, np.uint8))
+    if fields.get("roadIce") is not None:
+        out_fields["roadIce"] = b64(check("roadIce", fields["roadIce"], (N, N), np.uint8))
     if fields.get("cloudTopM") is not None:
         out_fields["cloudTopM"] = b64(check("cloudTopM", fields["cloudTopM"], (N, N), np.uint16))
     hs = (6, HN, HN)

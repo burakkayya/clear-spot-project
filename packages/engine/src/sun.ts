@@ -13,18 +13,18 @@ export interface SunWindow {
   probAtLeast: (minutes: number) => number;
 }
 
-export function stepProbability(live: LiveData, lat: number, lon: number, t: Date, horizon?: number[]): number {
+export function stepProbability(live: LiveData, lat: number, lon: number, t: Date, horizon?: number[], aboveFog = false): number {
   const { elevation, azimuth } = sunPosition(t, lat, lon);
   if (elevation <= 0 || (horizon && !sunVisible(horizon, elevation, azimuth))) return 0;
   const idx = Math.max(0, Math.min(live.steps - 1, Math.round((t.getTime() - live.validFrom.getTime()) / (live.stepMinutes * 60_000))));
-  const v = live.sun.sample(lat, lon, idx);
+  const v = (aboveFog && live.sunAboveFog ? live.sunAboveFog : live.sun).sample(lat, lon, idx);
   return Number.isNaN(v) ? 0 : Math.max(0, Math.min(1, v / 100));
 }
 
-export function sunWindow(p: { lat: number; lon: number; horizon?: number[] }, live: LiveData, arrival: Date, stayMin: number): SunWindow {
+export function sunWindow(p: { lat: number; lon: number; horizon?: number[] }, live: LiveData, arrival: Date, stayMin: number, aboveFog = false): SunWindow {
   const n = Math.max(1, Math.round(stayMin / 15));
   const probs: number[] = [];
-  for (let k = 0; k < n; k++) probs.push(stepProbability(live, p.lat, p.lon, new Date(arrival.getTime() + k * Q + Q / 2), p.horizon));
+  for (let k = 0; k < n; k++) probs.push(stepProbability(live, p.lat, p.lon, new Date(arrival.getTime() + k * Q + Q / 2), p.horizon, aboveFog));
   let best: [number, number] | null = null, start = -1;
   probs.forEach((v, k) => {
     if (v >= 0.5 && start < 0) start = k;

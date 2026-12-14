@@ -62,3 +62,37 @@ def test_fci_reader_maps_product_variables(tmp_path):
     bad = tmp_path / "bad.nc"; xr.Dataset({"foo": (("y",), [1])}).to_netcdf(bad)
     with pytest.raises(ValueError):
         eumetsat_fci.read(bad)
+
+
+def _fci(cloudy=0.0, cth=None):
+    lat = np.arange(38.9, 41.1, 0.02); lon = np.arange(31.9, 34.1, 0.02)
+    ds = xr.Dataset({"cloudy": (("latitude", "longitude"), np.full((lat.size, lon.size), cloudy))},
+                    coords={"latitude": lat, "longitude": lon})
+    if cth is not None:
+        ds["cth"] = (("latitude", "longitude"), np.full((lat.size, lon.size), cth))
+    return ds
+
+
+def test_satellite_layer_fetches_once_per_run(monkeypatch):
+    import pandas as pd
+    from clearspot.nowcast import layer
+    calls = []
+    monkeypatch.setattr(layer.eumetsat_fci, "latest", lambda *a, **k: calls.append(1) or _fci())
+    layer._history.clear(); layer._run_cache.clear()
+    times = pd.date_range("2026-12-14T09:00", periods=21, freq="15min")
+    fields = {"sunProb": np.full((21, 50, 50), 50, np.uint8)}
+    for tid in ("t39_32", "t39_33", "t40_32"):
+        layer.satellite_layer(tid, times, fields)
+    assert len(calls) == 1
+
+
+def test_satellite_layer_corrects_parallax_when_cloud_top_is_known(monkeypatch):
+    import pandas as pd
+    from clearspot.nowcast import layer
+    seen = []
+    monkeypatch.setattr(layer.eumetsat_fci, "latest", lambda *a, **k: _fci(1.0, cth=9000.0))
+    monkeypatch.setattr(layer.parallax, "correct", lambda cloudy, cth, la, lo, **k: seen.append(cth.max()) or cloudy.astype(bool))
+    layer._history.clear(); layer._run_cache.clear()
+    times = pd.date_range("2026-12-14T09:00", periods=21, freq="15min")
+    layer.satellite_layer("t39_32", times, {"sunProb": np.full((21, 50, 50), 50, np.uint8)})
+    assert seen and seen[0] == 9000.0

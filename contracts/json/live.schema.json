@@ -80,6 +80,14 @@
     "clearProb": {
      "type": "string",
      "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+    },
+    "sunProbAboveFog": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+    },
+    "roadIce": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9+/]*={0,2}$"
     }
    },
    "required": [

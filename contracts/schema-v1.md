@@ -50,6 +50,8 @@ Every file the pipeline publishes and the app reads. The pipeline (`pipeline/cle
 | fields.fogTopM | b64u16le `[nLat][nLon]` | inversion fog/low-cloud top above sea level, 0 = none |
 | fields.cloudTopM | b64u16le `[nLat][nLon]` optional | from FCI CTTH when available |
 | fields.clearProb | b64u8 `[steps][nLat][nLon]` optional | 0–100 chance of a mostly clear sky (day and night; drives night mode) |
+| fields.sunProbAboveFog | b64u8 `[steps][nLat][nLon]` optional | sunProb with low cloud removed: what a place above the fog/stratus top sees |
+| fields.roadIce | b64u8 `[nLat][nLon]` optional | 1 = roads likely icy (2 m temperature ≤ 1 °C in the window after ≥ 0.5 mm in 12 h); the engine drops places at or halfway to such cells |
 | hourly | `{hours:6, gridStep:0.1, nLat:10, nLon:10, t2m: b64i8, wind10: b64u8, windDir: b64u8}` | t2m °C; wind10 m/s × 4; windDir degrees / 2 (FROM direction); arrays `[hours][nLat][nLon]`, hour 0 = validFrom |
 | sources | string[] | e.g. `["ecmwf-ifs"]`, `["fci","ecmwf-ifs"]` |
 

@@ -59,3 +59,34 @@ def test_live_tile_carries_clear_sky_probability_for_night_mode(tmp_path):
     assert clear.min() >= 95  # clear sky at night: sun probability is 255 but the sky is clear
     run_live(night, ["t39_32"], source=FakeSource(clear=False), run=RUN, publisher=pub)
     assert decode(read(tmp_path / "v1/live/t39_32.json.gz")["fields"]["clearProb"], np.uint8).max() <= 5
+
+
+def test_live_tile_has_sun_above_the_fog(tmp_path):
+    pub = LocalPublisher(tmp_path)
+    run_live(NOW, ["t39_32"], source=FakeSource(clear=False, low_only=True), run=RUN, publisher=pub)
+    f = read(tmp_path / "v1/live/t39_32.json.gz")["fields"]
+    sun = decode(f["sunProb"], np.uint8).reshape(21, 50, 50)
+    above = decode(f["sunProbAboveFog"], np.uint8).reshape(21, 50, 50)
+    assert sun[0].max() <= 10  # the valley sits in the stratus (full low cloud lets ~8 % through)
+    assert above[0].min() >= 95  # above its top the sky is clear
+
+
+def test_live_tile_flags_icy_roads(tmp_path):
+    pub = LocalPublisher(tmp_path)
+    run_live(NOW, ["t39_32"], source=FakeSource(clear=True, t2m_k=272.15), run=RUN, publisher=pub)
+    ice = decode(read(tmp_path / "v1/live/t39_32.json.gz")["fields"]["roadIce"], np.uint8)
+    assert ice.shape == (2500,) and ice.min() == 1  # −1 °C after ~2 mm in 12 h
+    run_live(NOW, ["t39_32"], source=FakeSource(clear=True), run=RUN, publisher=pub)
+    assert decode(read(tmp_path / "v1/live/t39_32.json.gz")["fields"]["roadIce"], np.uint8).max() == 0  # +5 °C
+
+
+def test_a_failing_live_layer_does_not_stop_publishing(tmp_path, monkeypatch):
+    from clearspot import runs
+
+    def boom(tid, times, fields):
+        raise RuntimeError("satellite grid mismatch")
+    monkeypatch.setattr(runs, "LIVE_LAYERS", [boom])
+    pub = LocalPublisher(tmp_path)
+    out = run_live(NOW, ["t39_32", "t39_33"], source=FakeSource(clear=True), run=RUN, publisher=pub)
+    assert set(out) == {"t39_32", "t39_33"}
+    assert read(tmp_path / "v1/live/t39_32.json.gz")["sources"] == ["ecmwf-ifs"]

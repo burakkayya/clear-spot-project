@@ -18,6 +18,7 @@ from .export.model import build_model_tile
 from .export.validate import validate
 from .publish import Publisher, get_publisher
 from .scoring.inversion import fog_top_m
+from .scoring.icing import icy
 from .scoring.precip import rate_and_type
 from .scoring.regrid import to_grid, to_times
 from .scoring.sunprob import sun_probability, transmittance
@@ -80,13 +81,26 @@ def _precip_rate(tp: xr.DataArray) -> xr.DataArray:
     return tp.copy(data=np.clip(d, 0, None))
 
 
-def _sunprob_grid(sfc: xr.Dataset, times: pd.DatetimeIndex, lat, lon, alt) -> np.ndarray:
+def _sunprob_grid(sfc: xr.Dataset, times: pd.DatetimeIndex, lat, lon, alt) -> tuple[np.ndarray, np.ndarray]:
+    """Sun probability, and the same without low cloud (what a place above the fog/stratus top sees)."""
     la, lo = np.meshgrid(lat, lon, indexing="ij")
     cl = {k: to_grid(to_times(sfc[k], times, clamp=(0, 1)), lat, lon).values for k in ("tcc", "lcc", "mcc", "hcc")}
     el, _ = solar_position_fast(times, la, lo)
     linke = linke_for(times[0], float(np.mean(lat)), float(np.mean(lon)))
     dni = dni_clear_grid(times, el, alt, linke)
-    return sun_probability(dni, transmittance(cl["tcc"], cl["lcc"], cl["mcc"], cl["hcc"]), el)
+    sun = sun_probability(dni, transmittance(cl["tcc"], cl["lcc"], cl["mcc"], cl["hcc"]), el)
+    above = sun_probability(dni, transmittance(cl["tcc"], np.zeros_like(cl["lcc"]), cl["mcc"], cl["hcc"]), el)
+    return sun, above
+
+
+def _road_ice(sfc: xr.Dataset, times: pd.DatetimeIndex, lat, lon) -> np.ndarray:
+    """1 where 2 m temperature drops to ≤ 1 °C within the live window after ≥ 0.5 mm in the last 12 h (spec §6.4)."""
+    vt = pd.DatetimeIndex(np.asarray(sfc["tp"]["valid_time"].values))
+    start = max(_naive(times[0]) - pd.Timedelta(hours=12), vt.min())
+    acc = to_grid(to_times(sfc["tp"], pd.DatetimeIndex([start, _naive(times[0])]), clamp=(0, None)), lat, lon).values
+    wet_mm = np.clip(acc[1] - acc[0], 0, None) * 1000.0
+    t_min = to_grid(to_times(sfc["2t"], times), lat, lon).values.min(axis=0) - 273.15
+    return icy(t_min, wet_mm).astype(np.uint8)
 
 
 def _hourly(sfc: xr.Dataset, start, tid: str) -> dict[str, np.ndarray]:
@@ -106,7 +120,7 @@ def live_fields(tid: str, times: pd.DatetimeIndex, sfc: xr.Dataset, pl: xr.Datas
                 orog: xr.DataArray | None) -> tuple[dict, dict]:
     lat, lon = grid_coords(tid, GRID_STEP)
     alt = _elevation(orog, lat, lon)
-    sun = _sunprob_grid(sfc, times, lat, lon, alt)
+    sun, sun_above = _sunprob_grid(sfc, times, lat, lon, alt)
     tcc = to_grid(to_times(sfc["tcc"], times, clamp=(0, 1)), lat, lon).values
     clear = np.clip(np.rint((1 - tcc) * 100), 0, 100).astype(np.uint8)
     rate = to_grid(to_times(_precip_rate(sfc["tp"]), times, clamp=(0, None)), lat, lon).values
@@ -118,7 +132,8 @@ def live_fields(tid: str, times: pd.DatetimeIndex, sfc: xr.Dataset, pl: xr.Datas
     lcc0 = to_grid(to_times(sfc["lcc"], t0, clamp=(0, 1)), lat, lon).values[0]
     t2m0 = to_grid(to_times(sfc["2t"], t0), lat, lon).values[0] - 273.15
     fog = fog_top_m(tl, zl, lcc0, alt, t2m0)
-    fields = {"sunProb": sun, "precipRate": rate_u8, "precipType": type_u8, "fogTopM": fog, "clearProb": clear}
+    fields = {"sunProb": sun, "precipRate": rate_u8, "precipType": type_u8, "fogTopM": fog, "clearProb": clear,
+              "sunProbAboveFog": sun_above, "roadIce": _road_ice(sfc, times, lat, lon)}
     return fields, _hourly(sfc, times[0], tid)
 
 
@@ -136,7 +151,7 @@ def run_live(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, r
     valid_from = now.replace(minute=now.minute - now.minute % STEP_MINUTES, second=0, microsecond=0)
     times = pd.DatetimeIndex([_naive(valid_from) + pd.Timedelta(minutes=STEP_MINUTES * k) for k in range(NOWCAST_STEPS)])
     run = run or ecmwf.latest_run(now, require_step=24)
-    steps = steps_covering(run, times[0] - pd.Timedelta(hours=3), times[-1])
+    steps = steps_covering(run, times[0] - pd.Timedelta(hours=12), times[-1])  # 12 h back for road ice
     sfc = source(run, steps, OPER_SFC)
     pl = source(run, steps, ["t", "gh"], levels={"t": PL_LEVELS, "gh": PL_LEVELS})
     orog = _orography(source, run)
@@ -146,8 +161,11 @@ def run_live(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, r
         fields, hourly = live_fields(tid, times, sfc, pl, orog)
         sources = ["ecmwf-ifs"]
         for layer in LIVE_LAYERS:
-            fields, extra = layer(tid, times, fields)
-            sources += extra
+            try:
+                fields, extra = layer(tid, times, fields)
+                sources += extra
+            except Exception as exc:  # a satellite problem must never stop the model-based tiles
+                log.warning("live layer %s failed for %s: %s", getattr(layer, "__name__", layer), tid, exc)
         tile = validate("live", build_live_tile(tid, now, valid_from, fields, hourly, sources))
         try:
             from .verify.archive import record
@@ -205,7 +223,7 @@ def run_model(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, 
     for tid in tiles:
         lat, lon = grid_coords(tid, MODEL_STEP)
         alt = _elevation(orog, lat, lon)
-        blocks = _part_means(_sunprob_grid(sfc, btimes, lat, lon, alt), per_part=3)
+        blocks = _part_means(_sunprob_grid(sfc, btimes, lat, lon, alt)[0], per_part=3)
         tcc = to_grid(_members_first(ens["tcc"]), lat, lon).values  # (number, 15, y, x) or (15, y, x)
         if tcc.ndim == 3:
             tcc = tcc[None]

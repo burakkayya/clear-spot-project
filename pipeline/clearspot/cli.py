@@ -52,7 +52,7 @@ def main(argv: list[str] | None = None) -> None:
         import uvicorn
 
         from .api.app import create_app
-        uvicorn.run(create_app(), host=args.host, port=args.port)
+        uvicorn.run(create_app(), host=args.host, port=args.port, access_log=False)  # no client IPs in logs (spec §6.9)
     elif args.cmd == "schedule":
         from .scheduler import loop
         loop(resolve_tiles(args.tiles), once=args.once)

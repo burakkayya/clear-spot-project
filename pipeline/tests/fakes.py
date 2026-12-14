@@ -12,8 +12,10 @@ LON = np.arange(25.25, 45.25, 0.25)
 class FakeSource:
     """Mimics clearspot.sources.ecmwf.fetch with smooth synthetic fields."""
 
-    def __init__(self, clear: bool = True):
+    def __init__(self, clear: bool = True, low_only: bool = False, t2m_k: float = 278.15):
         self.clear = clear
+        self.low_only = low_only  # fog/stratus: only low cloud
+        self.t2m_k = t2m_k
         self.calls = []
 
     def __call__(self, run: datetime, steps, params, *, model="ifs", stream="oper", levels=None, **_):
@@ -27,9 +29,9 @@ class FakeSource:
             if p in ("t", "gh"):
                 continue
             if p in ("tcc", "lcc", "mcc", "hcc"):
-                v = np.zeros(shape) if self.clear else np.ones(shape)
+                v = np.zeros(shape) if self.clear or (self.low_only and p in ("mcc", "hcc")) else np.ones(shape)
             elif p in ("2t", "mx2t6", "mn2t6"):
-                v = np.full(shape, 278.15)
+                v = np.full(shape, self.t2m_k)
             elif p == "10u":
                 v = np.full(shape, 3.0)
             elif p == "10v":
