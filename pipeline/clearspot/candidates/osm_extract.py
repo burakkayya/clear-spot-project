@@ -11,7 +11,7 @@ from pathlib import Path
 import osmium
 from shapely import wkb
 from shapely.geometry import LineString, Point
-from shapely.ops import transform
+from shapely.affinity import scale
 
 from ..tiles import tile_id
 
@@ -49,7 +49,7 @@ class Road:
 
 def _area_m2(geom) -> float:
     lat0 = math.radians(geom.centroid.y)
-    return transform(lambda x, y: (x * 111_320 * math.cos(lat0), y * 110_540), geom).area
+    return scale(geom, xfact=111_320 * math.cos(lat0), yfact=110_540, origin=(0, 0)).area
 
 
 def _names(tags) -> dict[str, str]:
@@ -113,7 +113,7 @@ def clip(pbf: Path | str, bbox: tuple[float, float, float, float], out: Path | s
 def extract(path: Path | str, tiles: list[str]) -> dict[str, list[Candidate]]:
     wanted = set(tiles)
     out: dict[str, list[Candidate]] = {t: [] for t in tiles}
-    fp = osmium.FileProcessor(str(path)).with_locations().with_areas()
+    fp = osmium.FileProcessor(str(path)).with_locations("sparse_mem_array").with_areas()
     for obj in fp:
         tags = obj.tags
         kind = _kind(tags)
@@ -127,6 +127,8 @@ def extract(path: Path | str, tiles: list[str]) -> dict[str, list[Candidate]]:
             except Exception:
                 continue
             c = geom.representative_point()
+            if tile_id(c.y, c.x) not in wanted:
+                continue
             lat, lon, area = c.y, c.x, _area_m2(geom)
             oid = f"osm-{'w' if obj.from_way() else 'r'}{obj.orig_id()}"
         else:
@@ -178,7 +180,7 @@ def _height(tags) -> float:
 def buildings(path: Path | str, points: list[tuple[float, float]], radius_m: float = 250) -> list[Building]:
     idx = _Near(points, radius_m)
     out = []
-    for obj in osmium.FileProcessor(str(path)).with_locations().with_areas().with_filter(osmium.filter.KeyFilter("building")):
+    for obj in osmium.FileProcessor(str(path)).with_locations("sparse_mem_array").with_areas().with_filter(osmium.filter.KeyFilter("building")):
         if not obj.is_area():
             continue
         try:
@@ -195,7 +197,7 @@ def roads(path: Path | str, points: list[tuple[float, float]], radius_m: float =
     """Lines tagged `key` near any point; `drivable` only meaningful for highways."""
     idx = _Near(points, radius_m)
     out = []
-    for obj in osmium.FileProcessor(str(path)).with_locations().with_filter(osmium.filter.KeyFilter(key)):
+    for obj in osmium.FileProcessor(str(path)).with_locations("sparse_mem_array").with_filter(osmium.filter.KeyFilter(key)):
         if not obj.is_way():
             continue
         coords = [(n.lon, n.lat) for n in obj.nodes if n.location.valid()]

@@ -53,3 +53,10 @@ def test_access_car_walk_boat():
     rd = roads(MINI, [(36.6702, 27.5005), (36.6202, 27.8004)], radius_m=1600)
     assert coast.access(36.6702, 27.5005, rd) == ("car", None)
     assert coast.access(36.6202, 27.8004, rd)[0] == "boat"
+
+
+def test_select_drops_gulfs_keeps_small_coves():
+    from clearspot.candidates.osm_extract import Candidate
+    gulf = Candidate("osm-r1", "cove", {"default": "Gökova Körfezi"}, 36.9, 28.0, 900_000_000.0, {"natural": "bay"})
+    cove = Candidate("osm-w2", "cove", {"default": "Kisebükü"}, 36.9, 27.9, 400_000.0, {"natural": "bay"})
+    assert [c.name["default"] for c in select([gulf, cove])] == ["Kisebükü"]

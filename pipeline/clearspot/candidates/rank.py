@@ -6,6 +6,7 @@ import math
 from .osm_extract import Candidate
 
 MIN_UNNAMED_PARK_M2 = 5000
+MAX_COVE_M2 = 3_000_000  # larger "bays" are gulfs, not swimming coves
 
 
 def quality(c: Candidate) -> int:
@@ -24,4 +25,5 @@ def quality(c: Candidate) -> int:
 def select(cands: list[Candidate], cap: int = 400) -> list[Candidate]:
     kept = [c for c in cands if c.name.get("default") or (c.kind in ("park", "garden") and c.area_m2 >= MIN_UNNAMED_PARK_M2)]
     kept = [c for c in kept if c.name.get("default")]  # unnamed places cannot be shown to people
+    kept = [c for c in kept if not (c.kind == "cove" and c.area_m2 > MAX_COVE_M2)]
     return sorted(kept, key=lambda c: (-quality(c), c.id))[:cap]
