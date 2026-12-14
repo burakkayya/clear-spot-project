@@ -2,6 +2,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, Elemen
 import { DataService } from '../core/data.service';
 import { I18nService } from '../core/i18n.service';
 import { PROFILES, pickQuality, type Quality } from './quality';
+import { addLiveEffects, type SceneLive } from './live-effects';
 import { RADIUS, buildScene, loadData, type SceneSources } from './scene-builder';
 import type { TerrainTile } from './terrain';
 
@@ -33,6 +34,7 @@ export class SceneComponent {
   private readonly data = inject(DataService);
   readonly center = input.required<{ lat: number; lon: number }>();
   readonly now = input<Date>(new Date());
+  readonly live = input<SceneLive | null>(null);
   protected readonly state = signal<'loading' | 'ready' | 'error' | '2d'>('loading');
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
@@ -73,7 +75,9 @@ export class SceneComponent {
       const [THREE, { OrbitControls }] = await Promise.all([import('three'), import('three/examples/jsm/controls/OrbitControls.js')]);
       const c = this.center();
       const loaded = await loadData(c, this.sources());
-      const built = buildScene(THREE, c, loaded, this.now(), profile);
+      const live = this.live();
+      const built = buildScene(THREE, c, loaded, this.now(), profile, live?.sea?.depthM ?? 6);
+      if (live) addLiveEffects(THREE, built, live, q);
       const canvas = this.canvas().nativeElement;
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: profile.antialias, alpha: true, powerPreference: 'low-power' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.pixelRatio));
@@ -118,7 +122,7 @@ export class SceneComponent {
         renderer.dispose();
       });
     } catch (e) {
-      console.warn('3D scene unavailable', e);
+      console.warn('3D scene unavailable', (e as Error)?.stack ?? e);
       this.state.set('error');
     }
   }

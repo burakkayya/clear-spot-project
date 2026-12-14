@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { seaSummary } from '@clearspot/engine';
+import type { SceneLive } from '../../scene/live-effects';
 import { RouterLink } from '@angular/router';
 import { I18nService } from '../../core/i18n.service';
 import { PlaceDataService, type PlaceData } from '../../core/place-data.service';
@@ -18,7 +20,7 @@ import { PlaceViewComponent, type PlaceTarget } from './place-view.component';
     <main class="page"><div class="inner">
       <div class="page-head"><a class="back" routerLink="/" [attr.aria-label]="i18n.t('nav.back')"><cs-icon name="back" /></a></div>
       @if (target(); as t) {
-        @if (data(); as d) { <cs-place-view [target]="t" [data]="d"><cs-scene [center]="{ lat: t.lat, lon: t.lon }" /></cs-place-view> }
+        @if (data(); as d) { <cs-place-view [target]="t" [data]="d"><cs-scene [center]="{ lat: t.lat, lon: t.lon }" [live]="sceneLive()" /></cs-place-view> }
       } @else if (missing()) {
         <p>{{ i18n.t('place.notFound') }}</p>
       } @else {
@@ -41,6 +43,27 @@ export class PlacePage implements OnInit {
   protected readonly target = signal<PlaceTarget | null>(null);
   protected readonly data = signal<PlaceData | null>(null);
   protected readonly missing = signal(false);
+  /** Forecast values at the point right now, for the scene's animated layers. */
+  protected readonly sceneLive = computed<SceneLive | null>(() => {
+    const t = this.target(), d = this.data();
+    if (!t || !d?.live) return null;
+    const live = d.live, now = Date.now();
+    const step = Math.max(0, Math.min(live.steps - 1, Math.round((now - live.validFrom.getTime()) / (live.stepMinutes * 60_000))));
+    const hour = Math.max(0, Math.min(5, Math.floor((now - live.validFrom.getTime()) / 3_600_000)));
+    const num = (v: number, d0 = 0) => (Number.isFinite(v) ? v : d0);
+    const sun = live.sun.sample(t.lat, t.lon, step);
+    const spotSea = t.spot && d.sea?.spots[t.spot.id];
+    const sum = spotSea ? seaSummary(spotSea, d.sea!.hours, new Date(now)) : null;
+    return {
+      precipRateX10: num(live.precipRate.sample(t.lat, t.lon, step)),
+      precipType: num(live.precipType.nearest(t.lat, t.lon, step)),
+      windMs: num(live.wind10.sample(t.lat, t.lon, hour)) / 4,
+      windFromDeg: num(live.windDir.nearest(t.lat, t.lon, hour)) * 2,
+      sunProb: Number.isFinite(sun) ? sun / 100 : 1,
+      sea: sum ? { cls: sum.cls, swellH: sum.swellH, windSeaH: sum.windSeaH, periodS: sum.periodS, dirDeg: sum.dirDeg, clarity: sum.clarity, foam: sum.foam,
+        depthM: t.spot?.sea?.depthM ?? 6 } : undefined,
+    };
+  });
 
   async ngOnInit(): Promise<void> {
     void this.saved.load();

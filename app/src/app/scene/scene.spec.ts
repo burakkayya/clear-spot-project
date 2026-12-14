@@ -91,3 +91,26 @@ describe('road clipping', () => {
     expect(clipToCircle([300, 300], [400, 300], 260)).toBeNull();
   });
 });
+
+import { sinkSeabed } from './scene-builder';
+describe('seabed', () => {
+  it('deepens away from the shore and stops at the given depth', () => {
+    const n = 20, P = new Float32Array(n * n * 3);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) P[(i * n + j) * 3 + 1] = j < 5 ? 30 : 0; // land in the first 5 columns
+    sinkSeabed(P, n, 100, 0, 6);
+    const y = (i: number, j: number) => P[(i * n + j) * 3 + 1];
+    expect(y(10, 6)).toBeLessThan(0);
+    expect(y(10, 19)).toBeLessThan(y(10, 6));
+    expect(y(10, 19)).toBeGreaterThanOrEqual(-6);
+    expect(y(10, 2)).toBe(30);
+  });
+});
+
+describe('seabed on the real grid size', () => {
+  it('terminates for a 64 × 64 grid over 260 m (float cell size)', () => {
+    const n = 64, P = new Float32Array(n * n * 3);
+    P[1] = 2.3; P[(n * n - 1) * 3 + 1] = 2.3; // two land points in opposite corners, everything else sea
+    sinkSeabed(P, n, 260, 0.37, 6);
+    expect(Math.min(...Array.from({ length: n * n }, (_, k) => P[k * 3 + 1]))).toBeGreaterThanOrEqual(-6 - 0.37 - 1e-4);
+  }, 5000);
+});

@@ -44,13 +44,35 @@ export function clipToCircle(a: [number, number], b: [number, number], r: number
   return [[a[0] + t0 * dx, a[1] + t0 * dz], [a[0] + t1 * dx, a[1] + t1 * dz]];
 }
 
+/** Lower sea-level grid points into a seabed that deepens away from the shore (cells × 0.12 m/m, capped at depthM). */
+export function sinkSeabed(P: Float32Array, n: number, r: number, h0: number, depthM: number): void {
+  const cell = (2 * r) / (n - 1);
+  const steps = new Int32Array(n * n).fill(-1); // grid steps to the nearest land point (plain BFS: each node once)
+  const queue = new Int32Array(n * n);
+  let head = 0, tail = 0;
+  for (let k = 0; k < n * n; k++) if (P[k * 3 + 1] + h0 > 0.5) { steps[k] = 0; queue[tail++] = k; }
+  while (head < tail) {
+    const k = queue[head++], i = Math.floor(k / n), j = k % n;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ii = i + di, jj = j + dj;
+      if (ii < 0 || jj < 0 || ii >= n || jj >= n) continue;
+      const kk = ii * n + jj;
+      if (steps[kk] < 0) { steps[kk] = steps[k] + 1; queue[tail++] = kk; }
+    }
+  }
+  const dist = (k: number) => (steps[k] < 0 ? r : steps[k] * cell);
+  for (let k = 0; k < n * n; k++) {
+    if (P[k * 3 + 1] + h0 <= 0.5) P[k * 3 + 1] = -h0 - Math.min(depthM, 0.4 + dist(k) * 0.12);
+  }
+}
+
 function classAt(x: number, z: number, polys: { cls: string; rings: Ring[] }[]): string {
   for (const p of polys) if (pointInPolygon(x, z, p.rings)) return p.cls;
   return 'ground';
 }
 
 export function buildScene(THREE: typeof THREE_NS, c: LatLon, data: { feats: Feat[]; terrain: TerrainSampler }, now: Date,
-  profile: QualityProfile = PROFILES.mid): BuiltScene {
+  profile: QualityProfile = PROFILES.mid, depthM = 6): BuiltScene {
   const group = new THREE.Group();
   const h0 = data.terrain.height(c.lat, c.lon);
   const groundAt = (x: number, z: number) => { const [lat, lon] = fromLocal(x, z, c); return data.terrain.height(lat, lon) - h0; };
@@ -75,6 +97,7 @@ export function buildScene(THREE: typeof THREE_NS, c: LatLon, data: { feats: Fea
 
   // --- terrain: round diorama plate, flat-shaded, coloured by land cover
   const grid = terrainGrid(profile.grid, RADIUS, groundAt);
+  sinkSeabed(grid.positions, grid.n, RADIUS, h0, depthM);
   const geo = new THREE.BufferGeometry();
   const pos: number[] = [], col: number[] = [];
   const n = grid.n, P = grid.positions;
@@ -87,7 +110,8 @@ export function buildScene(THREE: typeof THREE_NS, c: LatLon, data: { feats: Fea
         if (cx * cx + cz * cz > RADIUS * RADIUS) continue;
         const cls = classAt(cx, cz, polys);
         if (cls === 'water') waterLevel = waterLevel === null ? Math.min(...tri.map((p) => p[1])) : Math.min(waterLevel, ...tri.map((p) => p[1]));
-        const c3 = color(cls);
+        const below = tri.every((p) => p[1] + h0 < 0);
+        const c3 = color(below ? 'sand' : cls);
         for (const p of tri) { pos.push(p[0], p[1], p[2]); col.push(c3.r, c3.g, c3.b); }
       }
     }
@@ -107,7 +131,7 @@ export function buildScene(THREE: typeof THREE_NS, c: LatLon, data: { feats: Fea
 
   // --- sea: a disc at sea level inside the plate; land rises above it, lakes are coloured into the terrain
   let seaPresent = false;
-  for (let k = 1; k < P.length; k += 3) if (P[k] + h0 < 1) { seaPresent = true; break; }
+  for (let k = 1; k < P.length; k += 3) if (P[k] + h0 < 0.5) { seaPresent = true; break; }
   if (seaPresent) {
     const g = new THREE.CircleGeometry(RADIUS - 0.5, 96);
     g.rotateX(-Math.PI / 2);
@@ -192,7 +216,8 @@ export function buildScene(THREE: typeof THREE_NS, c: LatLon, data: { feats: Fea
   // --- real sun
   const { elevation, azimuth } = sunPosition(now, c.lat, c.lon);
   const el = (Math.max(elevation, -2) * Math.PI) / 180, az = (azimuth * Math.PI) / 180;
-  const sun = new THREE.DirectionalLight(0xfff1d6, elevation > 0 ? 2.4 : 0.15);
+  const day = elevation > 0;
+  const sun = new THREE.DirectionalLight(day ? 0xfff1d6 : 0xb9c7ff, day ? 2.4 : 0.7); // the moon stands in at night
   sun.position.set(Math.sin(az) * Math.cos(el) * 600, Math.max(Math.sin(el), 0.05) * 600, -Math.cos(az) * Math.cos(el) * 600);
   sun.castShadow = profile.shadows;
   if (profile.shadows) {
@@ -201,8 +226,9 @@ export function buildScene(THREE: typeof THREE_NS, c: LatLon, data: { feats: Fea
     cam.left = cam.bottom = -RADIUS - 20; cam.right = cam.top = RADIUS + 20; cam.near = 10; cam.far = 1600;
     sun.shadow.bias = -0.0006;
   }
-  const hemi = new THREE.HemisphereLight(elevation > 0 ? 0xfdf6e8 : 0x30406a, 0xb7a988, elevation > 0 ? 1.1 : 0.45);
+  const hemi = new THREE.HemisphereLight(day ? 0xfdf6e8 : 0x6f7fb3, day ? 0xb7a988 : 0x5d5648, day ? 1.1 : 1.0);
   group.add(sun, sun.target, hemi);
-  group.userData['sky'] = elevation > 0 ? SKY : 0x1e2942;
+  group.userData['sky'] = day ? SKY : 0x1e2942;
+  group.userData['light'] = day ? 1 : 0.55;
   return { group, sun, hemi, groundAt, waterLevel, feats: data.feats };
 }

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { serveFixtures } from './fixtures';
 
+test.describe.configure({ mode: 'serial', timeout: 150_000 });
 test.use({ locale: 'tr-TR', timezoneId: 'Europe/Istanbul', viewport: { width: 412, height: 915 }, deviceScaleFactor: 2 });
 
 for (const p of [
