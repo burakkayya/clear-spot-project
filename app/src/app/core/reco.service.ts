@@ -4,6 +4,9 @@ import {
   type IndexFile, type LiveData, type LiveTile, type Mode, type Recommendation, type SeaTile, type Spot,
 } from '@clearspot/engine';
 import { DataService, freshness, type Freshness } from './data.service';
+
+/** Apparent sunset: the sun's centre 0.833° below the horizon (refraction + radius). */
+const SUNSET_ELEVATION = -0.833;
 import { I18nService } from './i18n.service';
 import { LocationService, type LatLon } from './location.service';
 
@@ -20,6 +23,8 @@ export class RecoService {
   private readonly i18n = inject(I18nService);
 
   readonly state = signal<RecoState>('idle');
+  /** Last week's hit rate for the user's tile (0–1); null until verification has numbers. */
+  readonly accuracy = signal<number | null>(null);
   readonly mode = signal<Mode>(autoMode(new Date()));
   readonly modeTouched = signal(false);
   readonly origin = signal<LatLon>(DEFAULT_PLACE);
@@ -82,9 +87,14 @@ export class RecoService {
       const lives = await settle(tiles.filter((t) => has(t, 'live')).map((t) => this.data.live(t)));
       const spotTiles = await settle(tiles.filter((t) => has(t, 'static')).map((t) => this.data.spots(t)));
       this.seaTiles.set(await settle(tiles.filter((t) => has(t, 'sea')).map((t) => this.data.sea(t))));
+      // Travel tables are optional: without them the engine estimates from distance.
       this.travel = has(t0, 'travel')
-        ? [new TravelTable(await this.data.travelHeader(t0), await this.data.travelBody(t0))]
+        ? await Promise.all([this.data.travelHeader(t0), this.data.travelBody(t0)]).then(([h, b]) => [new TravelTable(h, b)], () => [])
         : [];
+      void this.data.metrics().then((m) => {
+        const week = m.status === 'ok' ? m.tiles[t0]?.week : undefined;
+        this.accuracy.set(week && week.n > 0 ? week.hitRate : null);
+      }, () => this.accuracy.set(null));
       this.spots.set(spotTiles.flatMap((s) => s.spots));
       this.live.set(lives.length ? liveData(lives) : null);
       const own = lives.find((l) => l.tile === t0) ?? lives[0];
@@ -92,7 +102,7 @@ export class RecoService {
       this.freshness.set(freshness(own?.issuedAt));
       this.fromCache.set(this.data.servedFromCache());
       this.overlays.set(lives.map(sunOverlay).filter((o): o is Overlay => !!o));
-      this.sunDown.set(sunPosition(new Date(Date.now() + 30 * 60_000), here.lat, here.lon).elevation < 0);
+      this.sunDown.set(sunPosition(new Date(), here.lat, here.lon).elevation < SUNSET_ELEVATION);
       if (!this.modeTouched()) this.mode.set(this.sunDown() && this.live()?.clear ? 'night' : autoMode(new Date(), this.seaTiles().length > 0));
       this.rank();
       this.state.set('ready');

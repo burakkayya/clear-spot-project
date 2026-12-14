@@ -17,6 +17,7 @@ export async function serveFixtures(page: Page, overrides: Record<string, unknow
   await page.route('http://localhost:8787/**', async (route) => {
     const path = new URL(route.request().url()).pathname.slice(1);
     if (path.startsWith('tiles/')) return route.continue();
+    if (path in overrides && overrides[path] === null) return route.fulfill({ status: 500, body: '' });
     if (path in overrides) {
       const body = Buffer.from(JSON.stringify(overrides[path]));
       return route.fulfill({ body: path.endsWith('.gz') ? gzipSync(body) : body });

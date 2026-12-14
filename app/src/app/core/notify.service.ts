@@ -6,7 +6,7 @@ import { Preferences } from '@capacitor/preferences';
 import { formatLocal, roundTo15, seaSummary, stepProbability } from '@clearspot/engine';
 import { BRAND_NAME } from './brand';
 import { I18nService } from './i18n.service';
-import { decide, planStage, type Memory, type PlaceState } from './notify.logic';
+import { decide, planStage, rainSoon, type Memory, type PlaceState } from './notify.logic';
 import { modelValue, PlaceDataService } from './place-data.service';
 import { SavedStore } from './saved.store';
 
@@ -40,7 +40,7 @@ export class NotifyService {
       if (!d?.live) continue;
       const start = roundTo15(now, 'down');
       const probs = Array.from({ length: 20 }, (_, k) => stepProbability(d.live!, p.lat, p.lon, new Date(start.getTime() + (k * 15 + 7.5) * 60_000), d.spot?.horizon));
-      const rain = d.live.precipRate.sample(p.lat, p.lon, Math.min(8, d.live.steps - 1)) >= 10;
+      const rain = rainSoon(d.live, p.lat, p.lon, now);
       const sea = d.spot && d.sea?.spots[d.spot.id] ? seaSummary(d.sea.spots[d.spot.id], d.sea.hours, now) : null;
       const first = probs.findIndex((x) => x >= 0.5);
       const last = first < 0 ? -1 : first + probs.slice(first).findIndex((x) => x < 0.5);

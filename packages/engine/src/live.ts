@@ -15,21 +15,25 @@ export interface LiveData {
 export function liveData(tiles: LiveTile[]): LiveData {
   const m = (f: (t: LiveTile) => GridField) => new TiledField(new Map(tiles.map((t) => [t.tile, f(t)])));
   const hg = (t: LiveTile) => ({ lat0: t.grid.lat0, lon0: t.grid.lon0, dLat: t.hourly.gridStep, dLon: t.hourly.gridStep, nLat: t.hourly.nLat, nLon: t.hourly.nLon });
-  const first = tiles[0];
+  // The newest tile sets the clock; older neighbours are shifted onto it step by step.
+  const first = [...tiles].sort((a, b) => Date.parse(b.validFrom) - Date.parse(a.validFrom))[0];
+  const ref = first ? Date.parse(first.validFrom) : 0;
+  const off = (t: LiveTile) => Math.round((Date.parse(t.validFrom) - ref) / (t.stepMinutes * 60_000));
+  const hoff = (t: LiveTile) => Math.round((Date.parse(t.validFrom) - ref) / 3_600_000);
   const all = (k: string) => tiles.length > 0 && tiles.every((t) => (t.fields as Record<string, unknown>)[k]);
   const f = (t: LiveTile, k: string) => (t.fields as Record<string, string>)[k]!;
   return {
     validFrom: new Date(first?.validFrom ?? 0), issuedAt: new Date(first?.issuedAt ?? 0),
     stepMinutes: first?.stepMinutes ?? 15, steps: first?.steps ?? 21,
-    sun: m((t) => new GridField(t.grid, decodeU8(t.fields.sunProb), t.steps, 255)),
-    precipRate: m((t) => new GridField(t.grid, decodeU8(t.fields.precipRate), t.steps, null)),
-    precipType: m((t) => new GridField(t.grid, decodeU8(t.fields.precipType), t.steps, null)),
+    sun: m((t) => new GridField(t.grid, decodeU8(t.fields.sunProb), t.steps, 255, off(t))),
+    precipRate: m((t) => new GridField(t.grid, decodeU8(t.fields.precipRate), t.steps, null, off(t))),
+    precipType: m((t) => new GridField(t.grid, decodeU8(t.fields.precipType), t.steps, null, off(t))),
     fogTop: m((t) => new GridField(t.grid, decodeU16(t.fields.fogTopM), 1, null)),
-    t2m: m((t) => new GridField(hg(t), decodeI8(t.hourly.t2m), t.hourly.hours, null)),
-    wind10: m((t) => new GridField(hg(t), decodeU8(t.hourly.wind10), t.hourly.hours, null)),
-    windDir: m((t) => new GridField(hg(t), decodeU8(t.hourly.windDir), t.hourly.hours, null)),
-    clear: all('clearProb') ? m((t) => new GridField(t.grid, decodeU8(f(t, 'clearProb')), t.steps, null)) : undefined,
-    sunAboveFog: all('sunProbAboveFog') ? m((t) => new GridField(t.grid, decodeU8(f(t, 'sunProbAboveFog')), t.steps, 255)) : undefined,
+    t2m: m((t) => new GridField(hg(t), decodeI8(t.hourly.t2m), t.hourly.hours, null, hoff(t))),
+    wind10: m((t) => new GridField(hg(t), decodeU8(t.hourly.wind10), t.hourly.hours, null, hoff(t))),
+    windDir: m((t) => new GridField(hg(t), decodeU8(t.hourly.windDir), t.hourly.hours, null, hoff(t))),
+    clear: all('clearProb') ? m((t) => new GridField(t.grid, decodeU8(f(t, 'clearProb')), t.steps, null, off(t))) : undefined,
+    sunAboveFog: all('sunProbAboveFog') ? m((t) => new GridField(t.grid, decodeU8(f(t, 'sunProbAboveFog')), t.steps, 255, off(t))) : undefined,
     ice: all('roadIce') ? m((t) => new GridField(t.grid, decodeU8(f(t, 'roadIce')), 1, null)) : undefined,
   };
 }

@@ -19,11 +19,14 @@ export function decodeU16(b64: string): Uint16Array {
 }
 
 export class GridField {
-  constructor(readonly grid: Grid, readonly data: ArrayLike<number>, readonly steps = 1, readonly missing: number | null = 255) {}
+  /** `stepOffset`: how many steps this grid starts after the shared reference time (negative = before). */
+  constructor(readonly grid: Grid, readonly data: ArrayLike<number>, readonly steps = 1, readonly missing: number | null = 255,
+    readonly stepOffset = 0) {}
 
-  /** Value of local cell (row i south→north, column j west→east) at a time step, or NaN outside. */
-  cell(i: number, j: number, step = 0): number {
+  /** Value of local cell (row i south→north, column j west→east) at a shared time step, or NaN outside. */
+  cell(i: number, j: number, shared = 0): number {
     const { nLat, nLon } = this.grid;
+    const step = this.steps > 1 ? shared - this.stepOffset : shared;
     if (i < 0 || j < 0 || i >= nLat || j >= nLon || step < 0 || step >= this.steps) return NaN;
     return this.data[step * nLat * nLon + i * nLon + j];
   }

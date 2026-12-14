@@ -149,5 +149,6 @@
  "home.expired": "Diese Vorhersage ist zu alt. Sobald du online bist, holen wir eine frische.",
  "place.dataTime": "Vorhersage: {time}",
  "widget.stale": "Tippen für die Sonne von heute",
- "home.noStars": "Heute Nacht halten die Wolken die Sterne unter Verschluss"
+ "home.noStars": "Heute Nacht halten die Wolken die Sterne unter Verschluss",
+ "verify.badge": "Letzte Woche lagen {p} % der Vorhersagen richtig"
 }

@@ -7,13 +7,14 @@ export class TravelTable {
   constructor(readonly header: TravelHeader, readonly body: Uint8Array) {
     header.dests.forEach((id, k) => this.dest.set(id, k));
   }
+  /** Minutes from the origin cell, `Infinity` when the road network cannot reach the spot, null when not covered. */
   minutes(lat: number, lon: number, spotId: string): number | null {
     const { lat0, lon0, d, nLat, nLon } = this.header.origins;
     const i = Math.floor((lat - lat0) / d), j = Math.floor((lon - lon0) / d);
     const k = this.dest.get(spotId);
     if (k === undefined || i < 0 || j < 0 || i >= nLat || j >= nLon) return null;
     const v = this.body[(i * nLon + j) * this.header.dests.length + k];
-    return v === this.header.unreachable ? null : v;
+    return v === this.header.unreachable ? Infinity : v;
   }
 }
 

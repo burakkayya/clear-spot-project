@@ -149,5 +149,6 @@
  "home.expired": "Questa previsione è troppo vecchia. Ne prendiamo una fresca appena sei online.",
  "place.dataTime": "Previsione: {time}",
  "widget.stale": "Tocca per il sole di oggi",
- "home.noStars": "Stanotte le nuvole si tengono le stelle"
+ "home.noStars": "Stanotte le nuvole si tengono le stelle",
+ "verify.badge": "La settimana scorsa il {p} % delle previsioni era giusto"
 }

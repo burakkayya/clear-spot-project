@@ -28,3 +28,14 @@ describe('deciding notifications', () => {
     expect(decide([place], first.memory, new Date('2026-12-15T06:00:00Z')).notes).toEqual([]);
   });
 });
+
+describe('rain soon', () => {
+  it('looks at the next two hours from now, not a fixed step of the tile', async () => {
+    const { rainSoon } = await import('./notify.logic');
+    const validFrom = new Date('2026-12-14T09:00:00Z');
+    const live = { validFrom, stepMinutes: 15, steps: 21,
+      precipRate: { sample: (_la: number, _lo: number, step: number) => (step >= 9 && step <= 14 ? 20 : 0) } } as any;
+    expect(rainSoon(live, 39.9, 32.8, new Date('2026-12-14T11:00:00Z'))).toBe(true);
+    expect(rainSoon(live, 39.9, 32.8, new Date('2026-12-14T09:00:00Z'))).toBe(false);
+  });
+});

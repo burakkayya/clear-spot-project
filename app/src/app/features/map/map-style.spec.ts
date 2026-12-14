@@ -1,0 +1,25 @@
+import { fitPadding, mapStyle, relabel } from './map-style';
+
+describe('map style', () => {
+  it('uses the bundled ClearSpot glyphs (Latin, Cyrillic, Arabic) instead of the demo server', () => {
+    const s = mapStyle('http://x/tiles/turkey.pmtiles', 'ar', 'https://app.example/fonts');
+    expect(s.glyphs).toBe('https://app.example/fonts/{fontstack}/{range}.pbf');
+    const fonts = s.layers.filter((l) => l.type === 'symbol').map((l: any) => l.layout['text-font'][0]);
+    expect(new Set(fonts)).toEqual(new Set(['cs-semibold', 'cs-regular']));
+  });
+
+  it('relabels the map when the language changes', () => {
+    const calls: [string, string, unknown][] = [];
+    const fake = { getLayer: (id: string) => ({ id }), setLayoutProperty: (id: string, k: string, v: unknown) => calls.push([id, k, v]) };
+    relabel(fake as any, 'de');
+    expect(calls.map((c) => c[0])).toEqual(['place', 'water-name']);
+    expect(JSON.stringify(calls[0][2])).toContain('name:de');
+  });
+
+  it('leaves room for the sheet on the side it sits on', () => {
+    expect(fitPadding(true, false, 800).left).toBe(460);
+    expect(fitPadding(true, true, 800).right).toBe(460);
+    expect(fitPadding(true, true, 800).left).toBe(60);
+    expect(fitPadding(false, true, 800).bottom).toBe(400);
+  });
+});

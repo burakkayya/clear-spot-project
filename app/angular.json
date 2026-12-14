@@ -27,6 +27,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "mapbox-gl-rtl-text.js",
+                "input": "node_modules/@mapbox/mapbox-gl-rtl-text/dist",
+                "output": "vendor"
               }
             ],
             "styles": [

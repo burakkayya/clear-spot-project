@@ -13,6 +13,7 @@ test('sunrise and sunset in Ankara on the winter solstice', () => {
   expect(Math.abs(mins(t.sunset!) - (17 * 60 + 27))).toBeLessThanOrEqual(2);
 });
 test('times shown in Istanbul time whatever the device zone', () => {
+  expect(new Date('2026-12-14T09:45:00Z').getTimezoneOffset()).toBe(480); // the suite runs in Los Angeles time
   expect(formatLocal(new Date('2026-12-14T09:45:00Z'), 'tr')).toBe('12:45');
 });
 test('rounding to 15 minutes', () => {

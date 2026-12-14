@@ -71,5 +71,8 @@
       <p class="visually-hidden">{{ t('loading') }}</p>
     }
   }
+  @if (reco.accuracy(); as acc) {
+    <p class="badge" data-testid="verify-badge">{{ t('verify.badge', { p: pct(acc) }) }}</p>
+  }
   <cs-footer-note />
 </section>

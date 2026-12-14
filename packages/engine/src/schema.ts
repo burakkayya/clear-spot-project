@@ -37,6 +37,8 @@ export interface Spot {
   id: string; kind: SpotKind; name: { default: string } & Partial<Record<string, string>>;
   lat: number; lon: number; ele: number; quality: number; horizon: number[]; shelter: number[];
   access: Access; accessWalkMin?: number;
+  /** 0–100 built-up share around the place (night-sky light pollution proxy). */
+  urban?: number;
   sea?: { normalDeg: number; exposure: number[]; substrate: 'sand' | 'pebble' | 'rock' | 'unknown'; riverMouthKm: number; depthM: number };
 }
 export interface SpotsTile { schema: 1; tile: string; builtAt: string; spots: Spot[] }

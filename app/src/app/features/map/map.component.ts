@@ -2,7 +2,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, effect
 import type { FeatureCollection } from 'geojson';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import type { Overlay } from '../../core/reco.service';
-import { mapStyle } from './map-style';
+import { fitPadding, mapStyle, relabel } from './map-style';
 
 export interface MapPoint { id: string; lat: number; lon: number; name: string; value: number; rank: number; kind: 'sun' | 'sea' | 'night' }
 
@@ -34,9 +34,13 @@ export class MapComponent {
       const [{ default: maplibregl }, { Protocol }] = await Promise.all([import('maplibre-gl'), import('pmtiles')]);
       const protocol = new Protocol();
       maplibregl.addProtocol('pmtiles', protocol.tile);
+      // Arabic shaping and bidi: the RTL plugin ships with the app and loads only when Arabic text appears.
+      if (maplibregl.getRTLTextPluginStatus() === 'unavailable') {
+        void maplibregl.setRTLTextPlugin(new URL('vendor/mapbox-gl-rtl-text.js', document.baseURI).href, true).catch(() => undefined);
+      }
       const c = this.center() ?? { lat: 39.92, lon: 32.85 };
       const map = new maplibregl.Map({
-        container: this.el().nativeElement, style: mapStyle(this.tilesUrl(), this.lang()), center: [c.lon, c.lat], zoom: 10.5,
+        container: this.el().nativeElement, style: mapStyle(this.tilesUrl(), this.lang(), new URL('fonts', document.baseURI).href.replace(/\/$/, '')), center: [c.lon, c.lat], zoom: 10.5,
         attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false,
       });
       this.map = map;
@@ -75,6 +79,7 @@ export class MapComponent {
     effect(() => { this.points(); this.selected(); if (this.ready) (this.map!.getSource('spots') as GeoJSONSource).setData(this.geojson()); });
     effect(() => { this.center(); if (this.ready) { (this.map!.getSource('me') as GeoJSONSource).setData(this.meGeojson()); this.fit(); } });
     effect(() => { this.overlays(); if (this.ready) this.syncOverlays(); });
+    effect(() => { const lang = this.lang(); if (this.ready) { relabel(this.map!, lang); this.fit(); } });
   }
 
   private geojson(): FeatureCollection {
@@ -107,8 +112,7 @@ export class MapComponent {
     if (!this.map || !c) return;
     if (!top.length) { this.map.jumpTo({ center: [c.lon, c.lat], zoom: 11 }); return; }
     const lons = [c.lon, ...top.map((p) => p.lon)], lats = [c.lat, ...top.map((p) => p.lat)];
-    const wide = window.innerWidth >= 900;
-    this.map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]],
-      { padding: wide ? { top: 90, bottom: 60, left: 460, right: 60 } : { top: 130, bottom: window.innerHeight * 0.5, left: 40, right: 40 }, maxZoom: 13.5, duration: 0 });
+    const padding = fitPadding(window.innerWidth >= 900, document.documentElement.dir === 'rtl', window.innerHeight);
+    this.map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding, maxZoom: 13.5, duration: 0 });
   }
 }

@@ -149,5 +149,6 @@
  "home.expired": "这份预报已经过时了。联网后我们会获取新的。",
  "place.dataTime": "预报时间：{time}",
  "widget.stale": "轻触查看今天的阳光",
- "home.noStars": "今晚云层把星星藏起来了"
+ "home.noStars": "今晚云层把星星藏起来了",
+ "verify.badge": "上周 {p}% 的预报准确"
 }

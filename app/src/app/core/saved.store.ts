@@ -44,7 +44,9 @@ export class SavedStore {
 
   async addPlan(placeId: string, date: string): Promise<void> {
     await this.load();
-    this.plans.update((l) => [...l, { id: `${placeId}@${date}`, placeId, date }].sort((a, b) => a.date.localeCompare(b.date)));
+    const id = `${placeId}@${date}`;
+    if (this.plans().some((p) => p.id === id)) return;
+    this.plans.update((l) => [...l, { id, placeId, date }].sort((a, b) => a.date.localeCompare(b.date)));
     await this.persist();
   }
 

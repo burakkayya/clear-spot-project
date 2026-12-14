@@ -1,11 +1,18 @@
 import type { StyleSpecification } from 'maplibre-gl';
 
-/** Cream limestone base map from OpenMapTiles-schema PMTiles. Glyphs: MapLibre demo server until self-hosted. */
-export function mapStyle(tilesUrl: string, lang: string): StyleSpecification {
-  const name = ['coalesce', ['get', `name:${lang === 'zh-Hans' ? 'zh' : lang}`], ['get', 'name:latin'], ['get', 'name']];
+/** Label expression: the UI language's OSM name, then Latin, then the local name. */
+export const labelName = (lang: string) => ['coalesce', ['get', `name:${lang === 'zh-Hans' ? 'zh' : lang}`], ['get', 'name:latin'], ['get', 'name']];
+const LABEL_LAYERS = ['place', 'water-name'];
+
+/**
+ * Cream limestone base map from OpenMapTiles-schema PMTiles. Glyphs are bundled with the app (`fonts/cs-*`: Open Sans for
+ * Latin/Greek/Cyrillic plus Noto Sans Arabic); CJK ideographs are drawn by the device font (MapLibre's local ideographs).
+ */
+export function mapStyle(tilesUrl: string, lang: string, glyphBase: string): StyleSpecification {
+  const name = labelName(lang);
   return {
     version: 8,
-    glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+    glyphs: `${glyphBase}/{fontstack}/{range}.pbf`,
     sources: { omt: { type: 'vector', url: `pmtiles://${tilesUrl}`, attribution: '© OpenStreetMap contributors' } },
     layers: [
       { id: 'bg', type: 'background', paint: { 'background-color': '#f3ecdc' } },
@@ -25,11 +32,22 @@ export function mapStyle(tilesUrl: string, lang: string): StyleSpecification {
         paint: { 'line-color': '#f7dd94', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.8, 16, 11] } },
       { id: 'boundary', type: 'line', source: 'omt', 'source-layer': 'boundary', filter: ['==', ['get', 'admin_level'], 2], paint: { 'line-color': '#b8ab92', 'line-dasharray': [3, 2], 'line-width': 1 } },
       { id: 'place', type: 'symbol', source: 'omt', 'source-layer': 'place', filter: ['in', ['get', 'class'], ['literal', ['city', 'town', 'village', 'suburb']]],
-        layout: { 'text-field': name as any, 'text-font': ['Open Sans Semibold'], 'text-size': ['match', ['get', 'class'], 'city', 15, 'town', 13, 11] },
+        layout: { 'text-field': name as any, 'text-font': ['cs-semibold'], 'text-size': ['match', ['get', 'class'], 'city', 15, 'town', 13, 11] },
         paint: { 'text-color': '#5c5344', 'text-halo-color': '#f6f0e3', 'text-halo-width': 1.5 } },
       { id: 'water-name', type: 'symbol', source: 'omt', 'source-layer': 'water_name',
-        layout: { 'text-field': name as any, 'text-font': ['Open Sans Regular'], 'text-size': 12 },
+        layout: { 'text-field': name as any, 'text-font': ['cs-regular'], 'text-size': 12 },
         paint: { 'text-color': '#0b6764', 'text-halo-color': '#bfe3df', 'text-halo-width': 1 } },
     ],
   };
+}
+
+/** Switch label language on a live map without rebuilding the style. */
+export function relabel(map: { getLayer(id: string): unknown; setLayoutProperty(id: string, k: string, v: unknown): void }, lang: string): void {
+  for (const id of LABEL_LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'text-field', labelName(lang));
+}
+
+/** Fit padding: on wide screens the sheet sits at the reading start (left, or right in RTL); on phones it covers the lower half. */
+export function fitPadding(wide: boolean, rtl: boolean, height: number): { top: number; bottom: number; left: number; right: number } {
+  if (!wide) return { top: 130, bottom: height * 0.5, left: 40, right: 40 };
+  return { top: 90, bottom: 60, left: rtl ? 60 : 460, right: rtl ? 460 : 60 };
 }

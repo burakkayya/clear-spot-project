@@ -3,6 +3,8 @@ import { liveExpired } from '../src/live';
 import { nearestSunnyMinutes, pickBest, recommend } from '../src/rank';
 import { sunWindow } from '../src/sun';
 import { makeLive, spot } from './make';
+import { TravelTable } from '../src/travel';
+import { PASS, worthIt } from '../src/rank';
 
 const NOON = '2026-12-14T09:00:00Z';
 const user = { lat: 39.93, lon: 32.85 };
@@ -61,9 +63,9 @@ test('a far sunny spot is the pick when the top score has too little sun', () =>
   const live = liveData([makeLive('t39_32', NOON, (_la, lo) => (lo < 32.8 ? 20 : 0))]);
   const recs = recommend({ mode: 'sun', user, now: new Date(NOON), spots: [spot('near', 39.93, 32.84), spot('far', 39.93, 32.61)], live });
   expect(pickBest(recs, 'sun').map((r) => r.spot.id)).toEqual([]); // 20 % → 18 sunny minutes, below the bar
-  const live2 = liveData([makeLive('t39_32', NOON, (_la, lo) => (lo < 32.8 ? 60 : 30))]);
+  const live2 = liveData([makeLive('t39_32', NOON, (_la, lo) => (lo < 32.8 ? 80 : 30))]);
   const recs2 = recommend({ mode: 'sun', user, now: new Date(NOON), spots: [spot('near', 39.93, 32.84), spot('far', 39.93, 32.61)], live: live2 });
-  expect(pickBest(recs2, 'sun')[0].spot.id).toBe(recs2.find((r) => r.sunnyMinutes >= 30)!.spot.id);
+  expect(pickBest(recs2, 'sun')[0].spot.id).toBe(recs2.find((r) => r.sunnyMinutes >= 60)!.spot.id);
 });
 
 test('night picks need a mostly clear sky', () => {
@@ -100,4 +102,36 @@ test('live data past its 5 h horizon is expired', () => {
   const live = liveData([makeLive('t39_32', NOON, () => 95)]);
   expect(liveExpired(live, new Date('2026-12-14T13:00:00Z'))).toBe(false);
   expect(liveExpired(live, new Date('2026-12-14T14:30:00Z'))).toBe(true);
+});
+
+test('the pass bar is 60 sunny minutes, clarity 60, a 60 % clear sky', () => {
+  expect(PASS).toEqual({ sunMinutes: 60, seaClarity: 60, nightClear: 0.6 });
+  const half = recommend({ mode: 'sun', user, now: new Date(NOON), spots: [spot('A', 39.93, 32.77)], live: liveData([makeLive('t39_32', NOON, () => 50)]) });
+  expect(half[0].sunnyMinutes).toBeCloseTo(45, 0);
+  expect(worthIt(half[0], 'sun')).toBe(false);
+  const most = recommend({ mode: 'sun', user, now: new Date(NOON), spots: [spot('A', 39.93, 32.77)], live: liveData([makeLive('t39_32', NOON, () => 75)]) });
+  expect(worthIt(most[0], 'sun')).toBe(true);
+});
+
+test('road ice is checked at four points along the way, not only halfway', () => {
+  // ice only around 1/5 of the way from the user (lon 32.85) to the spot (lon 32.35)
+  const live = liveData([makeLive('t39_32', NOON, () => 95, { ice: (_la, lo) => (lo >= 32.74 && lo < 32.76 ? 1 : 0) })]);
+  const recs = recommend({ mode: 'sun', user, now: new Date(NOON), live, spots: [spot('west', 39.93, 32.35)] });
+  expect(recs).toEqual([]);
+});
+
+test('a place the road network cannot reach is dropped, not given a straight-line time', () => {
+  const header = { schema: 1 as const, tile: 't39_32', origins: { lat0: 39, lon0: 32, d: 0.05, nLat: 20, nLon: 20 }, dests: ['island'], unit: 'min' as const, unreachable: 255 as const };
+  const travel = [new TravelTable(header, new Uint8Array(400).fill(255))];
+  const live = liveData([makeLive('t39_32', NOON, () => 95)]);
+  expect(recommend({ mode: 'sun', user, now: new Date(NOON), live, travel, spots: [spot('island', 39.93, 32.77)] })).toEqual([]);
+});
+
+test('newer neighbour tiles line up by their own start time', () => {
+  const a = makeLive('t39_32', NOON, (_la, _lo, k) => (k === 2 ? 77 : 0));
+  const b = makeLive('t39_33', '2026-12-14T09:30:00Z', (_la, _lo, k) => (k === 0 ? 100 : 0));
+  const live = liveData([a, b]);
+  expect(live.validFrom.toISOString()).toBe('2026-12-14T09:30:00.000Z');
+  expect(live.sun.nearest(39.5, 33.5, 0)).toBe(100);
+  expect(live.sun.nearest(39.5, 32.5, 0)).toBe(77);
 });

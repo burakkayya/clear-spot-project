@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { liveData, recommend, TravelTable } from '../../packages/engine/src';
+import { liveData, pickBest, recommend, TravelTable } from '../../packages/engine/src';
 import { fixture, LIVE_PATHS, liveWith, serveFixtures } from './fixtures';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -11,11 +11,12 @@ test('map-first home shows the engine’s best place with a Go link', async ({ p
   const now = new Date('2026-12-14T09:20:00Z');
   await page.clock.setFixedTime(now);
   await serveFixtures(page);
-  const expected = recommend({
+  const expected = pickBest(recommend({
     mode: 'sun', user: { lat: USER.latitude, lon: USER.longitude }, now, spots: fixture('spots.t39_32.json').spots,
     live: liveData([fixture('live.t39_32.json'), fixture('live.t39_33.json')]),
     travel: [new TravelTable(fixture('travel.t39_32.json'), new Uint8Array(readFileSync(resolve(__dirname, '../../contracts/fixtures/travel.t39_32.bin'))))],
-  })[0];
+  }), 'sun')[0];
+  expect(expected).toBeDefined();
   await page.goto('/');
   await expect(page.locator('cs-map canvas')).toBeVisible();
   const card = page.getByTestId('best-card');
@@ -46,8 +47,16 @@ test('a full overcast says so instead of promising sun', async ({ page }) => {
   await expect(page.getByTestId('best-card')).toHaveCount(0);
 });
 
+test('twenty minutes before sunset it still opens in sun mode', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T14:05:00Z')); // 17:05 Istanbul, sunset in Ankara ≈ 17:25
+  await serveFixtures(page, both({ sun: 80, clear: 80, at: '2026-12-14T14:00:00Z' }));
+  await page.goto('/');
+  await expect(page.locator('section.sheet[aria-busy="false"] h1')).toBeVisible(); // data loaded, mode decided
+  await expect(page.getByRole('radio', { name: 'Güneş' })).toHaveAttribute('aria-checked', 'true');
+});
+
 test('just after sunset it opens in night mode when the sky data exists', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-12-14T14:05:00Z')); // 17:05 Istanbul, ~20 min after sunset in Ankara
+  await page.clock.setFixedTime(new Date('2026-12-14T14:35:00Z')); // 17:35 Istanbul, ~10 min after sunset in Ankara
   await serveFixtures(page, both({ sun: 255, clear: 80, at: '2026-12-14T14:00:00Z' }));
   await page.goto('/');
   await expect(page.getByRole('radio', { name: 'Gece' })).toHaveAttribute('aria-checked', 'true');
@@ -55,7 +64,7 @@ test('just after sunset it opens in night mode when the sky data exists', async 
 });
 
 test('sun mode after sunset offers night mode', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-12-14T14:05:00Z'));
+  await page.clock.setFixedTime(new Date('2026-12-14T14:35:00Z'));
   await serveFixtures(page, both({ sun: 255, clear: 80, at: '2026-12-14T14:00:00Z' }));
   await page.goto('/');
   await page.getByRole('radio', { name: 'Güneş' }).click();
@@ -97,4 +106,28 @@ test('coming back to the app refreshes the data', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-14T09:50:00Z'));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect.poll(() => index).toBeGreaterThan(before);
+});
+
+test('a failed travel-time download falls back to estimates instead of an error', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T09:20:00Z'));
+  await serveFixtures(page, { ...both({ sun: 95 }), 'v1/travel/t39_32.json': null });
+  await page.goto('/');
+  await expect(page.getByTestId('best-card')).toBeVisible();
+});
+
+test('the accuracy badge appears only when verification has numbers', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T09:20:00Z'));
+  await serveFixtures(page, { ...both({ sun: 95 }), 'v1/verify/metrics.json': {
+    schema: 1, status: 'ok', updatedAt: '2026-12-14T03:00:00Z', horizons: {}, gate: { falseAlarm03Max: 0.15, pass: null },
+    tiles: { t39_32: { week: { hitRate: 0.82, n: 40 } } } } });
+  await page.goto('/');
+  await expect(page.getByTestId('verify-badge')).toContainText('%82');
+});
+
+test('no accuracy badge while verification is pending', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T09:20:00Z'));
+  await serveFixtures(page, both({ sun: 95 }));
+  await page.goto('/');
+  await expect(page.getByTestId('best-card')).toBeVisible();
+  await expect(page.getByTestId('verify-badge')).toHaveCount(0);
 });

@@ -149,5 +149,6 @@
  "home.expired": "Esta previsión es demasiado antigua. Traeremos una nueva cuando tengas conexión.",
  "place.dataTime": "Previsión: {time}",
  "widget.stale": "Toca para ver el sol de hoy",
- "home.noStars": "Esta noche las nubes se quedan con las estrellas"
+ "home.noStars": "Esta noche las nubes se quedan con las estrellas",
+ "verify.badge": "La semana pasada acertó el {p} % de las previsiones"
 }

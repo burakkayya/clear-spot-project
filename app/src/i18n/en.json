@@ -150,5 +150,6 @@
  "home.expired": "This forecast has gone stale. We'll fetch a fresh one once you're online.",
  "place.dataTime": "Forecast: {time}",
  "widget.stale": "Tap for today's sun",
- "home.noStars": "Clouds are hogging the stars tonight"
+ "home.noStars": "Clouds are hogging the stars tonight",
+ "verify.badge": "Last week {p}% of forecasts were right"
 }

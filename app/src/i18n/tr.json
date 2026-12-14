@@ -149,5 +149,6 @@
  "home.expired": "Bu tahmin bayatladı. İnternete bağlanınca tazesini getiririz.",
  "place.dataTime": "Tahmin: {time}",
  "widget.stale": "Bugünkü güneş için dokun",
- "home.noStars": "Bulutlar bu gece yıldızları kimseye göstermiyor"
+ "home.noStars": "Bulutlar bu gece yıldızları kimseye göstermiyor",
+ "verify.badge": "Geçen hafta tahminlerin %{p} kadarı tuttu"
 }

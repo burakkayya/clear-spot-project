@@ -12,7 +12,7 @@ export const TRAVEL_WEIGHT = 0.35;
 const COMFORT_W = [0.3, 0.6, 0.85, 1.0, 0.8];
 const WAVE_W: Record<string, number> = { glassy: 1, calm: 0.95, light: 0.75, wavy: 0.45 };
 /** A pick must clear this bar before the app promises it (spec §12.3: nearest place that passes the threshold). */
-export const PASS = { sunMinutes: 30, seaClarity: 50, nightClear: 0.5 } as const;
+export const PASS = { sunMinutes: 60, seaClarity: 60, nightClear: 0.6 } as const;
 /** Steady rain at arrival (mm/h) drops a place in every mode. */
 const RAIN_DROP_MM_H = 1;
 
@@ -44,7 +44,9 @@ export function recommend(input: RecommendInput): Recommendation[] {
   const icy = input.icy ?? (live.ice ? iceOnTheWay(live, input.user) : undefined);
   for (const spot of input.spots) {
     if (icy?.(spot)) continue;
-    const minutes = Math.round(travelMinutes(input, spot) * factor);
+    const raw = travelMinutes(input, spot);
+    if (!Number.isFinite(raw)) continue; // the road network cannot get there
+    const minutes = Math.round(raw * factor);
     const arrival = new Date(input.now.getTime() + minutes * 60_000);
     const step = Math.max(0, Math.min(live.steps - 1, Math.round((arrival.getTime() - live.validFrom.getTime()) / (live.stepMinutes * 60_000))));
     const rain = live.precipRate.sample(spot.lat, spot.lon, step) / 10;
@@ -72,9 +74,9 @@ export function recommend(input: RecommendInput): Recommendation[] {
       reasons.push(...sea.lineKeys);
     } else if (input.mode === 'night') {
       if (!live.clear) continue;
-      const clear = live.clear.sample(spot.lat, spot.lon, 0) / 100;
+      const clear = live.clear.sample(spot.lat, spot.lon, step) / 100;
       nightClear = Number.isNaN(clear) ? 0 : clear;
-      good = (stay * nightScore(Number.isNaN(clear) ? 0 : clear, moonIllumination(arrival), 0)) / 100;
+      good = (stay * nightScore(nightClear, moonIllumination(arrival), (spot.urban ?? 0) / 100)) / 100;
       reasons.push('night.clear');
     } else {
       good = sw.sunnyMinutes * COMFORT_W[cls] + (aboveFog ? 10 : 0);
@@ -101,13 +103,14 @@ export function pickBest(recs: Recommendation[], mode: Mode): Recommendation[] {
   return recs.filter((r) => worthIt(r, mode));
 }
 
-/** Road-ice check at the place and halfway there (a cheap stand-in for the route's height profile). */
+/** Road-ice check at the place and at four points along the straight line there (no routes on the device). */
+const ICE_POINTS = [0.2, 0.4, 0.6, 0.8, 1];
 function iceOnTheWay(live: LiveData, user: { lat: number; lon: number }): (spot: Spot) => boolean {
   const at = (lat: number, lon: number) => live.ice!.nearest(lat, lon, 0) >= 1;
-  return (s) => at(s.lat, s.lon) || at((s.lat + user.lat) / 2, (s.lon + user.lon) / 2);
+  return (s) => ICE_POINTS.some((f) => at(user.lat + (s.lat - user.lat) * f, user.lon + (s.lon - user.lon) * f));
 }
 
-/** "Sun is N minutes away": the closest recommendation with at least 30 sunny minutes. */
+/** "Sun is N minutes away": the closest recommendation that clears the sun bar. */
 export function nearestSunnyMinutes(recs: Recommendation[]): number | null {
   const ok = recs.filter((r) => worthIt(r, 'sun')).map((r) => r.travelMin[0] + Math.round((r.travelMin[1] - r.travelMin[0]) / 2));
   return ok.length ? Math.min(...ok) : null;
