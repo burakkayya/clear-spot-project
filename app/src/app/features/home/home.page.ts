@@ -6,6 +6,7 @@ import { DataService } from '../../core/data.service';
 import { I18nService } from '../../core/i18n.service';
 import { RecoService } from '../../core/reco.service';
 import { FooterNoteComponent } from '../../shared/footer-note.component';
+import { FeedbackPromptComponent } from '../feedback/feedback-prompt.component';
 import { IconComponent } from '../../shared/icon.component';
 import { MapComponent, type MapPoint } from '../map/map.component';
 import { BestCardComponent } from './best-card.component';
@@ -13,7 +14,7 @@ import { ModeSwitchComponent } from './mode-switch.component';
 
 @Component({
   selector: 'cs-home',
-  imports: [RouterLink, MapComponent, ModeSwitchComponent, BestCardComponent, IconComponent, FooterNoteComponent],
+  imports: [RouterLink, MapComponent, ModeSwitchComponent, BestCardComponent, IconComponent, FooterNoteComponent, FeedbackPromptComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
@@ -48,6 +49,10 @@ export class HomePage implements OnInit {
   protected open(id: string): void {
     this.selectedId.set(id);
     void this.router.navigate(['/place', id]);
+  }
+
+  protected pin(p: { lat: number; lon: number }): void {
+    void this.router.navigate(['/point'], { queryParams: { lat: p.lat.toFixed(5), lon: p.lon.toFixed(5) } });
   }
 
   protected spotName(id: string): string {

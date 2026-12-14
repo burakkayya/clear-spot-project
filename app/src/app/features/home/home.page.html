@@ -1,5 +1,5 @@
 <cs-map [tilesUrl]="tilesUrl" [lang]="i18n.lang()" [label]="t('map.label')" [center]="reco.origin()" [points]="points()"
-  [overlays]="reco.overlays()" [selected]="selectedId()" (pick)="open($event)" />
+  [overlays]="reco.overlays()" [selected]="selectedId()" (pick)="open($event)" (longPress)="pin($event)" />
 
 <header class="top">
   <a class="search" routerLink="/search"><cs-icon name="search" /><span>{{ t('search.placeholder') }}</span></a>
@@ -13,6 +13,7 @@
 
 <section class="sheet" [attr.aria-busy]="reco.state() === 'loading'">
   <span class="grip" aria-hidden="true"></span>
+  <cs-feedback-prompt />
   @if (staleTime(); as time) {
     <p class="note warn" data-testid="stale-banner">{{ t('stale', { time }) }}</p>
   }

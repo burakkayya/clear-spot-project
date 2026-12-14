@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import { formatLocal, type Mode, type Recommendation } from '@clearspot/engine';
 import { directionsUrl } from '../../core/deeplink';
+import { FeedbackService } from '../../core/feedback.service';
 import { I18nService } from '../../core/i18n.service';
 import { IconComponent } from '../../shared/icon.component';
 import { LightRibbonComponent } from '../../shared/light-ribbon.component';
@@ -26,7 +27,7 @@ import { LightRibbonComponent } from '../../shared/light-ribbon.component';
         @if (r.aboveFog) { · <span class="chip">{{ i18n.t('home.aboveFog') }}</span> }
       }
     </p>
-    <a class="go" [class.sea]="mode() === 'sea'" [href]="go()" target="_blank" rel="noopener"><cs-icon name="navigation" [size]="18" />{{ i18n.t('home.go') }}</a>
+    <a class="go" [class.sea]="mode() === 'sea'" [href]="go()" target="_blank" rel="noopener" (click)="feedback.remember(r.spot.id, r.spot.lat, r.spot.lon)"><cs-icon name="navigation" [size]="18" />{{ i18n.t('home.go') }}</a>
   `,
   styles: `
     :host { display: grid; gap: var(--cs-gap-2); }
@@ -51,6 +52,7 @@ import { LightRibbonComponent } from '../../shared/light-ribbon.component';
 })
 export class BestCardComponent {
   protected readonly i18n = inject(I18nService);
+  protected readonly feedback = inject(FeedbackService);
   readonly rec = input.required<Recommendation>();
   readonly mode = input<Mode>('sun');
   readonly minutes = input<number | null>(null);

@@ -22,6 +22,7 @@ export class MapComponent {
   readonly overlays = input<Overlay[]>([]);
   readonly selected = input<string | null>(null);
   readonly pick = output<string>();
+  readonly longPress = output<{ lat: number; lon: number }>();
   private readonly el = viewChild.required<ElementRef<HTMLDivElement>>('el');
   private map: MlMap | null = null;
   private ready = false;
@@ -60,6 +61,11 @@ export class MapComponent {
         map.on('click', 'spot-dot', (e) => { const id = e.features?.[0]?.properties?.['id']; if (id) this.pick.emit(String(id)); });
         map.on('mouseenter', 'spot-dot', () => (map.getCanvas().style.cursor = 'pointer'));
         map.on('mouseleave', 'spot-dot', () => (map.getCanvas().style.cursor = ''));
+        map.on('contextmenu', (e) => this.longPress.emit({ lat: e.lngLat.lat, lon: e.lngLat.lng }));
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        const cancel = () => { if (timer) clearTimeout(timer); timer = null; };
+        map.on('touchstart', (e) => { cancel(); if (e.points.length === 1) timer = setTimeout(() => this.longPress.emit({ lat: e.lngLat.lat, lon: e.lngLat.lng }), 650); });
+        map.on('touchmove', cancel); map.on('touchend', cancel); map.on('touchcancel', cancel);
         this.ready = true;
         this.syncOverlays();
         this.fit();

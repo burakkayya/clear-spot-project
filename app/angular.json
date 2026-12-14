@@ -42,7 +42,10 @@
               "@mapbox/vector-tile",
               "pbf",
               "maplibre-gl"
-            ]
+            ],
+            "loader": {
+              ".md": "text"
+            }
           },
           "configurations": {
             "production": {
@@ -82,7 +85,11 @@
         },
         "test": {
           "builder": "@angular/build:unit-test",
-          "options": {}
+          "options": {
+            "loader": {
+              ".md": "text"
+            }
+          }
         }
       }
     }
