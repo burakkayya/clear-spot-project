@@ -85,11 +85,7 @@
         },
         "test": {
           "builder": "@angular/build:unit-test",
-          "options": {
-            "loader": {
-              ".md": "text"
-            }
-          }
+          "options": {}
         }
       }
     }
