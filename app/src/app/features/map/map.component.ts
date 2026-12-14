@@ -1,0 +1,107 @@
+import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, effect, ElementRef, inject, input, output, viewChild } from '@angular/core';
+import type { FeatureCollection } from 'geojson';
+import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
+import type { Overlay } from '../../core/reco.service';
+import { mapStyle } from './map-style';
+
+export interface MapPoint { id: string; lat: number; lon: number; name: string; value: number; rank: number; kind: 'sun' | 'sea' | 'night' }
+
+/** MapLibre map: base PMTiles, sun wash overlay, place discs filled by probability, the user's dot. */
+@Component({
+  selector: 'cs-map',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<div #el class="map" role="region" [attr.aria-label]="label()"></div>',
+  styles: ':host{display:block;position:absolute;inset:0} .map{position:absolute;inset:0;background:#f3ecdc}',
+})
+export class MapComponent {
+  readonly tilesUrl = input.required<string>();
+  readonly lang = input('tr');
+  readonly label = input('');
+  readonly center = input<{ lat: number; lon: number } | null>(null);
+  readonly points = input<MapPoint[]>([]);
+  readonly overlays = input<Overlay[]>([]);
+  readonly selected = input<string | null>(null);
+  readonly pick = output<string>();
+  private readonly el = viewChild.required<ElementRef<HTMLDivElement>>('el');
+  private map: MlMap | null = null;
+  private ready = false;
+  private shownOverlays = new Set<string>();
+
+  constructor() {
+    const destroy = inject(DestroyRef);
+    afterNextRender(async () => {
+      const [{ default: maplibregl }, { Protocol }] = await Promise.all([import('maplibre-gl'), import('pmtiles')]);
+      const protocol = new Protocol();
+      maplibregl.addProtocol('pmtiles', protocol.tile);
+      const c = this.center() ?? { lat: 39.92, lon: 32.85 };
+      const map = new maplibregl.Map({
+        container: this.el().nativeElement, style: mapStyle(this.tilesUrl(), this.lang()), center: [c.lon, c.lat], zoom: 10.5,
+        attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false,
+      });
+      this.map = map;
+      destroy.onDestroy(() => map.remove());
+      map.on('load', () => {
+        map.addSource('spots', { type: 'geojson', data: this.geojson() });
+        map.addSource('me', { type: 'geojson', data: this.meGeojson() });
+        map.addLayer({ id: 'spot-halo', type: 'circle', source: 'spots', paint: {
+          'circle-radius': ['case', ['get', 'sel'], 22, ['<=', ['get', 'rank'], 3], 15, 10],
+          'circle-color': ['match', ['get', 'kind'], 'sea', '#12918c', '#f2b90f'],
+          'circle-opacity': ['*', ['get', 'value'], 0.28], 'circle-blur': 0.6 } });
+        map.addLayer({ id: 'spot-dot', type: 'circle', source: 'spots', paint: {
+          'circle-radius': ['case', ['get', 'sel'], 10, ['<=', ['get', 'rank'], 3], 8, 5.5],
+          'circle-color': ['match', ['get', 'kind'],
+            'sea', ['interpolate', ['linear'], ['get', 'value'], 0, '#c9c0ae', 0.5, '#8fd0c8', 1, '#0b6764'],
+            ['interpolate', ['linear'], ['get', 'value'], 0, '#b8afa0', 0.45, '#f6dc8a', 1, '#f2b90f']],
+          'circle-stroke-color': ['case', ['get', 'sel'], '#2a241c', '#fffbf2'], 'circle-stroke-width': ['case', ['get', 'sel'], 2.5, 1.75] } });
+        map.addLayer({ id: 'spot-label', type: 'symbol', source: 'spots', filter: ['any', ['<=', ['get', 'rank'], 3], ['get', 'sel']],
+          layout: { 'text-field': ['get', 'name'], 'text-font': ['Open Sans Semibold'], 'text-size': 12, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-optional': true },
+          paint: { 'text-color': '#2a241c', 'text-halo-color': '#fffbf2', 'text-halo-width': 1.6 } });
+        map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 7, 'circle-color': '#0b6764', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
+        map.on('click', 'spot-dot', (e) => { const id = e.features?.[0]?.properties?.['id']; if (id) this.pick.emit(String(id)); });
+        map.on('mouseenter', 'spot-dot', () => (map.getCanvas().style.cursor = 'pointer'));
+        map.on('mouseleave', 'spot-dot', () => (map.getCanvas().style.cursor = ''));
+        this.ready = true;
+        this.syncOverlays();
+        this.fit();
+      });
+    });
+    effect(() => { this.points(); this.selected(); if (this.ready) (this.map!.getSource('spots') as GeoJSONSource).setData(this.geojson()); });
+    effect(() => { this.center(); if (this.ready) { (this.map!.getSource('me') as GeoJSONSource).setData(this.meGeojson()); this.fit(); } });
+    effect(() => { this.overlays(); if (this.ready) this.syncOverlays(); });
+  }
+
+  private geojson(): FeatureCollection {
+    const sel = this.selected();
+    return { type: 'FeatureCollection', features: this.points().map((p) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
+      properties: { id: p.id, name: p.name, value: p.value, rank: p.rank, kind: p.kind, sel: p.id === sel } })) };
+  }
+
+  private meGeojson(): FeatureCollection {
+    const c = this.center();
+    return { type: 'FeatureCollection', features: c ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [c.lon, c.lat] }, properties: {} }] : [] };
+  }
+
+  private syncOverlays(): void {
+    const map = this.map!;
+    for (const o of this.overlays()) {
+      const id = `sun-${o.tile}`;
+      const coords: [[number, number], [number, number], [number, number], [number, number]] =
+        [[o.bounds[0], o.bounds[3]], [o.bounds[2], o.bounds[3]], [o.bounds[2], o.bounds[1]], [o.bounds[0], o.bounds[1]]];
+      if (this.shownOverlays.has(id)) { (map.getSource(id) as any).updateImage({ url: o.url, coordinates: coords }); continue; }
+      map.addSource(id, { type: 'image', url: o.url, coordinates: coords });
+      map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': 0.85, 'raster-resampling': 'linear', 'raster-fade-duration': 0 } }, 'spot-halo');
+      this.shownOverlays.add(id);
+    }
+  }
+
+  private fit(): void {
+    const c = this.center();
+    const top = this.points().filter((p) => p.rank <= 3);
+    if (!this.map || !c) return;
+    if (!top.length) { this.map.jumpTo({ center: [c.lon, c.lat], zoom: 11 }); return; }
+    const lons = [c.lon, ...top.map((p) => p.lon)], lats = [c.lat, ...top.map((p) => p.lat)];
+    const wide = window.innerWidth >= 900;
+    this.map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]],
+      { padding: wide ? { top: 90, bottom: 60, left: 460, right: 60 } : { top: 130, bottom: window.innerHeight * 0.5, left: 40, right: 40 }, maxZoom: 13.5, duration: 0 });
+  }
+}

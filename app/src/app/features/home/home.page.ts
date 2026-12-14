@@ -1,0 +1,57 @@
+import { isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { formatLocal } from '@clearspot/engine';
+import { DataService } from '../../core/data.service';
+import { I18nService } from '../../core/i18n.service';
+import { RecoService } from '../../core/reco.service';
+import { FooterNoteComponent } from '../../shared/footer-note.component';
+import { IconComponent } from '../../shared/icon.component';
+import { MapComponent, type MapPoint } from '../map/map.component';
+import { BestCardComponent } from './best-card.component';
+import { ModeSwitchComponent } from './mode-switch.component';
+
+@Component({
+  selector: 'cs-home',
+  imports: [RouterLink, MapComponent, ModeSwitchComponent, BestCardComponent, IconComponent, FooterNoteComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './home.page.html',
+  styleUrl: './home.page.scss',
+})
+export class HomePage implements OnInit {
+  protected readonly i18n = inject(I18nService);
+  protected readonly reco = inject(RecoService);
+  private readonly router = inject(Router);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  protected readonly tilesUrl = inject(DataService).url('tiles/turkey.pmtiles');
+  protected readonly selectedId = signal<string | null>(null);
+  protected readonly t = (k: string, p?: Record<string, string | number>) => this.i18n.t(k, p);
+  protected readonly pct = (p: number) => Math.round(p * 100);
+
+  protected readonly points = computed<MapPoint[]>(() => {
+    const mode = this.reco.mode();
+    return this.reco.recs().slice(0, 60).map((r, i) => ({
+      id: r.spot.id, lat: r.spot.lat, lon: r.spot.lon, rank: i + 1, kind: mode,
+      name: (r.spot.name as Record<string, string | undefined>)[this.i18n.lang() === 'zh-Hans' ? 'zh' : this.i18n.lang()] ?? r.spot.name.default,
+      value: mode === 'sea' && r.sea ? r.sea.clarity / 100 : r.sunnyMinutes / 90,
+    }));
+  });
+  protected readonly staleTime = computed(() => {
+    const t = this.reco.issuedAt();
+    return this.reco.freshness() === 'stale' && t ? formatLocal(t, this.i18n.locale()) : null;
+  });
+
+  ngOnInit(): void {
+    if (this.browser && this.reco.state() === 'idle') void this.reco.start();
+  }
+
+  protected open(id: string): void {
+    this.selectedId.set(id);
+    void this.router.navigate(['/place', id]);
+  }
+
+  protected spotName(id: string): string {
+    const r = this.reco.recs().find((x) => x.spot.id === id);
+    return r ? r.spot.name.default : id;
+  }
+}

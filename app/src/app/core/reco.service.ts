@@ -1,0 +1,118 @@
+import { computed, inject, Injectable, signal } from '@angular/core';
+import {
+  inTurkey, liveData, nearestSunnyMinutes, neighborTiles, recommend, tileId, TravelTable,
+  type IndexFile, type LiveData, type LiveTile, type Mode, type Recommendation, type SeaTile, type Spot,
+} from '@clearspot/engine';
+import { DataService, freshness, type Freshness } from './data.service';
+import { LocationService, type LatLon } from './location.service';
+
+export type RecoState = 'idle' | 'loading' | 'ready' | 'outside' | 'error';
+export const DEFAULT_PLACE: LatLon = { lat: 39.925, lon: 32.837 }; // Kızılay, Ankara
+
+export interface Overlay { tile: string; bounds: [number, number, number, number]; url: string }
+
+/** Loads the tiles around the user and runs the on-device engine. Location never leaves this class except to the engine. */
+@Injectable({ providedIn: 'root' })
+export class RecoService {
+  private readonly data = inject(DataService);
+  private readonly location = inject(LocationService);
+
+  readonly state = signal<RecoState>('idle');
+  readonly mode = signal<Mode>(autoMode(new Date()));
+  readonly modeTouched = signal(false);
+  readonly origin = signal<LatLon>(DEFAULT_PLACE);
+  readonly usingDefault = signal(false);
+  readonly recs = signal<Recommendation[]>([]);
+  readonly spots = signal<Spot[]>([]);
+  readonly freshness = signal<Freshness>('missing');
+  readonly issuedAt = signal<Date | null>(null);
+  readonly overlays = signal<Overlay[]>([]);
+  readonly live = signal<LiveData | null>(null);
+  readonly seaTiles = signal<SeaTile[]>([]);
+  readonly best = computed(() => this.recs()[0] ?? null);
+  readonly alternatives = computed(() => this.recs().slice(1, 3));
+  readonly nearestMinutes = computed(() => nearestSunnyMinutes(this.recs()));
+  private travel: TravelTable[] = [];
+  private index: IndexFile | null = null;
+
+  setMode(m: Mode): void {
+    this.mode.set(m);
+    this.modeTouched.set(true);
+    this.rank();
+  }
+
+  async start(origin?: LatLon): Promise<void> {
+    this.state.set('loading');
+    let here = origin ?? (await this.location.locate());
+    this.usingDefault.set(!here);
+    here ??= DEFAULT_PLACE;
+    this.origin.set(here);
+    if (!inTurkey(here.lat, here.lon)) {
+      this.state.set('outside');
+      return;
+    }
+    try {
+      this.index = await this.data.index();
+      const t0 = tileId(here.lat, here.lon);
+      const tiles = [t0, ...neighborTiles(t0)].filter((t) => this.index!.tiles[t]);
+      const has = (t: string, k: 'live' | 'static' | 'sea' | 'travel') => !!this.index!.tiles[t]?.[k];
+      const settle = async <T>(ps: Promise<T>[]) => (await Promise.allSettled(ps)).flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+      const lives = await settle(tiles.filter((t) => has(t, 'live')).map((t) => this.data.live(t)));
+      const spotTiles = await settle(tiles.filter((t) => has(t, 'static')).map((t) => this.data.spots(t)));
+      this.seaTiles.set(await settle(tiles.filter((t) => has(t, 'sea')).map((t) => this.data.sea(t))));
+      this.travel = has(t0, 'travel')
+        ? [new TravelTable(await this.data.travelHeader(t0), await this.data.travelBody(t0))]
+        : [];
+      this.spots.set(spotTiles.flatMap((s) => s.spots));
+      this.live.set(lives.length ? liveData(lives) : null);
+      const own = lives.find((l) => l.tile === t0) ?? lives[0];
+      this.issuedAt.set(own ? new Date(own.issuedAt) : null);
+      this.freshness.set(freshness(own?.issuedAt));
+      this.overlays.set(lives.map(sunOverlay).filter((o): o is Overlay => !!o));
+      if (!this.modeTouched()) this.mode.set(autoMode(new Date(), this.seaTiles().length > 0));
+      this.rank();
+      this.state.set('ready');
+    } catch {
+      this.state.set('error');
+    }
+  }
+
+  rank(): void {
+    const live = this.live();
+    if (!live) { this.recs.set([]); return; }
+    this.recs.set(recommend({ mode: this.mode(), user: this.origin(), now: new Date(), spots: this.spots(), live, sea: this.seaTiles(), travel: this.travel }));
+  }
+}
+
+/** Summer near the coast → sea; otherwise sun. */
+export function autoMode(now: Date, coastal = false): Mode {
+  const m = now.getUTCMonth() + 1;
+  return coastal && m >= 6 && m <= 9 ? 'sea' : 'sun';
+}
+
+/** A soft sun-probability wash for the map, ~30 minutes ahead (browser only). */
+function sunOverlay(tile: LiveTile): Overlay | null {
+  if (typeof document === 'undefined') return null;
+  const { nLat, nLon, lat0, lon0 } = tile.grid;
+  const bin = atob(tile.fields.sunProb);
+  const step = Math.min(2, tile.steps - 1);
+  const canvas = document.createElement('canvas');
+  canvas.width = nLon;
+  canvas.height = nLat;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const img = ctx.createImageData(nLon, nLat);
+  for (let i = 0; i < nLat; i++) {
+    for (let j = 0; j < nLon; j++) {
+      const v = bin.charCodeAt(step * nLat * nLon + i * nLon + j);
+      const o = ((nLat - 1 - i) * nLon + j) * 4; // image rows top→bottom = north→south
+      if (v === 255) { img.data[o + 3] = 0; continue; }
+      const p = v / 100;
+      const edge = Math.min(1, Math.min(i, j, nLat - 1 - i, nLon - 1 - j) / 6); // feather tile borders
+      img.data[o] = 242; img.data[o + 1] = 185; img.data[o + 2] = 15; img.data[o + 3] = Math.round(p * p * 70 * edge);
+      if (p < 0.35) { img.data[o] = 120; img.data[o + 1] = 110; img.data[o + 2] = 96; img.data[o + 3] = Math.round((0.35 - p) * 110 * edge); }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return { tile: tile.tile, bounds: [lon0, lat0, lon0 + 1, lat0 + 1], url: canvas.toDataURL('image/png') };
+}

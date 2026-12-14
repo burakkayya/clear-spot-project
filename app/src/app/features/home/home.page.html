@@ -1,0 +1,61 @@
+<cs-map [tilesUrl]="tilesUrl" [lang]="i18n.lang()" [label]="t('map.label')" [center]="reco.origin()" [points]="points()"
+  [overlays]="reco.overlays()" [selected]="selectedId()" (pick)="open($event)" />
+
+<header class="top">
+  <a class="search" routerLink="/search"><cs-icon name="search" /><span>{{ t('search.placeholder') }}</span></a>
+  <div class="row">
+    <cs-mode-switch [mode]="reco.mode()" (modeChange)="reco.setMode($event)" />
+    <span class="spacer"></span>
+    <a class="round" routerLink="/saved" [attr.aria-label]="t('nav.saved')"><cs-icon name="bookmark" /></a>
+    <a class="round" routerLink="/settings" [attr.aria-label]="t('nav.settings')"><cs-icon name="settings" /></a>
+  </div>
+</header>
+
+<section class="sheet" [attr.aria-busy]="reco.state() === 'loading'">
+  <span class="grip" aria-hidden="true"></span>
+  @if (staleTime(); as time) {
+    <p class="note warn" data-testid="stale-banner">{{ t('stale', { time }) }}</p>
+  }
+  @if (reco.usingDefault() && reco.state() === 'ready') {
+    <p class="note">{{ t('loc.default') }}</p>
+  }
+  @switch (reco.state()) {
+    @case ('ready') {
+      @if (reco.best(); as best) {
+        <cs-best-card data-testid="best-card" [rec]="best" [mode]="reco.mode()" [minutes]="reco.mode() === 'sun' ? reco.nearestMinutes() : null" />
+        @if (reco.alternatives().length) {
+          <h3 class="alt-title">{{ t('home.alternatives') }}</h3>
+          <ul class="alts">
+            @for (r of reco.alternatives(); track r.spot.id) {
+              <li><a [routerLink]="['/place', r.spot.id]">
+                <span class="alt-name">{{ r.spot.name.default }}</span>
+                <span class="alt-meta num">{{ t('home.travel', { lo: r.travelMin[0], hi: r.travelMin[1] }) }}</span>
+                <span class="alt-val num">{{ reco.mode() === 'sea' && r.sea ? t(r.sea.lineKeys[0]) : t('home.prob', { p: pct(r.prob) }) }}</span>
+              </a></li>
+            }
+          </ul>
+        }
+      } @else {
+        <div class="empty">
+          <h1 class="headline">{{ t('home.noSun') }}</h1>
+          <p>{{ t('home.noSunHint') }}</p>
+        </div>
+      }
+    }
+    @case ('error') {
+      <div class="empty">
+        <h1 class="headline">{{ t('error.title') }}</h1>
+        <p>{{ t('error.body') }}</p>
+        <button type="button" class="ghost" (click)="reco.start()">{{ t('retry') }}</button>
+      </div>
+    }
+    @case ('outside') {
+      <div class="empty"><h1 class="headline">{{ t('outside') }}</h1><p>{{ t('outside.hint') }}</p></div>
+    }
+    @default {
+      <div class="skeleton" aria-hidden="true"><span class="l1"></span><span class="l2"></span><span class="l3"></span><span class="l4"></span></div>
+      <p class="visually-hidden">{{ t('loading') }}</p>
+    }
+  }
+  <cs-footer-note />
+</section>

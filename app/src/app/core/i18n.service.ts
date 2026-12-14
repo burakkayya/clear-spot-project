@@ -40,8 +40,8 @@ export class I18nService {
   constructor() {
     effect(() => {
       const el = this.doc.documentElement;
-      el.lang = this.lang();
-      el.dir = this.dir();
+      el.setAttribute('lang', this.lang());
+      el.setAttribute('dir', this.dir());
     });
   }
 
