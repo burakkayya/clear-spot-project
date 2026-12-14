@@ -16,6 +16,14 @@ export class TerrainSampler {
     return decodeTerrainPixel(t.pixels[o], t.pixels[o + 1], t.pixels[o + 2]);
   }
 
+  /** Is there a terrain tile under this point? Without one, heights are unknown, not sea level. */
+  covers(lat: number, lon: number): boolean {
+    const first = this.byKey.values().next().value as TerrainTile | undefined;
+    if (!first) return false;
+    const { x, y } = lonLatToTile(lon, lat, first.z);
+    return this.byKey.has(`${x}/${y}`);
+  }
+
   height(lat: number, lon: number): number {
     const first = this.byKey.values().next().value as TerrainTile | undefined;
     if (!first) return 0;

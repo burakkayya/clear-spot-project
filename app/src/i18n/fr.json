@@ -140,5 +140,14 @@
  "site.intro": "En hiver, des coins ensoleillés et abrités ; en été, les criques les plus claires et calmes, selon ton heure d'arrivée. Gratuit.",
  "home.nightClear": "{p} % de chances de ciel dégagé",
  "home.moon": "Lune pleine à {m} %",
- "home.noNight": "Pas encore de données de ciel pour cette nuit."
+ "home.noNight": "Pas encore de données de ciel pour cette nuit.",
+ "day.today": "Aujourd'hui",
+ "home.noSea": "Pas de crique claire et calme à proximité pour l'instant",
+ "home.sunDown": "Le soleil a fini sa journée",
+ "home.sunDownHint": "Ciel dégagé ce soir ? Le mode nuit sait où aller.",
+ "home.toNight": "Passer en mode nuit",
+ "home.expired": "Cette prévision est trop ancienne. On en récupère une fraîche dès que tu es en ligne.",
+ "place.dataTime": "Prévision : {time}",
+ "widget.stale": "Touche pour le soleil du jour",
+ "home.noStars": "Ce soir, les nuages gardent les étoiles pour eux"
 }

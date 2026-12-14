@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { serveFixtures } from './fixtures';
 
 const OUT = resolve(__dirname, '../dist/app/browser');
 const read = (p: string) => readFileSync(resolve(OUT, p, 'index.html'), 'utf-8');
@@ -29,7 +30,10 @@ test('sitemap lists language alternates', () => {
 });
 
 test('a site page links into the app and refreshes on the client', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T09:20:00Z'));
+  await serveFixtures(page);
   await page.goto('/tr/ankara');
+  await expect(page.getByText(/Güncelleme: 14 Ara.* 12:00/)).toBeVisible(); // today's fixture data, with its date, replaces the build-time rows
   await expect(page.getByRole('heading', { level: 1 })).toHaveText("Ankara'da bugün güneş nerede?");
   await expect(page.getByRole('link', { name: 'Haritada aç' })).toBeVisible();
 });

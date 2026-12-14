@@ -2,17 +2,20 @@
 
 .top {
   position: absolute; z-index: 2; inset-inline: 12px; top: calc(env(safe-area-inset-top) + 12px);
-  display: grid; gap: var(--cs-gap-2); pointer-events: none;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cs-gap-2); pointer-events: none;
   > * { pointer-events: auto; }
 }
 .search {
+  flex: 1; min-width: 0;
   display: flex; align-items: center; gap: var(--cs-gap-2); min-height: 48px; padding-inline: 16px;
   border-radius: var(--cs-r-pill); background: var(--cs-card); color: var(--cs-ink-2); box-shadow: var(--cs-shadow-sm);
   text-decoration: none; font-size: var(--cs-t-md);
   &:hover { color: var(--cs-ink); }
+  span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 .row { display: flex; align-items: center; gap: var(--cs-gap-2); }
-.spacer { flex: 1; }
+.round { flex: none; }
+cs-mode-switch { justify-self: start; max-width: 100%; }
 .round {
   display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--cs-card);
   color: var(--cs-ink); box-shadow: var(--cs-shadow-sm);

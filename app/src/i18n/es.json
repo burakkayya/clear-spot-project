@@ -140,5 +140,14 @@
  "site.intro": "En invierno, rincones soleados y resguardados; en verano, las calas más claras y tranquilas, según tu hora de llegada. Gratis.",
  "home.nightClear": "{p} % de probabilidad de cielo despejado",
  "home.moon": "Luna al {m} %",
- "home.noNight": "Aún no hay datos de cielo para esta noche."
+ "home.noNight": "Aún no hay datos de cielo para esta noche.",
+ "day.today": "Hoy",
+ "home.noSea": "Ahora no hay ninguna cala clara y tranquila cerca",
+ "home.sunDown": "El sol ya terminó su turno por hoy",
+ "home.sunDownHint": "¿Cielo despejado esta noche? El modo noche sabe adónde ir.",
+ "home.toNight": "Cambiar al modo noche",
+ "home.expired": "Esta previsión es demasiado antigua. Traeremos una nueva cuando tengas conexión.",
+ "place.dataTime": "Previsión: {time}",
+ "widget.stale": "Toca para ver el sol de hoy",
+ "home.noStars": "Esta noche las nubes se quedan con las estrellas"
 }

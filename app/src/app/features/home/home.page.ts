@@ -1,7 +1,9 @@
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { formatLocal } from '@clearspot/engine';
+import { formatLocal, type Recommendation } from '@clearspot/engine';
+import { formatStamp } from '../../core/days';
+import { istanbulDate } from '../../core/istanbul';
 import { DataService } from '../../core/data.service';
 import { I18nService } from '../../core/i18n.service';
 import { RecoService } from '../../core/reco.service';
@@ -39,11 +41,16 @@ export class HomePage implements OnInit {
   });
   protected readonly staleTime = computed(() => {
     const t = this.reco.issuedAt();
-    return this.reco.freshness() === 'stale' && t ? formatLocal(t, this.i18n.locale()) : null;
+    if (!t || (this.reco.freshness() !== 'stale' && !this.reco.fromCache() && !this.reco.expired())) return null;
+    return istanbulDate(t) === istanbulDate() ? formatLocal(t, this.i18n.locale()) : formatStamp(t, this.i18n.locale());
   });
+  protected readonly spotLabel = (r: Recommendation) =>
+    (r.spot.name as Record<string, string | undefined>)[this.i18n.lang() === 'zh-Hans' ? 'zh' : this.i18n.lang()] ?? r.spot.name.default;
 
   ngOnInit(): void {
-    if (this.browser && this.reco.state() === 'idle') void this.reco.start();
+    if (!this.browser) return;
+    if (this.reco.state() === 'idle') void this.reco.start();
+    this.reco.listen();
   }
 
   protected open(id: string): void {

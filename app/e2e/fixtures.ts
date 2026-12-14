@@ -28,3 +28,14 @@ export async function serveFixtures(page: Page, overrides: Record<string, unknow
     return route.fulfill({ body: path.endsWith('.gz') ? gzipSync(body) : body });
   });
 }
+
+/** A live fixture with every sun/clear-sky value set and new times (for overcast, dusk and night cases). */
+export function liveWith(name: string, o: { sun?: number; clear?: number; at?: string }) {
+  const t = fixture(name);
+  const n = t.steps * t.grid.nLat * t.grid.nLon;
+  if (o.sun !== undefined) t.fields.sunProb = Buffer.alloc(n, o.sun).toString('base64');
+  if (o.clear !== undefined) t.fields.clearProb = Buffer.alloc(n, o.clear).toString('base64');
+  if (o.at) { t.issuedAt = o.at; t.validFrom = o.at; }
+  return t;
+}
+export const LIVE_PATHS = { a: 'v1/live/t39_32.json.gz', b: 'v1/live/t39_33.json.gz' } as const;

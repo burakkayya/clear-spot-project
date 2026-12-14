@@ -12,6 +12,7 @@ test('place detail shows the next hours, tomorrow and the days ahead', async ({ 
   for (const part of ['Sabah', 'Öğle', 'Öğleden sonra']) await expect(blocks).toContainText(part);
   await expect(page.getByTestId('days').getByRole('listitem')).toHaveCount(7);
   await expect(page.locator('body')).not.toContainText(/kesin|güvenli/i);
+  await expect(page.getByTestId('data-time')).toContainText('12:00'); // the forecast's own time is always shown
 });
 
 test('saving a place keeps it after a reload', async ({ page }) => {

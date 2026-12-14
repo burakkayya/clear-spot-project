@@ -19,8 +19,10 @@ public class SunWidgetProvider extends AppWidgetProvider {
         String headline = "ClearSpot", place = "";
         try {
             JSONObject w = new JSONObject(prefs.getString("widget", "{}"));
-            headline = w.optString("headline", headline);
-            place = w.optString("place", "");
+            String[] shown = WidgetText.pick(w.optString("headline", headline), w.optString("place", ""),
+                w.optLong("validUntilMs", 0), w.optString("staleText", headline), System.currentTimeMillis());
+            headline = shown[0];
+            place = shown[1];
         } catch (Exception ignored) { }
         PendingIntent open = PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         for (int id : ids) {

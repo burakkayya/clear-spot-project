@@ -1,7 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, PendingTasks, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, PendingTasks, PLATFORM_ID, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { formatLocal, liveData, neighborTiles, recommend, seaSummary, tileId, type IndexFile, type LiveTile, type ModelTile, type SeaTile, type SpotsTile } from '@clearspot/engine';
+import { formatLocal, liveData, liveExpired, neighborTiles, recommend, seaSummary, tileId, type IndexFile, type LiveTile, type ModelTile, type SeaTile, type SpotsTile } from '@clearspot/engine';
 import { I18nService, LANGS, type Lang } from '../core/i18n.service';
+import { formatStamp } from '../core/days';
+import { istanbulDate } from '../core/istanbul';
 import { modelValue } from '../core/place-data.service';
 import { haversine } from './geo-util';
 import { cityIn, cityName, citySlug, type City } from './cities';
@@ -53,6 +56,7 @@ export class CityPage implements OnInit {
   private readonly seo = inject(Seo);
   private readonly tasks = inject(PendingTasks);
   private readonly route = inject(ActivatedRoute);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   readonly lang = input<string>('tr');
   readonly city_ = input<string>('', { alias: 'city' });
   protected readonly mode = signal<'sun' | 'coves'>('sun');
@@ -71,6 +75,11 @@ export class CityPage implements OnInit {
     // PendingTasks makes prerendering wait for the data before writing the HTML
     const done = this.tasks.add();
     try { this.model.set(await this.site.model(`city:${this.lang()}:${this.rest().join('/')}`, () => this.build(c))); } finally { done(); }
+    // the prerendered rows are from build time: recompute from today's tiles in the browser (spec §7.6)
+    if (this.browser) {
+      const fresh = await this.build(c).catch(() => null);
+      if (fresh && (fresh.rows.length || !this.model()?.rows.length)) this.model.set(fresh);
+    }
   }
 
   private async build(c: City): Promise<Model> {
@@ -92,23 +101,25 @@ export class CityPage implements OnInit {
         return [{ s, sum, score: sum.clarity * WAVE_W[sum.cls] }];
       }).filter((x) => x.sum.cls !== 'rough').sort((a, b) => b.score - a.score).slice(0, 8)
         .map(({ s, sum }) => ({ id: s.id, name: name(s as any), meta: `${this.i18n.t(sum.lineKeys[1].replace('sea.wave.', 'sea.wave.'))} · ${this.i18n.t('sea.waveH', { h: sum.hs.toFixed(1) })}`, value: this.i18n.t(sum.lineKeys[0]) }));
-      return { updated: seas[0] ? formatLocal(new Date(seas[0].issuedAt), loc) : null, heading: 'coves', rows };
+      return { updated: seas[0] ? formatStamp(new Date(seas[0].issuedAt), loc) : null, heading: 'coves', rows };
     }
     const lives = (await Promise.all(tiles.filter((t) => idx.tiles[t].live).map((t) => get<LiveTile>(`v1/live/${t}.json.gz`)))).filter((x): x is LiveTile => !!x);
     const spots = (await Promise.all(tiles.filter((t) => idx.tiles[t].static).map((t) => get<SpotsTile>(`v1/static/${t}/spots.json.gz`)))).flatMap((x) => x?.spots ?? [])
       .filter((s) => !s.sea && haversine(c.lat, c.lon, s.lat, s.lon) <= 35);
-    const updated = lives[0] ? formatLocal(new Date(lives[0].issuedAt), loc) : null;
-    if (lives.length && spots.length) {
-      const recs = recommend({ mode: 'sun', user: { lat: c.lat, lon: c.lon }, now: new Date(), spots, live: liveData(lives) }).filter((r) => r.sunnyMinutes > 0).slice(0, 8);
+    const updated = lives[0] ? formatStamp(new Date(lives[0].issuedAt), loc) : null;
+    const live = lives.length ? liveData(lives) : null;
+    if (live && spots.length && !liveExpired(live, new Date())) {
+      const recs = recommend({ mode: 'sun', user: { lat: c.lat, lon: c.lon }, now: new Date(), spots, live }).filter((r) => r.sunnyMinutes > 0).slice(0, 8);
       if (recs.length) return { updated, heading: 'today', rows: recs.map((r) => ({ id: r.spot.id, name: name(r.spot as any),
         meta: `${this.i18n.t('kind.' + r.spot.kind)} · ${this.i18n.t('home.travel', { range: this.i18n.range(r.travelMin[0], r.travelMin[1]) })}`,
         value: r.window ? this.i18n.range(formatLocal(r.window[0], loc), formatLocal(r.window[1], loc)) : this.i18n.t('pct', { p: Math.round(r.prob * 100) }) })) };
     }
     const model = idx.tiles[t0]?.model ? await get<ModelTile>(`v1/model/${t0}.json.gz`) : null;
-    if (!model || !spots.length) return { updated, heading: 'none', rows: [] };
+    const tomorrow = model ? model.blocks.dates.indexOf(istanbulDate(new Date(Date.now() + 86_400_000))) : -1;
+    if (!model || !spots.length || tomorrow < 0) return { updated, heading: 'none', rows: [] };
     const parts = ['morning', 'noon', 'afternoon'] as const;
     const rows = spots.slice().sort((a, b) => b.quality - a.quality).slice(0, 40).map((s) => {
-      const vals = parts.map((_, p) => modelValue(model, 'blocks', 'sunProb', p, s.lat, s.lon));
+      const vals = parts.map((_, p) => modelValue(model, 'blocks', 'sunProb', tomorrow * 3 + p, s.lat, s.lon));
       const best = vals.reduce((bi, v, i) => (v > vals[bi] ? i : bi), 0);
       return { s, best, v: vals[best] };
     }).filter((x) => Number.isFinite(x.v)).sort((a, b) => b.v - a.v).slice(0, 8);

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { liveData, recommend, TravelTable } from '../../packages/engine/src';
-import { fixture, serveFixtures } from './fixtures';
+import { fixture, LIVE_PATHS, liveWith, serveFixtures } from './fixtures';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -34,4 +34,67 @@ test('old data is shown with its time, not hidden', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByTestId('stale-banner')).toContainText('12:00');
   await expect(page.getByTestId('best-card')).toBeVisible();
+});
+
+const both = (o: Parameters<typeof liveWith>[1]) => ({ [LIVE_PATHS.a]: liveWith('live.t39_32.json', o), [LIVE_PATHS.b]: liveWith('live.t39_33.json', o) });
+
+test('a full overcast says so instead of promising sun', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T09:20:00Z'));
+  await serveFixtures(page, both({ sun: 0 }));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Güneş bugün biraz nazlı');
+  await expect(page.getByTestId('best-card')).toHaveCount(0);
+});
+
+test('just after sunset it opens in night mode when the sky data exists', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T14:05:00Z')); // 17:05 Istanbul, ~20 min after sunset in Ankara
+  await serveFixtures(page, both({ sun: 255, clear: 80, at: '2026-12-14T14:00:00Z' }));
+  await page.goto('/');
+  await expect(page.getByRole('radio', { name: 'Gece' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('best-card')).toBeVisible();
+});
+
+test('sun mode after sunset offers night mode', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T14:05:00Z'));
+  await serveFixtures(page, both({ sun: 255, clear: 80, at: '2026-12-14T14:00:00Z' }));
+  await page.goto('/');
+  await page.getByRole('radio', { name: 'Güneş' }).click();
+  await expect(page.getByTestId('best-card')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Gece moduna geç' }).click();
+  await expect(page.getByRole('radio', { name: 'Gece' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('best-card')).toBeVisible();
+});
+
+test('data past its five hours is not used for picks', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T15:30:00Z'));
+  await serveFixtures(page);
+  await page.goto('/');
+  await expect(page.getByTestId('stale-banner')).toContainText('12:00');
+  await expect(page.getByTestId('expired')).toBeVisible();
+  await expect(page.getByTestId('best-card')).toHaveCount(0);
+});
+
+test('offline, the app reopens with the last data and says so', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T09:20:00Z'));
+  await serveFixtures(page);
+  await page.goto('/');
+  await expect(page.getByTestId('best-card')).toBeVisible();
+  await page.unrouteAll();
+  await page.route('http://localhost:8787/v1/**', (r) => r.abort('internetdisconnected'));
+  await page.reload();
+  await expect(page.getByTestId('best-card')).toBeVisible();
+  await expect(page.getByTestId('stale-banner')).toContainText('12:00');
+});
+
+test('coming back to the app refreshes the data', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T09:20:00Z'));
+  let index = 0;
+  page.on('request', (r) => { if (r.url().endsWith('/v1/index.json')) index++; });
+  await serveFixtures(page);
+  await page.goto('/');
+  await expect(page.getByTestId('best-card')).toBeVisible();
+  const before = index;
+  await page.clock.setFixedTime(new Date('2026-12-14T09:50:00Z'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect.poll(() => index).toBeGreaterThan(before);
 });

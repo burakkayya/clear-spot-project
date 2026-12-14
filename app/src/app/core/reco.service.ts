@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import {
-  inTurkey, liveData, nearestSunnyMinutes, neighborTiles, recommend, sunPosition, tileId, TravelTable,
+  inTurkey, liveData, liveExpired, nearestSunnyMinutes, neighborTiles, pickBest, recommend, sunPosition, tileId, TravelTable,
   type IndexFile, type LiveData, type LiveTile, type Mode, type Recommendation, type SeaTile, type Spot,
 } from '@clearspot/engine';
 import { DataService, freshness, type Freshness } from './data.service';
@@ -31,8 +31,18 @@ export class RecoService {
   readonly overlays = signal<Overlay[]>([]);
   readonly live = signal<LiveData | null>(null);
   readonly seaTiles = signal<SeaTile[]>([]);
-  readonly best = computed(() => this.recs()[0] ?? null);
-  readonly alternatives = computed(() => this.recs().slice(1, 3));
+  /** Data came from the saved copy (offline) — shown with its time like stale data. */
+  readonly fromCache = signal(false);
+  /** Live data is past its 5-hour horizon: no picks are drawn from it. */
+  readonly expired = signal(false);
+  /** Only picks that keep the mode's promise (sun ≥ 30 min, clear water, a mostly clear sky). */
+  readonly picks = computed(() => pickBest(this.recs(), this.mode()));
+  readonly best = computed(() => this.picks()[0] ?? null);
+  readonly alternatives = computed(() => this.picks().slice(1, 3));
+  /** The sun is (nearly) down at the user's place: sun mode has nothing to offer until tomorrow. */
+  readonly sunDown = signal(false);
+  readonly hasNight = computed(() => !!this.live()?.clear);
+  private listening = false;
   readonly nearestMinutes = computed(() => nearestSunnyMinutes(this.recs()));
   private travel: TravelTable[] = [];
   private index: IndexFile | null = null;
@@ -43,8 +53,18 @@ export class RecoService {
     this.rank();
   }
 
-  async start(origin?: LatLon): Promise<void> {
-    this.state.set('loading');
+  /** Re-run on resume and every 10 minutes so a reopened app never shows yesterday's picks as current. */
+  listen(): void {
+    if (this.listening || typeof document === 'undefined') return;
+    this.listening = true;
+    const again = () => { if (this.state() === 'ready' || this.state() === 'error') void this.start(undefined, true); };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') again(); });
+    setInterval(again, 10 * 60_000);
+  }
+
+  async start(origin?: LatLon, quiet = false): Promise<void> {
+    if (!quiet || this.state() !== 'ready') this.state.set('loading');
+    this.data.resetCacheFlag();
     let here = origin ?? (await this.location.locate());
     this.usingDefault.set(!here);
     here ??= DEFAULT_PLACE;
@@ -70,11 +90,10 @@ export class RecoService {
       const own = lives.find((l) => l.tile === t0) ?? lives[0];
       this.issuedAt.set(own ? new Date(own.issuedAt) : null);
       this.freshness.set(freshness(own?.issuedAt));
+      this.fromCache.set(this.data.servedFromCache());
       this.overlays.set(lives.map(sunOverlay).filter((o): o is Overlay => !!o));
-      if (!this.modeTouched()) {
-        const dark = sunPosition(new Date(), here.lat, here.lon).elevation < -4;
-        this.mode.set(dark && this.live()?.clear ? 'night' : autoMode(new Date(), this.seaTiles().length > 0));
-      }
+      this.sunDown.set(sunPosition(new Date(Date.now() + 30 * 60_000), here.lat, here.lon).elevation < 0);
+      if (!this.modeTouched()) this.mode.set(this.sunDown() && this.live()?.clear ? 'night' : autoMode(new Date(), this.seaTiles().length > 0));
       this.rank();
       this.state.set('ready');
     } catch {
@@ -89,15 +108,19 @@ export class RecoService {
     const min = this.nearestMinutes();
     try {
       const { Preferences } = await import('@capacitor/preferences');
+      const live = this.live();
+      // the widget falls back to staleText once the live data behind the headline runs out
+      const validUntilMs = live ? live.validFrom.getTime() + live.steps * live.stepMinutes * 60_000 : 0;
       await Preferences.set({ key: 'widget', value: JSON.stringify({
-        headline: min !== null ? this.i18n.t('home.sunAway', { min }) : this.i18n.t('home.noSun'),
-        place: best ? best.spot.name.default : '', updatedAt: new Date().toISOString() }) });
+        headline: min !== null ? this.i18n.t('home.sunAway', { min }) : this.i18n.t(this.sunDown() ? 'home.sunDown' : 'home.noSun'),
+        place: best ? best.spot.name.default : '', updatedAt: new Date().toISOString(), validUntilMs, staleText: this.i18n.t('widget.stale') }) });
     } catch { /* web without storage */ }
   }
 
   rank(): void {
     const live = this.live();
-    if (!live) { this.recs.set([]); return; }
+    this.expired.set(!!live && liveExpired(live, new Date()));
+    if (!live || this.expired()) { this.recs.set([]); return; }
     this.recs.set(recommend({ mode: this.mode(), user: this.origin(), now: new Date(), spots: this.spots(), live, sea: this.seaTiles(), travel: this.travel }));
     void this.writeWidget();
   }

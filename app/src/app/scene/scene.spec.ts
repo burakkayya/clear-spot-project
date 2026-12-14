@@ -114,3 +114,12 @@ describe('seabed on the real grid size', () => {
     expect(Math.min(...Array.from({ length: n * n }, (_, k) => P[k * 3 + 1]))).toBeGreaterThanOrEqual(-6 - 0.37 - 1e-4);
   }, 5000);
 });
+
+describe('scene without a terrain tile', () => {
+  it('stands on flat dry ground instead of sinking the city into the sea', () => {
+    const C3 = { lat: 41.01, lon: 28.97 }; // a city with no terrain tile loaded
+    const feats: Feat[] = [{ layer: 'building', type: 3, props: { render_height: 12 }, parts: [[[[-20, -20], [20, -20], [20, 20], [-20, 20], [-20, -20]]]] }];
+    const built = buildScene(THREE, C3, { feats, terrain: new TerrainSampler([]) }, new Date('2026-12-14T09:00:00Z'));
+    expect(built.group.children.filter((o) => o.name === 'water')).toHaveLength(0);
+  });
+});

@@ -71,9 +71,16 @@ function classAt(x: number, z: number, polys: { cls: string; rings: Ring[] }[]):
   return 'ground';
 }
 
+/** Height used where no terrain tile exists: above the sea test, so no sea disc or seabed. */
+const FLAT_GROUND_M = 10;
+
 export function buildScene(THREE: typeof THREE_NS, c: LatLon, data: { feats: Feat[]; terrain: TerrainSampler }, now: Date,
   profile: QualityProfile = PROFILES.mid, depthM = 6): BuiltScene {
   const group = new THREE.Group();
+  if (data.terrain.covers && !data.terrain.covers(c.lat, c.lon)) {
+    // no elevation data here yet (terrain tiles cover the pilot areas): flat dry ground, never a flooded city
+    data = { ...data, terrain: { height: () => FLAT_GROUND_M, covers: () => true } as unknown as TerrainSampler };
+  }
   const h0 = data.terrain.height(c.lat, c.lon);
   const groundAt = (x: number, z: number) => { const [lat, lon] = fromLocal(x, z, c); return data.terrain.height(lat, lon) - h0; };
   const polys: { cls: string; rings: Ring[] }[] = [];

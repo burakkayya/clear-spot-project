@@ -140,5 +140,14 @@
  "site.intro": "D'inverno posti soleggiati e riparati, d'estate le calette più limpide e calme, in base al tuo arrivo. Gratis.",
  "home.nightClear": "{p}% di probabilità di cielo sereno",
  "home.moon": "Luna piena al {m}%",
- "home.noNight": "Ancora nessun dato sul cielo per stanotte."
+ "home.noNight": "Ancora nessun dato sul cielo per stanotte.",
+ "day.today": "Oggi",
+ "home.noSea": "Nessuna caletta limpida e calma qui vicino ora",
+ "home.sunDown": "Il sole ha finito il turno per oggi",
+ "home.sunDownHint": "Cielo sereno stanotte? La modalità notte sa dove andare.",
+ "home.toNight": "Passa alla modalità notte",
+ "home.expired": "Questa previsione è troppo vecchia. Ne prendiamo una fresca appena sei online.",
+ "place.dataTime": "Previsione: {time}",
+ "widget.stale": "Tocca per il sole di oggi",
+ "home.noStars": "Stanotte le nuvole si tengono le stelle"
 }

@@ -140,5 +140,14 @@
  "site.intro": "冬天找晴朗避风的地方，夏天找最清澈平静的海湾，按你的到达时间计算。免费。",
  "home.nightClear": "晴空概率 {p}%",
  "home.moon": "月相 {m}% 圆",
- "home.noNight": "今晚的天空数据尚未就绪。"
+ "home.noNight": "今晚的天空数据尚未就绪。",
+ "day.today": "今天",
+ "home.noSea": "附近暂时没有清澈平静的海湾",
+ "home.sunDown": "太阳今天下班了",
+ "home.sunDownHint": "今晚天空晴朗吗？夜间模式知道去哪儿。",
+ "home.toNight": "切换到夜间模式",
+ "home.expired": "这份预报已经过时了。联网后我们会获取新的。",
+ "place.dataTime": "预报时间：{time}",
+ "widget.stale": "轻触查看今天的阳光",
+ "home.noStars": "今晚云层把星星藏起来了"
 }

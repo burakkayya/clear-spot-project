@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { formatLocal, roundTo15, seaSummary, stepProbability, type Spot } from '@clearspot/engine';
+import { formatLocal, liveExpired, roundTo15, seaSummary, stepProbability, type Spot } from '@clearspot/engine';
+import { dayLabel, formatStamp, upcomingDays } from '../../core/days';
+import { istanbulDate } from '../../core/istanbul';
 import { directionsUrl } from '../../core/deeplink';
 import { FeedbackService } from '../../core/feedback.service';
 import { I18nService } from '../../core/i18n.service';
@@ -33,6 +35,7 @@ export interface PlaceTarget { id: string; name: string; lat: number; lon: numbe
         @for (c of timelineCells(); track c.t) { <li [attr.aria-label]="c.label"><span [class.hour]="c.hour">{{ c.hour ? c.time : '' }}</span></li> }
       </ol>
       <p class="muted">{{ summary() }}</p>
+      @if (dataTime(); as dt) { <p class="muted" data-testid="data-time">{{ i18n.t('place.dataTime', { time: dt }) }}</p> }
     </section>
 
     @if (sea(); as s) {
@@ -94,7 +97,7 @@ export class PlaceViewComponent {
   private readonly start = computed(() => roundTo15(this.now(), 'down'));
   protected readonly timeline = computed(() => {
     const live = this.data().live, p = this.target();
-    if (!live) return [];
+    if (!live || liveExpired(live, this.now())) return [];
     return Array.from({ length: 20 }, (_, k) => stepProbability(live, p.lat, p.lon, new Date(this.start().getTime() + (k * 15 + 7.5) * 60_000), p.spot?.horizon));
   });
   protected readonly timelineCells = computed(() => {
@@ -111,12 +114,17 @@ export class PlaceViewComponent {
     const minutes = Math.round(probs.reduce((a, b) => a + b, 0) * 15);
     return this.i18n.t('place.sunMinutes', { min: minutes });
   });
+  protected readonly dataTime = computed(() => {
+    const t = this.data().live?.issuedAt;
+    if (!t) return null;
+    return istanbulDate(t) === istanbulDate(this.now()) ? formatLocal(t, this.i18n.locale()) : formatStamp(t, this.i18n.locale());
+  });
   protected readonly blocks = computed(() => {
     const m = this.data().model, p = this.target();
     if (!m) return [];
-    const fmt = new Intl.DateTimeFormat(this.i18n.locale(), { weekday: 'long', timeZone: 'Europe/Istanbul' });
-    return m.blocks.dates.map((d, di) => ({
-      label: di === 0 ? this.i18n.t('day.tomorrow') : fmt.format(new Date(`${d}T12:00:00Z`)),
+    // label by the Istanbul calendar: before the morning run lands, the first block is today, not tomorrow
+    return upcomingDays(m.blocks.dates, this.now()).map((di) => ({
+      label: dayLabel(m.blocks.dates[di]!, this.now(), this.i18n.locale(), (k) => this.i18n.t(k)),
       parts: (['morning', 'noon', 'afternoon'] as const).map((key, pi) => ({ key, value: modelValue(m, 'blocks', 'sunProb', di * 3 + pi, p.lat, p.lon) })),
     }));
   });
@@ -124,7 +132,9 @@ export class PlaceViewComponent {
     const m = this.data().model, p = this.target();
     if (!m) return [];
     const fmt = new Intl.DateTimeFormat(this.i18n.locale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Istanbul' });
-    return m.daily.dates.slice(1, 8).map((date, k) => ({ date, label: fmt.format(new Date(`${date}T12:00:00Z`)), sun: modelValue(m, 'daily', 'sunProb', k + 1, p.lat, p.lon) }));
+    const today = istanbulDate(this.now());
+    return upcomingDays(m.daily.dates, this.now()).filter((k) => m.daily.dates[k]! > today).slice(0, 7)
+      .map((k) => ({ date: m.daily.dates[k]!, label: fmt.format(new Date(`${m.daily.dates[k]}T12:00:00Z`)), sun: modelValue(m, 'daily', 'sunProb', k, p.lat, p.lon) }));
   });
   protected readonly sea = computed(() => {
     const s = this.data().sea, p = this.target();

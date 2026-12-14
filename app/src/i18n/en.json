@@ -141,5 +141,14 @@
  "site.intro": "Sunny, wind-sheltered spots in winter and the clearest, calmest coves in summer, timed for when you arrive. Free.",
  "home.nightClear": "{p}% chance of a clear sky",
  "home.moon": "Moon {m}% full",
- "home.noNight": "No clear sky data for tonight yet."
+ "home.noNight": "No clear sky data for tonight yet.",
+ "day.today": "Today",
+ "home.noSea": "No clear, calm cove nearby right now",
+ "home.sunDown": "The sun has clocked out for today",
+ "home.sunDownHint": "Clear sky tonight? Night mode knows where.",
+ "home.toNight": "Switch to night mode",
+ "home.expired": "This forecast has gone stale. We'll fetch a fresh one once you're online.",
+ "place.dataTime": "Forecast: {time}",
+ "widget.stale": "Tap for today's sun",
+ "home.noStars": "Clouds are hogging the stars tonight"
 }

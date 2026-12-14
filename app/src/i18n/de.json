@@ -140,5 +140,14 @@
  "site.intro": "Im Winter sonnige, windgeschützte Orte, im Sommer die klarsten, ruhigsten Buchten – passend zu deiner Ankunft. Kostenlos.",
  "home.nightClear": "{p} % Chance auf klaren Himmel",
  "home.moon": "Mond zu {m} % voll",
- "home.noNight": "Für heute Nacht gibt es noch keine Himmelsdaten."
+ "home.noNight": "Für heute Nacht gibt es noch keine Himmelsdaten.",
+ "day.today": "Heute",
+ "home.noSea": "Gerade keine klare, ruhige Bucht in der Nähe",
+ "home.sunDown": "Die Sonne hat für heute Feierabend",
+ "home.sunDownHint": "Klarer Himmel heute Nacht? Der Nachtmodus weiß, wohin.",
+ "home.toNight": "Zum Nachtmodus",
+ "home.expired": "Diese Vorhersage ist zu alt. Sobald du online bist, holen wir eine frische.",
+ "place.dataTime": "Vorhersage: {time}",
+ "widget.stale": "Tippen für die Sonne von heute",
+ "home.noStars": "Heute Nacht halten die Wolken die Sterne unter Verschluss"
 }
