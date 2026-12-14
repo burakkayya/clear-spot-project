@@ -10,7 +10,6 @@ def _todo(name: str):
     return run
 
 
-climate = _todo("climate")
 
 
 def static(args, now: datetime) -> None:
@@ -135,3 +134,78 @@ def backtest(args, now: datetime) -> None:
     while d <= end:
         print(d, _verify_day(d, pub, now)["status"])
         d += timedelta(days=1)
+
+
+def climate(args, now: datetime) -> None:
+    """Monthly: ERA5 sunny-hour and calm-sea fractions per tile + flexibility per cove (years via CLEARSPOT_CLIMATE_YEARS)."""
+    import logging
+    import os
+
+    import numpy as np
+
+    from .climate import era5, flex, stats
+    from .cli import resolve_tiles
+    from .config import Settings
+    from .export.climate import build_climate_tile
+    from .export.encode import iso
+    from .export.index import update_index
+    from .publish import get_publisher
+    from .tiles import tile_bounds
+
+    log = logging.getLogger("clearspot.climate")
+    years = [int(y) for y in os.environ.get("CLEARSPOT_CLIMATE_YEARS", str(now.year - 2)).split(",")]
+    tiles = resolve_tiles(args.tiles)
+    pub = get_publisher(Settings.from_env())
+    sunny = {m: [] for m in range(1, 13)}
+    winds = {m: [] for m in range(1, 13)}  # list of (u, v) daily-mean arrays (day, lat, lon)
+    grid = None
+    for y in years:
+        for m in range(1, 13):
+            try:
+                tcc = era5.month_daylight("tcc", y, m)
+                u = era5.month_daylight("u10", y, m)
+                v = era5.month_daylight("v10", y, m)
+            except Exception as exc:
+                log.warning("ERA5 %d-%02d unavailable: %s", y, m, exc)
+                continue
+            grid = (tcc["latitude"].values, tcc["longitude"].values)
+            sunny[m].append(stats.sunny_frac(tcc.values))
+            day = tcc["time"].dt.floor("D").values
+            uu = u.groupby(u["time"].dt.floor("D")).mean().values
+            vv = v.groupby(v["time"].dt.floor("D")).mean().values
+            winds[m].append((uu, vv))
+            log.info("ERA5 %d-%02d done", y, m)
+    if grid is None:
+        raise SystemExit("climate: no ERA5 data could be read")
+    lats, lons = grid
+    for tid in tiles:
+        w, s_, e, n = tile_bounds(tid)
+        mi = (lats >= s_) & (lats <= n)
+        mj = (lons >= w) & (lons <= e)
+        static = pub.get_json(f"v1/static/{tid}/spots.json.gz") or {"spots": []}
+        coves = [sp for sp in static["spots"] if sp.get("sea")]
+        xy = np.array([[(sp["lon"] - w) * 85.0, (sp["lat"] - s_) * 111.0] for sp in coves]) if coves else np.zeros((0, 2))
+        months, spot_flex = [], {sp["id"]: [] for sp in coves}
+        for m in range(1, 13):
+            if not sunny[m]:
+                months.append({"sunnyHoursFrac": 0.0}); [spot_flex[k].append(0.0) for k in spot_flex]; continue
+            sf = float(np.mean([a[np.ix_(mi, mj)].mean() for a in sunny[m]]))
+            speeds, oks = [], []
+            for uu, vv in winds[m]:
+                speeds.append(np.hypot(uu, vv)[:, mi][:, :, mj].mean(axis=(1, 2)))
+                if coves:
+                    per = []
+                    for sp in coves:
+                        i = int(np.argmin(np.abs(lats - sp["lat"]))); j = int(np.argmin(np.abs(lons - sp["lon"])))
+                        sp_speed = np.hypot(uu[:, i, j], vv[:, i, j]); sp_dir = np.degrees(np.arctan2(-uu[:, i, j], -vv[:, i, j])) % 360
+                        per.append(flex.cove_calm(sp_speed, sp_dir, sp["sea"]["exposure"]))
+                    oks.append(np.stack(per, axis=1))
+            month = {"sunnyHoursFrac": round(sf, 3), "waveCalmFrac": round(stats.calm_frac(np.concatenate(speeds)), 3)}
+            months.append(month)
+            if coves:
+                fl = flex.flexibility(np.concatenate(oks, axis=0), xy)
+                for k, sp in enumerate(coves):
+                    spot_flex[sp["id"]].append(float(fl[k]))
+        pub.put_json_gz(f"v1/climate/{tid}.json.gz", build_climate_tile(tid, "era5", months, spot_flex or None))
+        update_index(pub, {tid: {"climate": iso(now)}}, {"era5": "ok"}, now=now)
+        log.info("%s climate written (%d coves)", tid, len(coves))
