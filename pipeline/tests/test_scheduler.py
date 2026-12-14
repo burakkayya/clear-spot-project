@@ -37,3 +37,37 @@ def test_prune_removes_old_ecmwf_runs_and_archive_days(tmp_path):
     prune(now, raw, arch, keep_runs_h=48, keep_archive_days=120)
     assert sorted(p.name for p in raw.iterdir()) == ["ifs-enfo-2026121312", "ifs-oper-2026121400"]
     assert sorted(p.name for p in arch.iterdir()) == ["date=2026-12-13"]
+
+
+def test_forecast_archive_is_kept_for_a_year(tmp_path):
+    from clearspot.scheduler import KEEP_ARCHIVE_DAYS, prune
+    assert KEEP_ARCHIVE_DAYS == 365
+    now = datetime(2026, 12, 14, 12, tzinfo=timezone.utc)
+    arch = tmp_path / "archive"
+    for d in ("date=2025-12-01", "date=2026-06-01"):
+        (arch / d).mkdir(parents=True)
+    prune(now, tmp_path / "ecmwf", arch)
+    assert sorted(p.name for p in arch.iterdir()) == ["date=2026-06-01"]
+
+
+def test_a_failed_sea_run_is_retried_on_the_next_loop(monkeypatch):
+    import clearspot.runs as runs
+    model_calls, sea_calls = [], []
+    monkeypatch.setattr(runs, "run_live", lambda now, tiles: None)
+    monkeypatch.setattr(runs, "run_model", lambda *a, **k: model_calls.append(1))
+    monkeypatch.setattr("clearspot.sources.ecmwf.latest_run", lambda *a, **k: datetime(2026, 12, 14, tzinfo=timezone.utc))
+
+    def sea(a, now):
+        sea_calls.append(1)
+        if len(sea_calls) == 1:
+            raise RuntimeError("SlowDown")
+    monkeypatch.setattr(jobs, "sea", sea)
+    monkeypatch.setattr(jobs, "verify", lambda a, now: None)
+    for name in scheduler.MONTHLY_JOBS:
+        monkeypatch.setattr(jobs, name, lambda a, now: None)
+    monkeypatch.setattr(scheduler, "prune_caches", lambda now: None)
+    state: dict = {}
+    scheduler.loop(["t39_32"], once=True, state=state)
+    scheduler.loop(["t39_32"], once=True, state=state)
+    scheduler.loop(["t39_32"], once=True, state=state)
+    assert len(model_calls) == 1 and len(sea_calls) == 2

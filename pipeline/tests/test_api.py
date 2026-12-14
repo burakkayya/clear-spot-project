@@ -34,3 +34,29 @@ def test_rate_limit(tmp_path):
 def test_health(tmp_path):
     c, _ = client(tmp_path)
     assert c.get("/health").json() == {"ok": True}
+
+
+def test_rate_limit_per_client_behind_a_trusted_proxy(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLEARSPOT_TRUSTED_PROXIES", "testclient")
+    c, _ = client(tmp_path)
+    a = [c.post("/v1/feedback", json=GOOD, headers={"X-Forwarded-For": "10.0.0.1"}).status_code for _ in range(30)]
+    b = c.post("/v1/feedback", json=GOOD, headers={"X-Forwarded-For": "10.0.0.2"}).status_code
+    assert a == [204] * 30 and b == 204
+
+
+def test_forwarded_header_is_ignored_from_untrusted_peers(tmp_path):
+    c, _ = client(tmp_path)
+    codes = [c.post("/v1/feedback", json=GOOD, headers={"X-Forwarded-For": f"10.0.0.{k}"}).status_code for k in range(31)]
+    assert codes[30] == 429
+
+
+def test_rate_limit_memory_forgets_quiet_clients(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLEARSPOT_TRUSTED_PROXIES", "testclient")
+    t = [1000.0]
+    app = create_app(db_path=tmp_path / "fb.sqlite", clock=lambda: t[0])
+    c = TestClient(app)
+    for k in range(5):
+        c.post("/v1/feedback", json=GOOD, headers={"X-Forwarded-For": f"10.0.0.{k}"})
+    t[0] += 61
+    c.post("/v1/feedback", json=GOOD, headers={"X-Forwarded-For": "10.0.0.9"})
+    assert len(app.state.rate_keys) == 1

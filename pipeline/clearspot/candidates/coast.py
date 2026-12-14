@@ -65,3 +65,25 @@ def access(lat: float, lon: float, roads) -> tuple[str, int | None]:
     if best <= 1500:
         return "walk", int(round(best * DETOUR / WALK_SPEED_M_MIN))
     return "boat", None
+
+
+INLAND_WALK_MAX_M = 4000.0
+
+
+def land_access(lat: float, lon: float, roads, walk_max_m: float = INLAND_WALK_MAX_M) -> tuple[str, int | None] | None:
+    """Inland places: ('car', None) by a road, ('walk', minutes) up to `walk_max_m`, None when too far for an honest estimate."""
+    from shapely.ops import nearest_points
+
+    p = Point(lon, lat)
+    kx, ky = 111_320 * math.cos(math.radians(lat)), 110_540
+
+    def metres(r) -> float:
+        q = nearest_points(r.line, p)[0]
+        return math.hypot((q.x - lon) * kx, (q.y - lat) * ky)
+
+    best = min((metres(r) for r in roads if r.drivable), default=float("inf"))
+    if best <= 200:
+        return "car", None
+    if best <= walk_max_m:
+        return "walk", int(round(best * DETOUR / WALK_SPEED_M_MIN))
+    return None

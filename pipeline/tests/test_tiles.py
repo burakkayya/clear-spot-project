@@ -31,3 +31,7 @@ def test_settings_without_env(monkeypatch):
     for k in ("EUMETSAT_KEY", "EUMETSAT_SECRET"):
         monkeypatch.delenv(k, raising=False)
     assert Settings.from_env().has_eumetsat is False
+
+
+def test_gokceada_tile_is_in_turkey():
+    assert "t40_25" in turkey_tiles()

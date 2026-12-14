@@ -21,6 +21,21 @@ def cove_wave(hs_off: float, dir_from_deg: float, exposure8: list[int]) -> float
     return hs_off * exposure8[sector] / 100.0
 
 
+G = 9.81
+MAX_FETCH_M = 50_000.0  # coast.exposure's 100 %
+
+
+def local_wind_sea(wind_ms: float, wind_from_deg: float, exposure8: list[int], max_fetch_m: float = MAX_FETCH_M) -> float:
+    """Fetch-limited wind sea inside a bay (JONSWAP Hs = 0.0016·U·√(F/g)), capped at a fully developed sea (0.21·U²/g).
+
+    Offshore wave models see a closed bay as land; this keeps local chop from a few kilometres of open water.
+    """
+    if wind_ms <= 0:
+        return 0.0
+    fetch = exposure8[int(round((wind_from_deg % 360) / 45)) % 8] / 100.0 * max_fetch_m
+    return min(0.0016 * wind_ms * math.sqrt(fetch / G), 0.21 * wind_ms ** 2 / G)
+
+
 def split_swell(hs: float, mwp: float, pp1d: float, wind10: float) -> tuple[float, float]:
     """(swell, wind sea): wind sea capped by the fully developed sea of the local wind (0.0248·U²)."""
     wind_sea = min(hs, 0.0248 * wind10 ** 2)

@@ -158,7 +158,11 @@ def run_live(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, r
     issued = iso(now)
     out: dict[str, str] = {}
     for tid in tiles:
-        fields, hourly = live_fields(tid, times, sfc, pl, orog)
+        try:
+            fields, hourly = live_fields(tid, times, sfc, pl, orog)
+        except Exception as exc:  # one broken tile must not hold back the others or the index
+            log.warning("live tile %s failed: %s", tid, exc)
+            continue
         sources = ["ecmwf-ifs"]
         for layer in LIVE_LAYERS:
             try:
@@ -213,12 +217,13 @@ def run_model(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, 
     days = [d0 + timedelta(days=k) for k in range(15)]
     ens = source(run, [12 + 24 * k for k in range(15)], ["tcc", "2t"], stream="enfo")
     t_oper = source(run, OPER_STEPS, ["2t"])
-    try:
-        ep = xr.merge([source(run, [240], ["tpg1"], stream="enfo", type_="ep"),
-                       source(run, [360], ["tpg1"], stream="enfo", type_="ep")], compat="override")
-    except Exception as exc:
-        log.warning("precip probability unavailable: %s", exc)
-        ep = None
+    eps = []
+    for step in (240, 360):  # each file holds the 24 h windows up to its step; use whichever arrived
+        try:
+            eps.append(source(run, [step], ["tpg1"], stream="enfo", type_="ep"))
+        except Exception as exc:
+            log.warning("precip probability %s h unavailable: %s", step, exc)
+    ep = xr.concat(eps, dim="step").drop_duplicates("step").sortby("step") if eps else None
     issued = iso(now)
     for tid in tiles:
         lat, lon = grid_coords(tid, MODEL_STEP)
@@ -251,7 +256,8 @@ def run_model(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, 
             tp = tp if tp.ndim == 3 else tp[None]
             for k in range(15):
                 idx = int(np.argmin(np.abs(hours - 24 * (k + 1))))
-                precip[k] = np.clip(np.rint(tp[idx]), 0, 100).astype(np.uint8)
+                if abs(hours[idx] - 24 * (k + 1)) <= 12:  # no window near this day: leave 0 rather than borrow another day
+                    precip[k] = np.clip(np.rint(np.nan_to_num(tp[idx])), 0, 100).astype(np.uint8)
         tile = build_model_tile(
             tid, run, now,
             {"dates": [d.isoformat() for d in block_dates], "sunProb": blocks},
@@ -324,7 +330,8 @@ def run_sea(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, ru
             tp_t = np.interp(times.values.astype("int64"), pd.DatetimeIndex(tp["valid_time"].values).values.astype("int64"), tp_pt)
             rec = {k: [] for k in ("hs", "cls", "swellH", "windSeaH", "periodS", "dirDeg", "clarity", "foam")}
             for k in range(len(times)):
-                hs = S.cove_wave(float(hs_off[k]), float(mwd[k]), sea["exposure"])
+                hs = math.hypot(S.cove_wave(float(hs_off[k]), float(mwd[k]), sea["exposure"]),
+                                S.local_wind_sea(float(speed[k]), float(wind_from[k]), sea["exposure"]))
                 swell, wind_sea = S.split_swell(hs, float(period[k]), float(peak[k]), float(speed[k]))
                 back = max(0, k - 24)  # 72 h earlier (or the run start)
                 rain72 = max(0.0, float(tp_t[k] - tp_t[back]) * 1000)

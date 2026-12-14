@@ -3,11 +3,11 @@ import { RouterLink } from '@angular/router';
 import { tileId, type ClimateTile, type SpotsTile } from '@clearspot/engine';
 import { I18nService, LANGS, type Lang } from '../core/i18n.service';
 import { cityIn, citySlug, type City } from './cities';
+import { climateMonths, summerFlex, type Month } from './climate-model';
 import { Seo } from './seo';
 import { SiteDataService } from './site-data.service';
 import { SiteShellComponent } from './site-shell.component';
 
-interface Month { label: string; sun: number; calm: number | null }
 interface Model { months: Month[]; flex: { id: string; name: string; summer: number }[]; source: string | null }
 
 /** /:lang/iklim/:city — month-by-month sun and calm-sea shares for planning weeks ahead. */
@@ -25,7 +25,7 @@ interface Model { months: Month[]; flex: { id: string; name: string; summer: num
               <p class="legend"><span><i></i>{{ i18n.t('site.sunnyShare') }}</span>@if (c.coastal) { <span><i class="sea"></i>{{ i18n.t('site.calmShare') }}</span> }</p>
               <ul class="months">
                 @for (mo of m.months; track mo.label) {
-                  <li><span>{{ mo.label }}</span><span class="bar"><span [style.inline-size.%]="mo.sun"></span></span><b class="num">{{ i18n.t('pct', { p: mo.sun }) }}</b>
+                  <li><span>{{ mo.label }}</span>@if (mo.sun !== null) { <span class="bar"><span [style.inline-size.%]="mo.sun"></span></span><b class="num">{{ i18n.t('pct', { p: mo.sun }) }}</b> } @else { <span class="bar"></span><b class="num" data-testid="no-data">—</b> }
                     @if (mo.calm !== null) { <span class="bar sea"><span [style.inline-size.%]="mo.calm"></span></span><b class="num">{{ i18n.t('pct', { p: mo.calm }) }}</b> }</li>
                 }
               </ul>
@@ -70,12 +70,10 @@ export class ClimatePage implements OnInit {
     const t = tileId(c.lat, c.lon);
     const clim = await this.site.json<ClimateTile>(`v1/climate/${t}.json.gz`);
     if (!clim) return { months: [], flex: [], source: null };
-    const fmt = new Intl.DateTimeFormat(this.i18n.locale(), { month: 'long', timeZone: 'UTC' });
-    const months = clim.months.map((m, k) => ({ label: fmt.format(new Date(Date.UTC(2026, k, 15))), sun: Math.round(m.sunnyHoursFrac * 100),
-      calm: c.coastal && m.waveCalmFrac !== undefined ? Math.round(m.waveCalmFrac * 100) : null }));
+    const months = climateMonths(clim, c.coastal, this.i18n.locale());
     const spots = (await this.site.json<SpotsTile>(`v1/static/${t}/spots.json.gz`))?.spots ?? [];
-    const flex = Object.entries(clim.spots ?? {}).map(([id, v]) => ({ id, name: spots.find((s) => s.id === id)?.name.default ?? id,
-      summer: Math.round((v.flex.slice(5, 9).reduce((a, b) => a + b, 0) / 4) * 100) })).sort((a, b) => b.summer - a.summer).slice(0, 8);
+    const flex = Object.entries(clim.spots ?? {}).map(([id, v]) => ({ id, name: spots.find((s) => s.id === id)?.name.default ?? id, summer: summerFlex(v.flex) }))
+      .filter((f): f is { id: string; name: string; summer: number } => f.summer !== null).sort((a, b) => b.summer - a.summer).slice(0, 8);
     return { months, flex, source: clim.source };
   }
 }

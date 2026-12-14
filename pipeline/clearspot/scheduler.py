@@ -12,7 +12,7 @@ log = logging.getLogger(__name__)
 LIVE_EVERY_S = 600
 MONTHLY_JOBS = ("static", "travel", "climate", "terrain")
 KEEP_RUNS_H = 48  # ECMWF GRIB cache: ~1.5 GB per day of runs
-KEEP_ARCHIVE_DAYS = 120  # forecast archive for verification/backtests
+KEEP_ARCHIVE_DAYS = 365  # forecast archive: a full year so winter and summer can be compared
 monthly_thread: threading.Thread | None = None
 
 
@@ -51,16 +51,14 @@ def _monthly(now: datetime, tiles: list[str]) -> None:
         _safe(getattr(jobs, job), now, tiles)
 
 
-def loop(tiles: list[str], once: bool = False) -> None:
+def loop(tiles: list[str], once: bool = False, state: dict | None = None) -> None:
     from . import jobs
-    from .runs import run_live, run_model
+    from . import runs
 
-    last_model_run: datetime | None = None
-    last_daily: str | None = None
-    last_monthly: str | None = None
+    st = state if state is not None else {}
     while True:
         now = datetime.now(timezone.utc)
-        for name, fn in (("live", lambda: run_live(now, tiles)),):
+        for name, fn in (("live", lambda: runs.run_live(now, tiles)),):
             try:
                 fn()
             except Exception:
@@ -68,31 +66,32 @@ def loop(tiles: list[str], once: bool = False) -> None:
         try:
             from .sources.ecmwf import latest_run
             newest = latest_run(now, stream="enfo", require_step=348)
-            if newest != last_model_run:
-                run_model(now, tiles, run=newest)
-                for job in ("sea",):
-                    _safe(getattr(jobs, job), now, tiles)
-                last_model_run = newest
+            if newest != st.get("model"):
+                runs.run_model(now, tiles, run=newest)
+                st["model"] = newest
+            if newest != st.get("sea") and _safe(jobs.sea, now, tiles):
+                st["sea"] = newest  # a throttled or failed sea run is retried on the next 10-minute loop
         except Exception:
             log.exception("model failed")
         day = now.strftime("%Y-%m-%d")
-        if now.hour >= 3 and last_daily != day:
+        if now.hour >= 3 and st.get("daily") != day:
             _safe(jobs.verify, now, tiles)
             prune_caches(now)
-            last_daily = day
+            st["daily"] = day
         month = now.strftime("%Y-%m")
         global monthly_thread
-        if last_monthly != month and not (monthly_thread and monthly_thread.is_alive()):
+        if st.get("monthly") != month and not (monthly_thread and monthly_thread.is_alive()):
             # hours of work for all of Turkey: run beside the 10-minute live loop, never in front of it
             monthly_thread = threading.Thread(target=_monthly, args=(now, tiles), name="monthly", daemon=True)
             monthly_thread.start()
-            last_monthly = month
+            st["monthly"] = month
         if once:
             return
         time.sleep(max(30, LIVE_EVERY_S - (datetime.now(timezone.utc) - now).total_seconds()))
 
 
-def _safe(fn, now, tiles) -> None:
+def _safe(fn, now, tiles) -> bool:
+    """Run a job; True when it finished (or declined to run), False when it raised."""
     class A:  # minimal args namespace for job functions
         pass
     a = A()
@@ -103,3 +102,5 @@ def _safe(fn, now, tiles) -> None:
         log.info("%s", exc)
     except Exception:
         log.exception("job failed")
+        return False
+    return True

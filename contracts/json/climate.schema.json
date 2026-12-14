@@ -20,7 +20,10 @@
     "type": "object",
     "properties": {
      "sunnyHoursFrac": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "waveCalmFrac": {
       "type": "number"
@@ -42,7 +45,10 @@
      "flex": {
       "type": "array",
       "items": {
-       "type": "number"
+       "type": [
+        "number",
+        "null"
+       ]
       },
       "minItems": 12,
       "maxItems": 12

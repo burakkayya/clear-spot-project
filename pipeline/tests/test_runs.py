@@ -90,3 +90,38 @@ def test_a_failing_live_layer_does_not_stop_publishing(tmp_path, monkeypatch):
     out = run_live(NOW, ["t39_32", "t39_33"], source=FakeSource(clear=True), run=RUN, publisher=pub)
     assert set(out) == {"t39_32", "t39_33"}
     assert read(tmp_path / "v1/live/t39_32.json.gz")["sources"] == ["ecmwf-ifs"]
+
+
+def test_one_broken_tile_does_not_stop_the_others(tmp_path, monkeypatch):
+    from clearspot import runs
+    real = runs.live_fields
+
+    def flaky(tid, *a, **k):
+        if tid == "t39_33":
+            raise ValueError("bad grid")
+        return real(tid, *a, **k)
+    monkeypatch.setattr(runs, "live_fields", flaky)
+    pub = LocalPublisher(tmp_path)
+    out = run_live(NOW, ["t39_33", "t39_32"], source=FakeSource(clear=True), run=RUN, publisher=pub)
+    assert set(out) == {"t39_32"}
+    idx = json.loads((tmp_path / "v1/index.json").read_text(encoding="utf-8"))
+    assert idx["tiles"]["t39_32"]["live"] == "2026-12-14T09:07:00Z"
+
+
+def test_rain_probability_survives_a_missing_day_10_to_15_file(tmp_path):
+    import pandas as pd
+    import xarray as xr
+    base = FakeSource(clear=True)
+
+    def source(run, steps, params, *, stream="oper", type_=None, **k):
+        if type_ == "ep":
+            if list(steps) == [360]:
+                raise RuntimeError("503 SlowDown")
+            ends = list(range(24, 241, 12))  # the real 240 h file: 24 h windows ending every 12 h
+            ds = base(run, ends, params, stream=stream, **k)
+            return ds.assign(tpg1=ds["tpg1"] * 0 + 40.0).assign_coords(step=pd.to_timedelta(ends, unit="h"))
+        return base(run, steps, params, stream=stream, **k)
+    pub = LocalPublisher(tmp_path)
+    run_model(NOW, ["t39_32"], source=source, run=RUN, publisher=pub)
+    p = decode(read(tmp_path / "v1/model/t39_32.json.gz")["daily"]["precipProb"], np.uint8).reshape(15, 10, 10)
+    assert p[:9].min() == 40

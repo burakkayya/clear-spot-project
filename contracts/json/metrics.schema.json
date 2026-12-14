@@ -68,11 +68,27 @@
        "n"
       ],
       "additionalProperties": false
+     },
+     "feedback": {
+      "type": "object",
+      "properties": {
+       "up": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "down": {
+        "type": "integer",
+        "minimum": 0
+       }
+      },
+      "required": [
+       "up",
+       "down"
+      ],
+      "additionalProperties": false
      }
     },
-    "required": [
-     "week"
-    ],
+    "required": [],
     "additionalProperties": false
    }
   },

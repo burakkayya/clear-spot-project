@@ -103,13 +103,29 @@ def _verify_day(day, pub, now) -> dict:
     from .verify.compare import compare
     from .verify.metrics import write_metrics
 
+    import os
+    from pathlib import Path
+
+    from .config import OUT_DIR
+    from .verify import weekly
+    from .verify.feedback import aggregate
+
+    fb_db = Path(os.environ.get("CLEARSPOT_FEEDBACK_DB", "/data/feedback.sqlite"))
+    try:
+        fb = aggregate(fb_db, today=day) if fb_db.exists() else {}
+    except Exception as exc:  # feedback is a bonus; never block the metrics
+        print(f"feedback unavailable: {exc}")
+        fb = {}
     try:
         sdu = sarah.load_sdu(day, Settings.from_env())
     except LayerDisabled as exc:
         print(f"verification pending: {exc}")
-        return write_metrics(pub, {}, {}, now=now)
+        return write_metrics(pub, {}, weekly.with_feedback({}, fb), now=now)
     by_h, by_t = compare(archive.load(ARCHIVE_DIR, day), sdu)
-    return write_metrics(pub, by_h, by_t, now=now)
+    hist_path = OUT_DIR.parent / "verify" / "daily.json"
+    hist, week = weekly.roll_week(weekly.load_history(hist_path), day, by_t)
+    weekly.save_history(hist_path, hist)
+    return write_metrics(pub, by_h, weekly.with_feedback(week, fb), now=now)
 
 
 def verify(args, now: datetime) -> None:
@@ -188,7 +204,7 @@ def climate(args, now: datetime) -> None:
         months, spot_flex = [], {sp["id"]: [] for sp in coves}
         for m in range(1, 13):
             if not sunny[m]:
-                months.append({"sunnyHoursFrac": 0.0}); [spot_flex[k].append(0.0) for k in spot_flex]; continue
+                months.append({"sunnyHoursFrac": None}); [spot_flex[k].append(None) for k in spot_flex]; continue  # no data ≠ 0 % sun
             sf = float(np.mean([a[np.ix_(mi, mj)].mean() for a in sunny[m]]))
             speeds, oks = [], []
             for uu, vv in winds[m]:

@@ -51,12 +51,13 @@ export interface TravelHeader {
 export interface HorizonScore { hitRate: number; brier: number; falseAlarm: number; n: number }
 export interface Metrics {
   schema: 1; status: 'ok' | 'pending'; updatedAt: string; horizons: Partial<Record<'0-1' | '1-3' | '3-5', HorizonScore>>;
-  tiles: Record<string, { week: { hitRate: number; n: number } }>; gate: { falseAlarm03Max: number; pass: boolean | null };
+  tiles: Record<string, { week?: { hitRate: number; n: number }; feedback?: { up: number; down: number } }>; gate: { falseAlarm03Max: number; pass: boolean | null };
 }
 
 export interface ClimateTile {
   schema: 1; tile: string; source: 'era5' | 'sarah3';
-  months: { sunnyHoursFrac: number; waveCalmFrac?: number }[]; spots?: Record<string, { flex: number[] }>;
+  /** null = no data for that month. */
+  months: { sunnyHoursFrac: number | null; waveCalmFrac?: number }[]; spots?: Record<string, { flex: (number | null)[] }>;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

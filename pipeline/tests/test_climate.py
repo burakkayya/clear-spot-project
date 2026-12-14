@@ -28,3 +28,9 @@ def test_flexibility_of_complementary_coves():
 def test_climate_tile_matches_contract():
     months = [{"sunnyHoursFrac": 0.5, "waveCalmFrac": 0.6}] * 12
     validate("climate", build_climate_tile("t36_27", "era5", months, {"osm-w1": [0.9] * 12}))
+
+
+def test_months_without_era5_data_are_null_not_zero():
+    months = [{"sunnyHoursFrac": 0.5}] * 11 + [{"sunnyHoursFrac": None}]
+    tile = build_climate_tile("t36_27", "era5", months, {"osm-w1": [0.9] * 11 + [None]})
+    assert tile["months"][11]["sunnyHoursFrac"] is None and tile["spots"]["osm-w1"]["flex"][11] is None

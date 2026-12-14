@@ -83,6 +83,7 @@ Every file the pipeline publishes and the app reads. The pipeline (`pipeline/cle
 | shelter | number[12] | 0–100 % wind reduction, sector s covers wind FROM 30s−15..30s+15 |
 | access | `car\|walk\|boat` | |
 | accessWalkMin | number? | walk minutes from the car access point |
+| urban | number? | 0–100 built-up share within 1 km (building footprint vs a dense town centre); night mode's light-pollution proxy |
 | sea | `{normalDeg, exposure: number[8], substrate: sand\|pebble\|rock\|unknown, riverMouthKm, depthM}`? | exposure sector s = wave FROM 45s−22.5..45s+22.5, 0–100 % |
 
 ## travel
@@ -91,8 +92,10 @@ Header `v1/travel/{tile}.json`: `{schema, tile, origins: {lat0, lon0, d:0.05, nL
 
 ## metrics.json
 
-`{schema, status: "ok"|"pending", updatedAt, horizons: {"0-1"|"1-3"|"3-5": {hitRate, brier, falseAlarm, n}}, tiles: {[tile]: {week: {hitRate, n}}}, gate: {falseAlarm03Max: 0.15, pass: boolean|null}}`
+`{schema, status: "ok"|"pending", updatedAt, horizons: {"0-1"|"1-3"|"3-5": {hitRate, brier, falseAlarm, n}}, tiles: {[tile]: {week?: {hitRate, n}, feedback?: {up, down}}}, gate: {falseAlarm03Max: 0.15, pass: boolean|null}}`
+
+`week` pools the last 7 verified days; `feedback` counts the anonymous 👍/👎 answers of the last 7 days.
 
 ## climate tile
 
-`{schema, tile, source: "era5"|"sarah3", months: [12 × {sunnyHoursFrac, waveCalmFrac?}], spots?: {[id]: {flex: number[12]}}}`
+`{schema, tile, source: "era5"|"sarah3", months: [12 × {sunnyHoursFrac: number|null, waveCalmFrac?}], spots?: {[id]: {flex: (number|null)[12]}}}` — `null` = no data for that month (shown as "—", never as 0 %).

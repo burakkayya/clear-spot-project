@@ -57,3 +57,13 @@ def test_run_sea_writes_valid_tile(tmp_path):
     assert tile["hours"][0] == "2026-12-14T09:00:00Z"
     exposed, sheltered = tile["spots"]["osm-w2002"]["hs"][0], tile["spots"]["osm-w2003"]["hs"][0]
     assert exposed > sheltered
+
+
+def test_sheltered_bay_still_gets_local_wind_chop():
+    from clearspot.scoring.sea import local_wind_sea
+    bay = [0, 0, 0, 2, 12, 1, 1, 2]  # Fethiye Kumburnu: ~6 km of open water to the south only
+    south = local_wind_sea(10.0, 180.0, bay)
+    assert 0.3 <= south <= 0.5
+    assert local_wind_sea(10.0, 0.0, bay) == 0.0       # offshore wind: flat
+    assert local_wind_sea(0.0, 180.0, bay) == 0.0
+    assert local_wind_sea(25.0, 180.0, [100] * 8) <= 0.21 * 25 ** 2 / 9.81  # never beyond a fully developed sea
