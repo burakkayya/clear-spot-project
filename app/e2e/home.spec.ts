@@ -201,3 +201,10 @@ test('in daylight the theme is light', async ({ page }) => {
   await expect(page.getByTestId('best-card')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
+
+test('the map draws the light-and-weather layer', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T09:20:00Z'));
+  await serveFixtures(page, both({ sun: 95 }));
+  await page.goto('/');
+  await expect(page.locator('cs-map [data-weather-layer="on"]')).toHaveCount(1);
+});

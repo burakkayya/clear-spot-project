@@ -1,5 +1,5 @@
 <cs-map [tilesUrl]="tilesUrl" [lang]="i18n.lang()" [label]="t('map.label')" [center]="reco.origin()" [points]="points()"
-  [overlays]="reco.overlays()" [selected]="selectedId()" (pick)="open($event)" (longPress)="pin($event)" />
+  [live]="reco.live()" [weather]="reco.here()" [selected]="selectedId()" (pick)="open($event)" (longPress)="pin($event)" />
 
 <header class="top">
   <div class="row">

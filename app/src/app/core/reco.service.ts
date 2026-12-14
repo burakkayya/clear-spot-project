@@ -109,7 +109,7 @@ export class RecoService {
       this.issuedAt.set(own ? new Date(own.issuedAt) : null);
       this.freshness.set(freshness(own?.issuedAt));
       this.fromCache.set(this.data.servedFromCache());
-      this.overlays.set(lives.map(sunOverlay).filter((o): o is Overlay => !!o));
+      // the map draws light and weather itself from the live tiles (weather-layer.ts)
       this.sunDown.set(sunPosition(new Date(), here.lat, here.lon).elevation < SUNSET_ELEVATION);
       if (!this.modeTouched()) this.mode.set(this.sunDown() && this.live()?.clear ? 'night' : autoMode(new Date(), this.seaTiles().length > 0));
       this.rank();
@@ -150,29 +150,3 @@ export function autoMode(now: Date, coastal = false): Mode {
   return coastal && m >= 6 && m <= 9 ? 'sea' : 'sun';
 }
 
-/** A soft sun-probability wash for the map, ~30 minutes ahead (browser only). */
-function sunOverlay(tile: LiveTile): Overlay | null {
-  if (typeof document === 'undefined') return null;
-  const { nLat, nLon, lat0, lon0 } = tile.grid;
-  const bin = atob(tile.fields.sunProb);
-  const step = Math.min(2, tile.steps - 1);
-  const canvas = document.createElement('canvas');
-  canvas.width = nLon;
-  canvas.height = nLat;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  const img = ctx.createImageData(nLon, nLat);
-  for (let i = 0; i < nLat; i++) {
-    for (let j = 0; j < nLon; j++) {
-      const v = bin.charCodeAt(step * nLat * nLon + i * nLon + j);
-      const o = ((nLat - 1 - i) * nLon + j) * 4; // image rows top→bottom = north→south
-      if (v === 255) { img.data[o + 3] = 0; continue; }
-      const p = v / 100;
-      const edge = Math.min(1, Math.min(i, j, nLat - 1 - i, nLon - 1 - j) / 6); // feather tile borders
-      img.data[o] = 242; img.data[o + 1] = 185; img.data[o + 2] = 15; img.data[o + 3] = Math.round(p * p * 70 * edge);
-      if (p < 0.35) { img.data[o] = 120; img.data[o + 1] = 110; img.data[o + 2] = 96; img.data[o + 3] = Math.round((0.35 - p) * 110 * edge); }
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  return { tile: tile.tile, bounds: [lon0, lat0, lon0 + 1, lat0 + 1], url: canvas.toDataURL('image/png') };
-}

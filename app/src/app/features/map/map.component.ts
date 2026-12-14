@@ -1,7 +1,9 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, effect, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import type { FeatureCollection } from 'geojson';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
+import type { LiveData, Weather } from '@clearspot/engine';
 import type { Overlay } from '../../core/reco.service';
+import { createWeatherLayer, weatherTexture } from './weather-layer';
 import { ThemeService } from '../../core/theme.service';
 import { discRing, fitPadding, mapStyle, recolor, relabel, spotLabelLayer } from './map-style';
 
@@ -21,6 +23,10 @@ export class MapComponent {
   readonly center = input<{ lat: number; lon: number } | null>(null);
   readonly points = input<MapPoint[]>([]);
   readonly overlays = input<Overlay[]>([]);
+  /** Live tiles and the wind where the user is: drive the light-and-weather layer. */
+  readonly live = input<LiveData | null>(null);
+  readonly weather = input<Weather | null>(null);
+  private readonly wx = createWeatherLayer();
   readonly selected = input<string | null>(null);
   readonly pick = output<string>();
   readonly longPress = output<{ lat: number; lon: number }>();
@@ -74,16 +80,21 @@ export class MapComponent {
         map.on('touchstart', (e) => { cancel(); if (e.points.length === 1) timer = setTimeout(() => this.longPress.emit({ lat: e.lngLat.lat, lon: e.lngLat.lng }), 650); });
         map.on('touchmove', cancel); map.on('touchend', cancel); map.on('touchcancel', cancel);
         // Captures and tests wait for this instead of guessing how long tiles take.
-        map.on('idle', () => this.el().nativeElement.setAttribute('data-map-idle', ''));
+        // (the animated weather layer keeps repainting, so MapLibre never reports 'idle'; tiles loaded is the real signal)
+        map.on('render', () => { if (map.areTilesLoaded()) this.el().nativeElement.setAttribute('data-map-idle', ''); });
         map.on('movestart', () => this.el().nativeElement.removeAttribute('data-map-idle'));
+        map.addLayer(this.wx.layer, 'spot-halo');
         this.ready = true;
-        this.syncOverlays();
+        this.syncWeather();
         this.fit();
       });
     });
     effect(() => { this.points(); this.selected(); if (this.ready) (this.map!.getSource('spots') as GeoJSONSource).setData(this.geojson()); });
     effect(() => { this.center(); if (this.ready) { (this.map!.getSource('me') as GeoJSONSource).setData(this.meGeojson()); this.fit(); } });
-    effect(() => { this.overlays(); if (this.ready) this.syncOverlays(); });
+    effect(() => { this.live(); this.weather(); this.themes.theme(); if (this.ready) this.syncWeather(); });
+    // the forecast moves on every 15 minutes: refresh the layer's step
+    const timer = setInterval(() => { if (this.ready) this.syncWeather(); }, 5 * 60_000);
+    destroy.onDestroy(() => clearInterval(timer));
     effect(() => { const lang = this.lang(); if (this.ready) { relabel(this.map!, lang); this.fit(); } });
     effect(() => { const t = this.themes.theme(); if (this.ready) recolor(this.map!, t); });
   }
@@ -97,6 +108,15 @@ export class MapComponent {
   private meGeojson(): FeatureCollection {
     const c = this.center();
     return { type: 'FeatureCollection', features: c ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [c.lon, c.lat] }, properties: {} }] : [] };
+  }
+
+  private syncWeather(): void {
+    const live = this.live();
+    const textures = live ? [...live.sun.tiles.keys()].map((t) => weatherTexture(live, t, new Date())).filter((t) => !!t) : [];
+    const w = this.weather();
+    const to = ((w?.windFromDeg ?? 0) + 180) * (Math.PI / 180);
+    // mercator y grows southwards: a wind blowing to the north moves features towards smaller y
+    this.wx.update(textures as any, { toX: Math.sin(to), toY: -Math.cos(to), speed: w?.windMs ?? 0 }, this.themes.theme() === 'dark');
   }
 
   private syncOverlays(): void {
