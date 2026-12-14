@@ -32,7 +32,10 @@ ARCHIVE_DIR = __import__('pathlib').Path(__import__('os').environ.get('CLEARSPOT
 OPER_SFC = ["tcc", "lcc", "mcc", "hcc", "2t", "10u", "10v", "tp", "ptype"]
 PL_LEVELS = [1000, 925, 850, 700]
 OPER_STEPS = list(range(0, 145, 3)) + list(range(150, 241, 6))
-LIVE_LAYERS: list[Callable] = []  # satellite nowcast hooks, filled by clearspot.nowcast (Task 15)
+LIVE_LAYERS: list[Callable] = []  # satellite nowcast hooks (active with EUMETSAT credentials)
+if Settings.from_env().has_eumetsat:
+    from .nowcast.layer import satellite_layer
+    LIVE_LAYERS.append(satellite_layer)
 Source = Callable[..., xr.Dataset]
 
 
