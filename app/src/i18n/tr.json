@@ -102,5 +102,10 @@
  "legal.terms": "Kullanım koşulları",
  "legal.privacy": "Gizlilik ve KVKK",
  "sources.intro": "ClearSpot tamamen açık verilerle çalışır. Teşekkürler:",
- "sources.osm": "Harita verisi Open Database Licence ile sunulur:"
+ "sources.osm": "Harita verisi Open Database Licence ile sunulur:",
+ "scene.label": "Bölgenin 3D görünümü",
+ "scene.loading": "Sahne kuruluyor…",
+ "scene.flat": "Bu cihazda 3D yok, sade görünümde kalıyoruz.",
+ "scene.error": "3D sahne bu sefer yüklenmedi.",
+ "scene.hint": "Döndürmek için sürükle, yakınlaşmak için iki parmak"
 }

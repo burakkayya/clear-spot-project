@@ -103,5 +103,10 @@
  "legal.terms": "Terms of use",
  "legal.privacy": "Privacy notice",
  "sources.intro": "ClearSpot is built entirely on open data. We thank:",
- "sources.osm": "Map data is available under the Open Database Licence:"
+ "sources.osm": "Map data is available under the Open Database Licence:",
+ "scene.label": "3D view of the area",
+ "scene.loading": "Building the scene…",
+ "scene.flat": "3D isn't available here, so we're keeping it flat.",
+ "scene.error": "The 3D scene didn't load this time.",
+ "scene.hint": "Drag to turn, pinch to zoom"
 }

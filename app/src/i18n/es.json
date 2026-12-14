@@ -102,5 +102,10 @@
  "legal.terms": "Condiciones de uso",
  "legal.privacy": "Privacidad",
  "sources.intro": "ClearSpot funciona solo con datos abiertos. Gracias a:",
- "sources.osm": "Los datos del mapa están bajo la Open Database Licence:"
+ "sources.osm": "Los datos del mapa están bajo la Open Database Licence:",
+ "scene.label": "Vista 3D de la zona",
+ "scene.loading": "Montando la escena…",
+ "scene.flat": "Aquí no hay 3D, así que lo dejamos en plano.",
+ "scene.error": "La escena 3D no cargó esta vez.",
+ "scene.hint": "Arrastra para girar, pellizca para acercar"
 }

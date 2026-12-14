@@ -6,18 +6,19 @@ import { RecoService } from '../../core/reco.service';
 import { SavedStore } from '../../core/saved.store';
 import { FooterNoteComponent } from '../../shared/footer-note.component';
 import { IconComponent } from '../../shared/icon.component';
+import { SceneComponent } from '../../scene/scene.component';
 import { PlaceViewComponent, type PlaceTarget } from './place-view.component';
 
 /** /place/:id (a ranked spot) and /point?lat&lon&name (any point: search result, pin, shared link). */
 @Component({
   selector: 'cs-place',
-  imports: [RouterLink, IconComponent, PlaceViewComponent, FooterNoteComponent],
+  imports: [RouterLink, IconComponent, PlaceViewComponent, FooterNoteComponent, SceneComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="page"><div class="inner">
       <div class="page-head"><a class="back" routerLink="/" [attr.aria-label]="i18n.t('nav.back')"><cs-icon name="back" /></a></div>
       @if (target(); as t) {
-        @if (data(); as d) { <cs-place-view [target]="t" [data]="d" /> }
+        @if (data(); as d) { <cs-place-view [target]="t" [data]="d"><cs-scene [center]="{ lat: t.lat, lon: t.lon }" /></cs-place-view> }
       } @else if (missing()) {
         <p>{{ i18n.t('place.notFound') }}</p>
       } @else {

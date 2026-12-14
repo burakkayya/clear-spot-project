@@ -102,5 +102,10 @@
  "legal.terms": "使用条款",
  "legal.privacy": "隐私说明",
  "sources.intro": "ClearSpot 完全基于开放数据。感谢：",
- "sources.osm": "地图数据依据 Open Database Licence 提供："
+ "sources.osm": "地图数据依据 Open Database Licence 提供：",
+ "scene.label": "周边 3D 视图",
+ "scene.loading": "正在搭建场景…",
+ "scene.flat": "这里无法使用 3D，先保持平面。",
+ "scene.error": "这次 3D 场景没有加载出来。",
+ "scene.hint": "拖动旋转，双指缩放"
 }

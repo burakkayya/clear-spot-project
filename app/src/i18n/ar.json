@@ -102,5 +102,10 @@
  "legal.terms": "شروط الاستخدام",
  "legal.privacy": "الخصوصية",
  "sources.intro": "يعتمد ClearSpot كليًا على البيانات المفتوحة. شكرًا لـ:",
- "sources.osm": "بيانات الخريطة متاحة بموجب Open Database Licence:"
+ "sources.osm": "بيانات الخريطة متاحة بموجب Open Database Licence:",
+ "scene.label": "عرض ثلاثي الأبعاد للمنطقة",
+ "scene.loading": "نبني المشهد…",
+ "scene.flat": "العرض ثلاثي الأبعاد غير متاح هنا، سنبقيه مسطحًا.",
+ "scene.error": "لم يُحمَّل المشهد ثلاثي الأبعاد هذه المرة.",
+ "scene.hint": "اسحب للتدوير، وقرّب بإصبعين"
 }
