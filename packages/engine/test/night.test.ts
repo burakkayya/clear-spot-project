@@ -17,3 +17,19 @@ test('at most one notification per place per Istanbul day, only on change', () =
   expect(shouldNotify('p', 'cloudy', 'sunny', new Date('2026-12-13T20:00:00Z'), now)).toBe(true); // 23:00 local yesterday
   expect(shouldNotify('p', 'sunny', 'sunny', null, now)).toBe(false);
 });
+
+import { liveData } from '../src/live';
+import { recommend } from '../src/rank';
+import { makeLive, spot } from './make';
+
+test('night mode ranks clear dark skies and reports the clear-sky chance', () => {
+  const t = makeLive('t39_32', '2026-12-14T19:00:00Z', () => 255) as any;
+  const n = 21 * 50 * 50;
+  const clear = new Uint8Array(n);
+  for (let k = 0; k < 21; k++) for (let i = 0; i < 50; i++) for (let j = 0; j < 50; j++) clear[k * 2500 + i * 50 + j] = j < 25 ? 20 : 90;
+  t.fields.clearProb = Buffer.from(clear).toString('base64');
+  const recs = recommend({ mode: 'night', user: { lat: 39.5, lon: 32.5 }, now: new Date('2026-12-14T19:00:00Z'), live: liveData([t]),
+    spots: [spot('west', 39.5, 32.2), spot('east', 39.5, 32.8)] });
+  expect(recs[0].spot.id).toBe('east');
+  expect(recs[0].prob).toBeCloseTo(0.9, 2);
+});

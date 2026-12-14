@@ -137,5 +137,8 @@
  "site.appCta": "Calcolalo da dove sei, nell'app",
  "site.cities": "Città",
  "site.tagline": "Trova il sole più vicino e il mare più limpido",
- "site.intro": "D'inverno posti soleggiati e riparati, d'estate le calette più limpide e calme, in base al tuo arrivo. Gratis."
+ "site.intro": "D'inverno posti soleggiati e riparati, d'estate le calette più limpide e calme, in base al tuo arrivo. Gratis.",
+ "home.nightClear": "{p}% di probabilità di cielo sereno",
+ "home.moon": "Luna piena al {m}%",
+ "home.noNight": "Ancora nessun dato sul cielo per stanotte."
 }

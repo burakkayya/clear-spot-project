@@ -1,9 +1,10 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import {
-  inTurkey, liveData, nearestSunnyMinutes, neighborTiles, recommend, tileId, TravelTable,
+  inTurkey, liveData, nearestSunnyMinutes, neighborTiles, recommend, sunPosition, tileId, TravelTable,
   type IndexFile, type LiveData, type LiveTile, type Mode, type Recommendation, type SeaTile, type Spot,
 } from '@clearspot/engine';
 import { DataService, freshness, type Freshness } from './data.service';
+import { I18nService } from './i18n.service';
 import { LocationService, type LatLon } from './location.service';
 
 export type RecoState = 'idle' | 'loading' | 'ready' | 'outside' | 'error';
@@ -16,6 +17,7 @@ export interface Overlay { tile: string; bounds: [number, number, number, number
 export class RecoService {
   private readonly data = inject(DataService);
   private readonly location = inject(LocationService);
+  private readonly i18n = inject(I18nService);
 
   readonly state = signal<RecoState>('idle');
   readonly mode = signal<Mode>(autoMode(new Date()));
@@ -69,7 +71,10 @@ export class RecoService {
       this.issuedAt.set(own ? new Date(own.issuedAt) : null);
       this.freshness.set(freshness(own?.issuedAt));
       this.overlays.set(lives.map(sunOverlay).filter((o): o is Overlay => !!o));
-      if (!this.modeTouched()) this.mode.set(autoMode(new Date(), this.seaTiles().length > 0));
+      if (!this.modeTouched()) {
+        const dark = sunPosition(new Date(), here.lat, here.lon).elevation < -4;
+        this.mode.set(dark && this.live()?.clear ? 'night' : autoMode(new Date(), this.seaTiles().length > 0));
+      }
       this.rank();
       this.state.set('ready');
     } catch {
@@ -77,10 +82,24 @@ export class RecoService {
     }
   }
 
+  /** Android home-screen widget reads this from Capacitor Preferences (SharedPreferences "CapacitorStorage"). */
+  private async writeWidget(): Promise<void> {
+    if (this.mode() !== 'sun') return;
+    const best = this.best();
+    const min = this.nearestMinutes();
+    try {
+      const { Preferences } = await import('@capacitor/preferences');
+      await Preferences.set({ key: 'widget', value: JSON.stringify({
+        headline: min !== null ? this.i18n.t('home.sunAway', { min }) : this.i18n.t('home.noSun'),
+        place: best ? best.spot.name.default : '', updatedAt: new Date().toISOString() }) });
+    } catch { /* web without storage */ }
+  }
+
   rank(): void {
     const live = this.live();
     if (!live) { this.recs.set([]); return; }
     this.recs.set(recommend({ mode: this.mode(), user: this.origin(), now: new Date(), spots: this.spots(), live, sea: this.seaTiles(), travel: this.travel }));
+    void this.writeWidget();
   }
 }
 

@@ -137,5 +137,8 @@
  "site.appCta": "Calcúlalo desde donde estás, en la app",
  "site.cities": "Ciudades",
  "site.tagline": "Encuentra el sol más cercano y el mar más claro",
- "site.intro": "En invierno, rincones soleados y resguardados; en verano, las calas más claras y tranquilas, según tu hora de llegada. Gratis."
+ "site.intro": "En invierno, rincones soleados y resguardados; en verano, las calas más claras y tranquilas, según tu hora de llegada. Gratis.",
+ "home.nightClear": "{p} % de probabilidad de cielo despejado",
+ "home.moon": "Luna al {m} %",
+ "home.noNight": "Aún no hay datos de cielo para esta noche."
 }

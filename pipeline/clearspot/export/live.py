@@ -23,6 +23,8 @@ def build_live_tile(tid: str, issued_at: datetime, valid_from: datetime, fields:
         "precipType": b64(check("precipType", fields["precipType"], s3, np.uint8)),
         "fogTopM": b64(check("fogTopM", fields["fogTopM"], (N, N), np.uint16)),
     }
+    if fields.get("clearProb") is not None:
+        out_fields["clearProb"] = b64(check("clearProb", fields["clearProb"], s3, np.uint8))
     if fields.get("cloudTopM") is not None:
         out_fields["cloudTopM"] = b64(check("cloudTopM", fields["cloudTopM"], (N, N), np.uint16))
     hs = (6, HN, HN)

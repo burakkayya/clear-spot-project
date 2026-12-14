@@ -34,7 +34,7 @@ export class HomePage implements OnInit {
     return this.reco.recs().slice(0, 60).map((r, i) => ({
       id: r.spot.id, lat: r.spot.lat, lon: r.spot.lon, rank: i + 1, kind: mode,
       name: (r.spot.name as Record<string, string | undefined>)[this.i18n.lang() === 'zh-Hans' ? 'zh' : this.i18n.lang()] ?? r.spot.name.default,
-      value: mode === 'sea' && r.sea ? r.sea.clarity / 100 : r.sunnyMinutes / 90,
+      value: mode === 'sea' && r.sea ? r.sea.clarity / 100 : mode === 'night' ? r.prob : r.sunnyMinutes / 90,
     }));
   });
   protected readonly staleTime = computed(() => {

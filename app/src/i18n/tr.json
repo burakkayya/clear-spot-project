@@ -137,5 +137,8 @@
  "site.appCta": "Uygulamada bulunduğun yere göre hesapla",
  "site.cities": "Şehirler",
  "site.tagline": "En yakın güneşi ve en berrak denizi bul",
- "site.intro": "Kışın güneşli ve rüzgardan korunaklı yerler, yazın en berrak ve sakin koylar; vardığın ana göre. Ücretsiz."
+ "site.intro": "Kışın güneşli ve rüzgardan korunaklı yerler, yazın en berrak ve sakin koylar; vardığın ana göre. Ücretsiz.",
+ "home.nightClear": "Açık gökyüzü ihtimali %{p}",
+ "home.moon": "Ay %{m} dolu",
+ "home.noNight": "Bu gece için açık gökyüzü verisi henüz yok."
 }

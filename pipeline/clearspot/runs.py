@@ -104,6 +104,8 @@ def live_fields(tid: str, times: pd.DatetimeIndex, sfc: xr.Dataset, pl: xr.Datas
     lat, lon = grid_coords(tid, GRID_STEP)
     alt = _elevation(orog, lat, lon)
     sun = _sunprob_grid(sfc, times, lat, lon, alt)
+    tcc = to_grid(to_times(sfc["tcc"], times, clamp=(0, 1)), lat, lon).values
+    clear = np.clip(np.rint((1 - tcc) * 100), 0, 100).astype(np.uint8)
     rate = to_grid(to_times(_precip_rate(sfc["tp"]), times, clamp=(0, None)), lat, lon).values
     ptype = np.rint(to_grid(to_times(sfc["ptype"], times), lat, lon).values)
     rate_u8, type_u8 = rate_and_type(rate, ptype)
@@ -113,7 +115,7 @@ def live_fields(tid: str, times: pd.DatetimeIndex, sfc: xr.Dataset, pl: xr.Datas
     lcc0 = to_grid(to_times(sfc["lcc"], t0, clamp=(0, 1)), lat, lon).values[0]
     t2m0 = to_grid(to_times(sfc["2t"], t0), lat, lon).values[0] - 273.15
     fog = fog_top_m(tl, zl, lcc0, alt, t2m0)
-    fields = {"sunProb": sun, "precipRate": rate_u8, "precipType": type_u8, "fogTopM": fog}
+    fields = {"sunProb": sun, "precipRate": rate_u8, "precipType": type_u8, "fogTopM": fog, "clearProb": clear}
     return fields, _hourly(sfc, times[0], tid)
 
 

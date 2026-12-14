@@ -138,5 +138,8 @@
  "site.appCta": "Work it out from where you are, in the app",
  "site.cities": "Cities",
  "site.tagline": "Find the nearest sun and the clearest sea",
- "site.intro": "Sunny, wind-sheltered spots in winter and the clearest, calmest coves in summer, timed for when you arrive. Free."
+ "site.intro": "Sunny, wind-sheltered spots in winter and the clearest, calmest coves in summer, timed for when you arrive. Free.",
+ "home.nightClear": "{p}% chance of a clear sky",
+ "home.moon": "Moon {m}% full",
+ "home.noNight": "No clear sky data for tonight yet."
 }

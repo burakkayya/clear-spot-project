@@ -48,3 +48,14 @@ def test_run_model_writes_model_tile(tmp_path):
     assert len(tile["daily"]["dates"]) == 15 and tile["daily"]["dates"][0] == "2026-12-14"
     assert decode(tile["daily"]["sunProb"], np.uint8).min() == 100
     assert decode(tile["daily"]["tmax"], np.int8).max() == 5
+
+
+def test_live_tile_carries_clear_sky_probability_for_night_mode(tmp_path):
+    pub = LocalPublisher(tmp_path)
+    night = datetime(2026, 12, 14, 19, 0, tzinfo=timezone.utc)
+    run_live(night, ["t39_32"], source=FakeSource(clear=True), run=RUN, publisher=pub)
+    tile = read(tmp_path / "v1/live/t39_32.json.gz")
+    clear = decode(tile["fields"]["clearProb"], np.uint8).reshape(21, 50, 50)
+    assert clear.min() >= 95  # clear sky at night: sun probability is 255 but the sky is clear
+    run_live(night, ["t39_32"], source=FakeSource(clear=False), run=RUN, publisher=pub)
+    assert decode(read(tmp_path / "v1/live/t39_32.json.gz")["fields"]["clearProb"], np.uint8).max() <= 5

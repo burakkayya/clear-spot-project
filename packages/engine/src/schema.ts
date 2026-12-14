@@ -16,7 +16,7 @@ export interface IndexFile {
 
 export interface LiveTile {
   schema: 1; tile: string; issuedAt: string; validFrom: string; stepMinutes: 15; steps: number; grid: Grid;
-  fields: { sunProb: string; precipRate: string; precipType: string; fogTopM: string; cloudTopM?: string };
+  fields: { sunProb: string; precipRate: string; precipType: string; fogTopM: string; cloudTopM?: string; clearProb?: string };
   hourly: { hours: number; gridStep: number; nLat: number; nLon: number; t2m: string; wind10: string; windDir: string };
   sources: string[];
 }

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatLocal, type Mode, type Recommendation } from '@clearspot/engine';
+import { formatLocal, moonIllumination, type Mode, type Recommendation } from '@clearspot/engine';
 import { directionsUrl } from '../../core/deeplink';
 import { FeedbackService } from '../../core/feedback.service';
 import { I18nService } from '../../core/i18n.service';
@@ -22,12 +22,13 @@ import { LightRibbonComponent } from '../../shared/light-ribbon.component';
     <cs-light-ribbon [probs]="ribbon()" [mode]="mode()" [label]="windowText()" />
     <p class="window">{{ windowText() }}</p>
     <p class="facts">
-      @if (mode() === 'sea' && r.sea) { {{ seaLine() }} } @else {
+      @if (mode() === 'night') { <span class="num prob">{{ i18n.t('home.nightClear', { p: pct() }) }}</span> · {{ i18n.t('home.moon', { m: moon() }) }} }
+      @else if (mode() === 'sea' && r.sea) { {{ seaLine() }} } @else {
         <span class="num prob">{{ i18n.t('home.prob', { p: pct() }) }}</span> · {{ i18n.t('comfort.label', { c: i18n.t('comfort.' + r.comfortClass) }) }}
         @if (r.aboveFog) { · <span class="chip">{{ i18n.t('home.aboveFog') }}</span> }
       }
     </p>
-    <a class="go" [class.sea]="mode() === 'sea'" [href]="go()" target="_blank" rel="noopener" (click)="feedback.remember(r.spot.id, r.spot.lat, r.spot.lon)"><cs-icon name="navigation" [size]="18" />{{ i18n.t('home.go') }}</a>
+    <a class="go" [class.sea]="mode() === 'sea'" [class.night]="mode() === 'night'" [href]="go()" target="_blank" rel="noopener" (click)="feedback.remember(r.spot.id, r.spot.lat, r.spot.lon)"><cs-icon name="navigation" [size]="18" />{{ i18n.t('home.go') }}</a>
   `,
   styles: `
     :host { display: grid; gap: var(--cs-gap-2); }
@@ -47,6 +48,7 @@ import { LightRibbonComponent } from '../../shared/light-ribbon.component';
     .go:hover { box-shadow: 0 1px 0 rgb(0 0 0 / 0.08), 0 6px 18px rgb(170 120 0 / 0.32); }
     .go:active { transform: translateY(1px); }
     .go.sea { background: var(--cs-sea-deep); color: #fff; box-shadow: 0 4px 14px rgb(11 103 100 / 0.3); }
+    .go.night { background: var(--cs-night); color: #f4efe2; box-shadow: 0 4px 14px rgb(30 41 66 / 0.35); }
     :host-context([dir='rtl']) .go cs-icon { transform: scaleX(-1); }
   `,
 })
@@ -66,6 +68,7 @@ export class BestCardComponent {
   protected readonly ribbon = computed(() => {
     const r = this.rec();
     if (this.mode() === 'sea' && r.sea) return new Array(6).fill(r.sea.clarity / 100);
+    if (this.mode() === 'night') return new Array(6).fill(r.prob);
     const n = 6;
     return Array.from({ length: n }, (_, k) => {
       const t = r.arrival.getTime() + k * 15 * 60_000;
@@ -79,12 +82,13 @@ export class BestCardComponent {
   protected readonly windowText = computed(() => {
     const r = this.rec();
     const loc = this.i18n.locale();
-    if (this.mode() === 'sea') return this.i18n.t('home.arrive', { time: formatLocal(r.arrival, loc) });
+    if (this.mode() === 'sea' || this.mode() === 'night') return this.i18n.t('home.arrive', { time: formatLocal(r.arrival, loc) });
     return r.window ? this.i18n.t('home.window', { span: this.i18n.range(formatLocal(r.window[0], loc), formatLocal(r.window[1], loc)) }) : this.i18n.t('home.noWindow');
   });
   protected readonly seaLine = computed(() => {
     const s = this.rec().sea!;
     return [this.i18n.t(s.lineKeys[0]), this.i18n.t('sea.waveH', { h: s.hs.toFixed(1) }) + ' (' + this.i18n.t(s.lineKeys[1]) + ')', this.i18n.t(s.lineKeys[2])].join(' · ');
   });
+  protected readonly moon = computed(() => Math.round(moonIllumination(this.rec().arrival) * 100));
   protected readonly go = computed(() => directionsUrl(this.rec().spot.lat, this.rec().spot.lon));
 }

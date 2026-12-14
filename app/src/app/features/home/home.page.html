@@ -38,8 +38,8 @@
         }
       } @else {
         <div class="empty">
-          <h1 class="headline">{{ t('home.noSun') }}</h1>
-          <p>{{ t('home.noSunHint') }}</p>
+          <h1 class="headline">{{ t(reco.mode() === 'night' ? 'home.noNight' : 'home.noSun') }}</h1>
+          @if (reco.mode() !== 'night') { <p>{{ t('home.noSunHint') }}</p> }
         </div>
       }
     }

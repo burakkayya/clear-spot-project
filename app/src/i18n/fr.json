@@ -137,5 +137,8 @@
  "site.appCta": "Calcule depuis ta position, dans l'appli",
  "site.cities": "Villes",
  "site.tagline": "Trouve le soleil le plus proche et la mer la plus claire",
- "site.intro": "En hiver, des coins ensoleillés et abrités ; en été, les criques les plus claires et calmes, selon ton heure d'arrivée. Gratuit."
+ "site.intro": "En hiver, des coins ensoleillés et abrités ; en été, les criques les plus claires et calmes, selon ton heure d'arrivée. Gratuit.",
+ "home.nightClear": "{p} % de chances de ciel dégagé",
+ "home.moon": "Lune pleine à {m} %",
+ "home.noNight": "Pas encore de données de ciel pour cette nuit."
 }

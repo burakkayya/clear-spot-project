@@ -137,5 +137,8 @@
  "site.appCta": "In der App ab deinem Standort berechnen",
  "site.cities": "Städte",
  "site.tagline": "Finde die nächste Sonne und das klarste Meer",
- "site.intro": "Im Winter sonnige, windgeschützte Orte, im Sommer die klarsten, ruhigsten Buchten – passend zu deiner Ankunft. Kostenlos."
+ "site.intro": "Im Winter sonnige, windgeschützte Orte, im Sommer die klarsten, ruhigsten Buchten – passend zu deiner Ankunft. Kostenlos.",
+ "home.nightClear": "{p} % Chance auf klaren Himmel",
+ "home.moon": "Mond zu {m} % voll",
+ "home.noNight": "Für heute Nacht gibt es noch keine Himmelsdaten."
 }

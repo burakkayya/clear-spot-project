@@ -46,12 +46,13 @@ export class MapComponent {
         map.addSource('me', { type: 'geojson', data: this.meGeojson() });
         map.addLayer({ id: 'spot-halo', type: 'circle', source: 'spots', paint: {
           'circle-radius': ['case', ['get', 'sel'], 22, ['<=', ['get', 'rank'], 3], 15, 10],
-          'circle-color': ['match', ['get', 'kind'], 'sea', '#12918c', '#f2b90f'],
+          'circle-color': ['match', ['get', 'kind'], 'sea', '#12918c', 'night', '#1e2942', '#f2b90f'],
           'circle-opacity': ['*', ['get', 'value'], 0.28], 'circle-blur': 0.6 } });
         map.addLayer({ id: 'spot-dot', type: 'circle', source: 'spots', paint: {
           'circle-radius': ['case', ['get', 'sel'], 10, ['<=', ['get', 'rank'], 3], 8, 5.5],
           'circle-color': ['match', ['get', 'kind'],
             'sea', ['interpolate', ['linear'], ['get', 'value'], 0, '#c9c0ae', 0.5, '#8fd0c8', 1, '#0b6764'],
+            'night', ['interpolate', ['linear'], ['get', 'value'], 0, '#c9c4d6', 0.5, '#6f7bab', 1, '#1e2942'],
             ['interpolate', ['linear'], ['get', 'value'], 0, '#b8afa0', 0.45, '#f6dc8a', 1, '#f2b90f']],
           'circle-stroke-color': ['case', ['get', 'sel'], '#2a241c', '#fffbf2'], 'circle-stroke-width': ['case', ['get', 'sel'], 2.5, 1.75] } });
         map.addLayer({ id: 'spot-label', type: 'symbol', source: 'spots', filter: ['any', ['<=', ['get', 'rank'], 3], ['get', 'sel']],

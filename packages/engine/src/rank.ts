@@ -52,6 +52,7 @@ export function recommend(input: RecommendInput): Recommendation[] {
     const fogTop = live.fogTop.sample(spot.lat, spot.lon, 0);
     const aboveFog = fogTop > 0 && spot.ele > fogTop + 50;
     let good: number;
+    let nightClear: number | null = null;
     let sea: SeaSummary | undefined;
     const reasons: string[] = [];
     if (input.mode === 'sea') {
@@ -64,6 +65,7 @@ export function recommend(input: RecommendInput): Recommendation[] {
     } else if (input.mode === 'night') {
       if (!live.clear) continue;
       const clear = live.clear.sample(spot.lat, spot.lon, 0) / 100;
+      nightClear = Number.isNaN(clear) ? 0 : clear;
       good = (stay * nightScore(Number.isNaN(clear) ? 0 : clear, moonIllumination(arrival), 0)) / 100;
       reasons.push('night.clear');
     } else {
@@ -73,7 +75,7 @@ export function recommend(input: RecommendInput): Recommendation[] {
     }
     out.push({
       spot, travelMin: travelRange(minutes), arrival, score: good - TRAVEL_WEIGHT * minutes, sunnyMinutes: sw.sunnyMinutes,
-      window: sw.window, prob: sw.probAtLeast(stay / 2), comfortClass: cls, aboveFog, sea, reasons,
+      window: sw.window, prob: nightClear ?? sw.probAtLeast(stay / 2), comfortClass: cls, aboveFog, sea, reasons,
     });
   }
   return out.sort((a, b) => b.score - a.score || a.travelMin[0] - b.travelMin[0]);
