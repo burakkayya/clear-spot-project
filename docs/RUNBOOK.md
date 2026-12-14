@@ -27,6 +27,15 @@ docker compose --profile pipeline up -d pipeline   # long-running scheduler (liv
 
 Map tiles: `infra/planetiler/build.sh` (Turkey, ~20 min, 6 GB RAM).
 
+The scheduler runs the monthly jobs (`static`, `travel`, `climate`, `terrain`) in a side thread so live updates keep their 10-minute rhythm, and prunes the ECMWF GRIB cache (48 h) and the forecast archive (120 days) every night.
+
+Host cron (outside the pipeline container):
+
+| When | Script | What |
+|---|---|---|
+| daily 01:30 UTC | `scripts/rebuild-site.sh` | re-prerender city/cove/climate pages, then upload `app/dist/app/browser` |
+| 1st of month 02:00 UTC | `scripts/monthly-host.sh` | fresh Geofabrik Turkey extract → map tiles, OSRM, Photon (before the monthly pipeline jobs) |
+
 ## Tests
 
 ```bash
