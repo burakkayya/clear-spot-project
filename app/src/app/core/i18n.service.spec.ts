@@ -37,3 +37,13 @@ describe('I18nService', () => {
     expect(i18n.t('_test.onlyEnglish')).toBe('only in English');
   });
 });
+
+describe('number ranges in right-to-left text', () => {
+  it('isolates a range so it reads low–high in every direction', () => {
+    TestBed.configureTestingModule({});
+    const i18n = TestBed.inject(I18nService);
+    i18n.setLang('tr');
+    expect(i18n.range(12, 18)).toBe('⁦12–18⁩');
+    expect(i18n.t('home.travel', { range: i18n.range(12, 18) })).toBe('⁦12–18⁩ dk');
+  });
+});

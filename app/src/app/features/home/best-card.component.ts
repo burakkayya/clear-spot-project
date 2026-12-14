@@ -16,7 +16,7 @@ import { LightRibbonComponent } from '../../shared/light-ribbon.component';
     <h1 class="headline">{{ headline() }}</h1>
     <a class="place" [routerLink]="['/place', r.spot.id]">
       <h2>{{ name() }}</h2>
-      <span class="meta">{{ i18n.t('kind.' + r.spot.kind) }} · <span class="num">{{ i18n.t('home.travel', { lo: r.travelMin[0], hi: r.travelMin[1] }) }}</span>
+      <span class="meta">{{ i18n.t('kind.' + r.spot.kind) }} · <span class="num">{{ i18n.t('home.travel', { range: i18n.range(r.travelMin[0], r.travelMin[1]) }) }}</span>
         @if (r.spot.access === 'boat') { · {{ i18n.t('access.boat') }} } @else if (r.spot.accessWalkMin) { · {{ i18n.t('access.walk', { min: r.spot.accessWalkMin }) }} }</span>
     </a>
     <cs-light-ribbon [probs]="ribbon()" [mode]="mode()" [label]="windowText()" />
@@ -80,7 +80,7 @@ export class BestCardComponent {
     const r = this.rec();
     const loc = this.i18n.locale();
     if (this.mode() === 'sea') return this.i18n.t('home.arrive', { time: formatLocal(r.arrival, loc) });
-    return r.window ? this.i18n.t('home.window', { start: formatLocal(r.window[0], loc), end: formatLocal(r.window[1], loc) }) : this.i18n.t('home.noWindow');
+    return r.window ? this.i18n.t('home.window', { span: this.i18n.range(formatLocal(r.window[0], loc), formatLocal(r.window[1], loc)) }) : this.i18n.t('home.noWindow');
   });
   protected readonly seaLine = computed(() => {
     const s = this.rec().sea!;

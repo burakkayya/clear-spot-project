@@ -71,6 +71,11 @@ export class I18nService {
     return raw.replace(/\{(\w+)\}/g, (_, p) => (p in params ? this.num(params[p]) : `{${p}}`));
   }
 
+  /** "12–18" wrapped in LRI…PDI so it never flips inside right-to-left text. */
+  range(a: number | string, b: number | string): string {
+    return `⁦${this.num(a)}–${this.num(b)}⁩`;
+  }
+
   num(v: string | number): string {
     return typeof v === 'number' ? new Intl.NumberFormat(this.locale()).format(v) : v;
   }
