@@ -10,7 +10,6 @@ def _todo(name: str):
     return run
 
 
-travel = _todo("travel")
 climate = _todo("climate")
 verify = _todo("verify")
 backtest = _todo("backtest")
@@ -64,3 +63,36 @@ def sea(args, now: datetime) -> None:
     from .runs import run_sea
 
     print(run_sea(now, resolve_tiles(args.tiles)))
+
+
+def travel(args, now: datetime) -> None:
+    """Monthly: OSRM travel tables per tile (needs the osrm service)."""
+    import logging
+
+    from .cli import resolve_tiles
+    from .config import Settings
+    from .export.encode import iso
+    from .export.index import update_index
+    from .export.validate import validate
+    from .publish import get_publisher
+    from .routing.travel import build_travel
+    from .tiles import tile_id
+
+    log = logging.getLogger("clearspot.travel")
+    pub = get_publisher(Settings.from_env())
+    for tid in resolve_tiles(args.tiles):
+        lat, lon = (int(x) for x in tid[1:].split("_"))
+        spots = []
+        for dl in (-1, 0, 1):
+            for dn in (-1, 0, 1):
+                st = pub.get_json(f"v1/static/t{lat + dl}_{lon + dn}/spots.json.gz")
+                if st:
+                    spots += st["spots"]
+        if not spots:
+            log.info("%s: no spots nearby, skipped", tid)
+            continue
+        header, body = build_travel(tid, spots)
+        pub.put_json(f"v1/travel/{tid}.json", validate("travel", header))
+        pub.put_bytes_gz(f"v1/travel/{tid}.bin.gz", body)
+        update_index(pub, {tid: {"travel": iso(now)}}, {}, now=now)
+        log.info("%s: %d origins × %d spots", tid, 400, len(header["dests"]))
