@@ -1,9 +1,11 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import {
   inTurkey, liveData, liveExpired, nearestSunnyMinutes, neighborTiles, pickBest, recommend, sunPosition, tileId, TravelTable,
-  type IndexFile, type LiveData, type LiveTile, type Mode, type Recommendation, type SeaTile, type Spot,
-} from '@clearspot/engine';
+  type IndexFile, type LiveData, type LiveTile, type Mode, type Recommendation, type SeaTile, type Spot, weatherAt } from '@clearspot/engine';
 import { DataService, freshness, type Freshness } from './data.service';
+
+/** 10 m wind (m/s) under which the wind mode says "calm everywhere". */
+const CALM_WIND_MS = 2.5;
 
 /** Apparent sunset: the sun's centre 0.833° below the horizon (refraction + radius). */
 const SUNSET_ELEVATION = -0.833;
@@ -41,12 +43,18 @@ export class RecoService {
   /** Live data is past its 5-hour horizon: no picks are drawn from it. */
   readonly expired = signal(false);
   /** Only picks that keep the mode's promise (sun ≥ 30 min, clear water, a mostly clear sky). */
-  readonly picks = computed(() => pickBest(this.recs(), this.mode()));
+  readonly picks = computed(() => (this.mode() === 'wind' && this.windCalm() ? [] : pickBest(this.recs(), this.mode())));
   readonly best = computed(() => this.picks()[0] ?? null);
   readonly alternatives = computed(() => this.picks().slice(1, 3));
   /** The sun is (nearly) down at the user's place: sun mode has nothing to offer until tomorrow. */
   readonly sunDown = signal(false);
   readonly hasNight = computed(() => !!this.live()?.clear);
+  /** Shade is worth a trip only when somewhere nearby feels hot in the sun. */
+  readonly anyHot = computed(() => this.recs().some((r) => r.hot));
+  /** Weather where the user is, right now (for the calm-wind state and the map layer). */
+  readonly here = computed(() => { const l = this.live(); const o = this.origin(); return l ? weatherAt(l, o.lat, o.lon, new Date()) : null; });
+  /** Hardly any wind around: the wind mode has nothing to solve. */
+  readonly windCalm = computed(() => (this.here()?.windMs ?? 0) < CALM_WIND_MS);
   private listening = false;
   readonly nearestMinutes = computed(() => nearestSunnyMinutes(this.recs()));
   private travel: TravelTable[] = [];

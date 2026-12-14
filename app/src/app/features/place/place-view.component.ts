@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { formatLocal, liveExpired, roundTo15, seaSummary, stepProbability, type Spot } from '@clearspot/engine';
+import { formatLocal, liveExpired, roundTo15, seaSummary, stepProbability, sunPosition, weatherAt, windClass, type Spot } from '@clearspot/engine';
+import { weatherIcon } from '../../core/weather-text';
 import { dayLabel, formatStamp, upcomingDays } from '../../core/days';
 import { istanbulDate } from '../../core/istanbul';
 import { directionsUrl } from '../../core/deeplink';
@@ -38,6 +39,22 @@ export interface PlaceTarget { id: string; name: string; lat: number; lon: numbe
       @if (dataTime(); as dt) { <p class="muted" data-testid="data-time">{{ i18n.t('place.dataTime', { time: dt }) }}</p> }
     </section>
 
+    @if (hourly().length) {
+      <section class="card">
+        <h2>{{ i18n.t('place.weather') }}</h2>
+        <ol class="wx" data-testid="weather-strip">
+          @for (h of hourly(); track h.time) {
+            <li [attr.aria-label]="h.label">
+              <span class="t num">{{ h.time }}</span>
+              <cs-icon [name]="h.icon" [size]="22" />
+              <b class="num">{{ h.temp }}</b>
+              <span class="w num"><cs-icon class="arrow" name="arrowUp" [size]="12" [style.rotate.deg]="h.windTo" />{{ h.wind }}</span>
+            </li>
+          }
+        </ol>
+      </section>
+    }
+
     @if (sea(); as s) {
       <section class="card">
         <h2>{{ i18n.t('place.sea') }}</h2>
@@ -74,6 +91,11 @@ export interface PlaceTarget { id: string; name: string; lat: number; lon: numbe
     .head h1 { font-size: var(--cs-t-2xl); }
     .actions { display: grid; grid-template-columns: 1fr auto; gap: var(--cs-gap-2); }
     .ticks { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; font-size: var(--cs-t-xs); color: var(--cs-ink-3); font-variant-numeric: tabular-nums; }
+    .wx { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--cs-gap-1); text-align: center; }
+    .wx li { display: grid; justify-items: center; gap: 4px; padding-block: var(--cs-gap-2); border-radius: var(--cs-r-ctl); }
+    .wx li:first-child { background: var(--cs-ground-2); }
+    .wx .t, .wx .w { font-size: var(--cs-t-xs); color: var(--cs-ink-2); }
+    .wx .w { display: inline-flex; align-items: center; gap: 2px; }
     .ticks li { min-block-size: 1.2em; } .ticks .hour { white-space: nowrap; }
     .blocks { display: grid; grid-template-columns: 1fr 1fr; gap: var(--cs-gap-4); }
     .day h3 { font-family: var(--cs-ui); font-size: var(--cs-t-sm); color: var(--cs-ink-2); margin-block-end: 4px; }
@@ -113,6 +135,22 @@ export class PlaceViewComponent {
     if (!probs.length) return this.i18n.t('place.noLive');
     const minutes = Math.round(probs.reduce((a, b) => a + b, 0) * 15);
     return this.i18n.t('place.sunMinutes', { min: minutes });
+  });
+  /** Now and the next five hours at the place: icon, temperature, wind speed and where it blows to. */
+  protected readonly hourly = computed(() => {
+    const live = this.data().live, p = this.target();
+    if (!live || liveExpired(live, this.now())) return [];
+    const loc = this.i18n.locale();
+    const t0 = new Date(Math.floor(this.now().getTime() / 3_600_000) * 3_600_000);
+    return Array.from({ length: 6 }, (_, k) => {
+      const t = new Date(t0.getTime() + k * 3_600_000 + 30 * 60_000);
+      const w = weatherAt(live, p.lat, p.lon, t);
+      const night = sunPosition(t, p.lat, p.lon).elevation < 0;
+      const sky = this.i18n.t(w.precip !== 'none' ? `weather.${w.precip}` : `weather.${w.sky}`);
+      const temp = w.tempC !== null ? this.i18n.t('weather.temp', { t: w.tempC }) : '–';
+      return { time: formatLocal(new Date(t0.getTime() + k * 3_600_000), loc), icon: weatherIcon(w, night), temp,
+        wind: w.windMs.toFixed(0), windTo: (w.windFromDeg + 180) % 360, label: `${temp}, ${sky}, ${this.i18n.t('wind.' + windClass(w.windMs))}` };
+    });
   });
   protected readonly dataTime = computed(() => {
     const t = this.data().live?.issuedAt;

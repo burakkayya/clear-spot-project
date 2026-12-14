@@ -58,3 +58,10 @@ test('data sources list every attribution', async ({ page }) => {
   for (const line of ['© OpenStreetMap contributors', 'ECMWF open data, CC BY 4.0', 'Generated using E.U. Copernicus Marine Service Information'])
     await expect(page.getByText(line)).toBeVisible();
 });
+
+test('place page shows a short hourly weather strip', async ({ page }) => {
+  await page.goto('/place/osm-n1002');
+  const strip = page.getByTestId('weather-strip').getByRole('listitem');
+  await expect(strip).toHaveCount(6);
+  await expect(strip.first()).toContainText('°');
+});

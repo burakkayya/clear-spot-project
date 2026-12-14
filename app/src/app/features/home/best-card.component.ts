@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatLocal, moonIllumination, type Mode, type Recommendation } from '@clearspot/engine';
+import { formatLocal, moonIllumination, sunPosition, weatherAt, type LiveData, type Mode, type Recommendation } from '@clearspot/engine';
+import { weatherIcon, weatherLine } from '../../core/weather-text';
 import { directionsUrl } from '../../core/deeplink';
 import { FeedbackService } from '../../core/feedback.service';
 import { I18nService } from '../../core/i18n.service';
@@ -17,18 +18,22 @@ import { LightRibbonComponent } from '../../shared/light-ribbon.component';
     <a class="place" [routerLink]="['/place', r.spot.id]">
       <h2>{{ name() }}</h2>
       <span class="meta">{{ i18n.t('kind.' + r.spot.kind) }} · <span class="num">{{ i18n.t('home.travel', { range: i18n.range(r.travelMin[0], r.travelMin[1]) }) }}</span>
-        @if (r.spot.access === 'boat') { · {{ i18n.t('access.boat') }} } @else if (r.spot.accessWalkMin) { · {{ i18n.t('access.walk', { min: r.spot.accessWalkMin }) }} }</span>
+        @if (r.reach !== 'car') { · <span class="reach"><cs-icon [name]="r.reach === 'boat' ? 'boat' : 'walk'" [size]="14" />{{ i18n.t('reach.' + r.reach) }}</span> }
+        @else if (r.spot.accessWalkMin) { · {{ i18n.t('access.walk', { min: r.spot.accessWalkMin }) }} }</span>
     </a>
+    @if (weather(); as w) { <p class="wx" data-testid="weather"><cs-icon [name]="w.icon" [size]="16" /><span class="num">{{ w.text }}</span></p> }
     <cs-light-ribbon [probs]="ribbon()" [mode]="mode()" [label]="windowText()" />
     <p class="window">{{ windowText() }}</p>
     <p class="facts">
       @if (mode() === 'night') { <span class="num prob">{{ i18n.t('home.nightClear', { p: pct() }) }}</span> · {{ i18n.t('home.moon', { m: moon() }) }} }
-      @else if (mode() === 'sea' && r.sea) { {{ seaLine() }} } @else {
+      @else if (mode() === 'sea' && r.sea) { {{ seaLine() }} }
+      @else if (mode() === 'shade') { <span class="num prob">{{ i18n.t('shade.cover', { p: r.spot.shade ?? 0 }) }}</span> · {{ i18n.t('comfort.label', { c: i18n.t('comfort.' + r.comfortClass) }) }} }
+      @else if (mode() === 'wind') { <span class="num prob">{{ windText() }}</span> } @else {
         <span class="num prob">{{ i18n.t('home.prob', { p: pct() }) }}</span> · {{ i18n.t('comfort.label', { c: i18n.t('comfort.' + r.comfortClass) }) }}
         @if (r.aboveFog) { · <span class="chip">{{ i18n.t('home.aboveFog') }}</span> }
       }
     </p>
-    <a class="go" [class.sea]="mode() === 'sea'" [class.night]="mode() === 'night'" [href]="go()" target="_blank" rel="noopener" (click)="feedback.remember(r.spot.id, r.spot.lat, r.spot.lon)"><cs-icon name="navigation" [size]="18" />{{ i18n.t('home.go') }}</a>
+    <a class="go" [class.sea]="mode() === 'sea'" [class.night]="mode() === 'night'" [class.shade]="mode() === 'shade'" [class.wind]="mode() === 'wind'" [href]="go()" target="_blank" rel="noopener" (click)="feedback.remember(r.spot.id, r.spot.lat, r.spot.lon)"><cs-icon name="navigation" [size]="18" />{{ i18n.t('home.go') }}</a>
   `,
   styles: `
     :host { display: grid; gap: var(--cs-gap-2); }
@@ -49,6 +54,11 @@ import { LightRibbonComponent } from '../../shared/light-ribbon.component';
     .go:active { transform: translateY(1px); }
     .go.sea { background: var(--cs-sea-deep); color: #fff; box-shadow: 0 4px 14px rgb(11 103 100 / 0.3); }
     .go.night { background: var(--cs-night); color: #f4efe2; box-shadow: 0 4px 14px rgb(30 41 66 / 0.35); }
+    .go.shade { background: var(--cs-shade); color: #fff; box-shadow: 0 4px 14px rgb(70 90 30 / 0.3); }
+    .go.wind { background: var(--cs-wind); color: #fff; box-shadow: 0 4px 14px rgb(150 70 30 / 0.3); }
+    .go:not(.sea, .night, .shade, .wind) { color: #2a241c; }
+    .reach { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; color: var(--cs-ink); }
+    .wx { display: flex; align-items: center; gap: 6px; font-size: var(--cs-t-sm); color: var(--cs-ink-2); }
     :host-context([dir='rtl']) .go cs-icon { transform: scaleX(-1); }
   `,
 })
@@ -58,6 +68,21 @@ export class BestCardComponent {
   readonly rec = input.required<Recommendation>();
   readonly mode = input<Mode>('sun');
   readonly minutes = input<number | null>(null);
+  readonly live = input<LiveData | null>(null);
+
+  /** Weather at the place on arrival, in one line. */
+  protected readonly weather = computed(() => {
+    const l = this.live(), r = this.rec();
+    if (!l) return null;
+    const w = weatherAt(l, r.spot.lat, r.spot.lon, r.arrival);
+    const night = sunPosition(r.arrival, r.spot.lat, r.spot.lon).elevation < 0;
+    return { icon: weatherIcon(w, night), text: weatherLine(w, (k, p) => this.i18n.t(k, p)) };
+  });
+  protected readonly windText = computed(() => {
+    const r = this.rec(), l = this.live();
+    const open = l ? weatherAt(l, r.spot.lat, r.spot.lon, r.arrival).windMs : r.windLocal / 0.7;
+    return this.i18n.t('wind.here', { v: r.windLocal.toFixed(1), w: (open * 0.7).toFixed(1) });
+  });
 
   protected readonly name = computed(() => {
     const n = this.rec().spot.name as Record<string, string | undefined>;
@@ -69,6 +94,8 @@ export class BestCardComponent {
     const r = this.rec();
     if (this.mode() === 'sea' && r.sea) return new Array(6).fill(r.sea.clarity / 100);
     if (this.mode() === 'night') return new Array(6).fill(r.prob);
+    if (this.mode() === 'shade') return new Array(6).fill((r.spot.shade ?? 0) / 100);
+    if (this.mode() === 'wind') return new Array(6).fill(r.windRegime === 'shelter' ? Math.max(0, 1 - r.windLocal / 6) : Math.max(0, 1 - Math.abs(r.windLocal - 4) / 4));
     const n = 6;
     return Array.from({ length: n }, (_, k) => {
       const t = r.arrival.getTime() + k * 15 * 60_000;
@@ -77,12 +104,15 @@ export class BestCardComponent {
   });
   protected readonly headline = computed(() => {
     const m = this.minutes() ?? Math.round((this.rec().travelMin[0] + this.rec().travelMin[1]) / 2);
-    return this.i18n.t(this.mode() === 'sea' ? 'home.seaAway' : this.mode() === 'night' ? 'home.nightAway' : 'home.sunAway', { min: m });
+    const r = this.rec();
+    const key = { sun: 'home.sunAway', shade: 'home.shadeAway', sea: 'home.seaAway', night: 'home.nightAway',
+      wind: r.windRegime === 'shelter' ? 'home.shelterAway' : 'home.breezeAway' }[this.mode()];
+    return this.i18n.t(key, { min: m });
   });
   protected readonly windowText = computed(() => {
     const r = this.rec();
     const loc = this.i18n.locale();
-    if (this.mode() === 'sea' || this.mode() === 'night') return this.i18n.t('home.arrive', { time: formatLocal(r.arrival, loc) });
+    if (this.mode() !== 'sun') return this.i18n.t('home.arrive', { time: formatLocal(r.arrival, loc) });
     return r.window ? this.i18n.t('home.window', { span: this.i18n.range(formatLocal(r.window[0], loc), formatLocal(r.window[1], loc)) }) : this.i18n.t('home.noWindow');
   });
   protected readonly seaLine = computed(() => {

@@ -139,3 +139,50 @@ test('alternative rows show a bare percentage so place names keep their room', a
   const val = page.locator('.alts .alt-val').first();
   await expect(val).toHaveText(/^%\d+$/);
 });
+
+test('five modes in the agreed order', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T09:20:00Z'));
+  await serveFixtures(page, both({ sun: 95 }));
+  await page.goto('/');
+  await expect(page.getByRole('radio')).toHaveCount(5);
+  const names = await page.getByRole('radio').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+  expect(names).toEqual(['Güneş', 'Gölge', 'Deniz', 'Rüzgar', 'Gece']);
+});
+
+test('shade mode on a cool day says shade is not needed', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T09:20:00Z'));
+  await serveFixtures(page, both({ sun: 95, t2m: 6 }));
+  await page.goto('/');
+  await page.getByRole('radio', { name: 'Gölge' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hava serin, gölge aramana gerek yok');
+});
+
+test('wind mode on a calm day says so', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T09:20:00Z'));
+  await serveFixtures(page, both({ sun: 95, t2m: 6, wind: 1 }));
+  await page.goto('/');
+  await page.getByRole('radio', { name: 'Rüzgar' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rüzgâr zaten hafif, her yer sakin');
+});
+
+test('wind mode on a cold windy day looks for shelter', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T09:20:00Z'));
+  await serveFixtures(page, both({ sun: 95, t2m: 4, wind: 9, windFrom: 0 }));
+  await page.goto('/');
+  await page.getByRole('radio', { name: 'Rüzgar' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('korunaklı');
+});
+
+test('the best card carries a one-line weather reading', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T09:20:00Z'));
+  await serveFixtures(page, both({ sun: 95, t2m: 9, wind: 3 }));
+  await page.goto('/');
+  await expect(page.getByTestId('weather')).toHaveText(/9°.*açık.*rüzgâr/i);
+});
+
+test('places without a road route stay, labelled walk-only', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T09:20:00Z'));
+  await serveFixtures(page, { ...both({ sun: 95 }), 'v1/travel/t39_32.bin.gz': Buffer.alloc(20 * 20 * 3, 255) });
+  await page.goto('/');
+  await expect(page.getByTestId('best-card')).toContainText('Yalnız yürüyerek');
+});

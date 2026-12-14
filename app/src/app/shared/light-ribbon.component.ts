@@ -14,13 +14,16 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     :host { --lit: var(--cs-sun); --unlit: #e6dccb; }
     :host(.sea) { --lit: var(--cs-sea); --unlit: #dfe7e2; }
     :host(.night) { --lit: var(--cs-night); --unlit: #dcd8e6; }
+    :host(.shade) { --lit: var(--cs-shade); --unlit: #e3e4d2; }
+    :host(.wind) { --lit: var(--cs-wind); --unlit: #eadccf; }
+    :host-context([data-theme='dark']) { --unlit: #3a342a; }
     :host-context([dir='rtl']) .cells { direction: rtl; }
   `,
-  host: { '[class.sea]': "mode() === 'sea'", '[class.night]': "mode() === 'night'" },
+  host: { '[class]': 'mode()' },
 })
 export class LightRibbonComponent {
   readonly probs = input<number[]>([]);
-  readonly mode = input<'sun' | 'sea' | 'night'>('sun');
+  readonly mode = input<'sun' | 'shade' | 'sea' | 'wind' | 'night'>('sun');
   readonly label = input('');
   protected readonly cells = computed(() => this.probs().map((p) => Math.max(0, Math.min(1, p))));
 }

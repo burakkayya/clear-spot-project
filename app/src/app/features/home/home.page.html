@@ -24,7 +24,7 @@
       @if (reco.expired()) {
         <div class="empty" data-testid="expired"><h1 class="headline">{{ t('home.expired') }}</h1></div>
       } @else if (reco.best(); as best) {
-        <cs-best-card data-testid="best-card" [rec]="best" [mode]="reco.mode()" />
+        <cs-best-card data-testid="best-card" [rec]="best" [mode]="reco.mode()" [live]="reco.live()" />
         @if (reco.alternatives().length) {
           <h3 class="alt-title">{{ t('home.alternatives') }}</h3>
           <ul class="alts">
@@ -32,7 +32,7 @@
               <li><a [routerLink]="['/place', r.spot.id]">
                 <span class="alt-name">{{ spotLabel(r) }}</span>
                 <span class="alt-meta num">{{ t('home.travel', { range: i18n.range(r.travelMin[0], r.travelMin[1]) }) }}</span>
-                <span class="alt-val num">{{ reco.mode() === 'sea' && r.sea ? t(r.sea.lineKeys[0]) : t('pct', { p: pct(r.prob) }) }}</span>
+                <span class="alt-val num">{{ altValue(r) }}</span>
               </a></li>
             }
           </ul>
@@ -49,6 +49,10 @@
             <h1 class="headline">{{ t(reco.hasNight() ? 'home.noStars' : 'home.noNight') }}</h1>
           } @else if (reco.mode() === 'sea') {
             <h1 class="headline">{{ t('home.noSea') }}</h1>
+          } @else if (reco.mode() === 'shade') {
+            <h1 class="headline">{{ t(reco.anyHot() ? 'home.noShade' : 'home.noHeat') }}</h1>
+          } @else if (reco.mode() === 'wind') {
+            <h1 class="headline">{{ t(reco.windCalm() ? 'home.windCalm' : reco.recs()[0]?.windRegime === 'breeze' ? 'home.noBreeze' : 'home.noShelter') }}</h1>
           } @else {
             <h1 class="headline">{{ t('home.noSun') }}</h1>
             <p>{{ t('home.noSunHint') }}</p>

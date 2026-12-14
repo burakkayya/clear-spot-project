@@ -1,7 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { formatLocal, type Recommendation } from '@clearspot/engine';
+import { formatLocal, type Mode, type Recommendation } from '@clearspot/engine';
 import { formatStamp } from '../../core/days';
 import { istanbulDate } from '../../core/istanbul';
 import { DataService } from '../../core/data.service';
@@ -36,7 +36,7 @@ export class HomePage implements OnInit {
     return this.reco.recs().slice(0, 60).map((r, i) => ({
       id: r.spot.id, lat: r.spot.lat, lon: r.spot.lon, rank: i + 1, kind: mode,
       name: (r.spot.name as Record<string, string | undefined>)[this.i18n.lang() === 'zh-Hans' ? 'zh' : this.i18n.lang()] ?? r.spot.name.default,
-      value: mode === 'sea' && r.sea ? r.sea.clarity / 100 : mode === 'night' ? r.prob : r.sunnyMinutes / 90,
+      value: pointValue(r, mode),
     }));
   });
   protected readonly staleTime = computed(() => {
@@ -44,6 +44,13 @@ export class HomePage implements OnInit {
     if (!t || (this.reco.freshness() !== 'stale' && !this.reco.fromCache() && !this.reco.expired())) return null;
     return istanbulDate(t) === istanbulDate() ? formatLocal(t, this.i18n.locale()) : formatStamp(t, this.i18n.locale());
   });
+  protected readonly altValue = (r: Recommendation) => {
+    const mode = this.reco.mode();
+    if (mode === 'sea' && r.sea) return this.t(r.sea.lineKeys[0]);
+    if (mode === 'wind') return `${r.windLocal.toFixed(1)} m/s`;
+    if (mode === 'shade') return this.t('pct', { p: r.spot.shade ?? 0 });
+    return this.t('pct', { p: this.pct(r.prob) });
+  };
   protected readonly spotLabel = (r: Recommendation) =>
     (r.spot.name as Record<string, string | undefined>)[this.i18n.lang() === 'zh-Hans' ? 'zh' : this.i18n.lang()] ?? r.spot.name.default;
 
@@ -65,5 +72,16 @@ export class HomePage implements OnInit {
   protected spotName(id: string): string {
     const r = this.reco.recs().find((x) => x.spot.id === id);
     return r ? r.spot.name.default : id;
+  }
+}
+
+/** 0–1 strength of a place's disc on the map for the active mode. */
+export function pointValue(r: Recommendation, mode: Mode): number {
+  switch (mode) {
+    case 'sea': return r.sea ? r.sea.clarity / 100 : 0;
+    case 'night': return r.prob;
+    case 'shade': return (r.spot.shade ?? 0) / 100;
+    case 'wind': return r.windRegime === 'shelter' ? Math.max(0, 1 - r.windLocal / 6) : Math.max(0, 1 - Math.abs(r.windLocal - 4) / 4);
+    default: return Math.min(1, r.sunnyMinutes / 90);
   }
 }

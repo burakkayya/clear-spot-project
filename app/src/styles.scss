@@ -24,6 +24,10 @@
   --cs-olive: #a7b386;
   --cs-cloud: #b8afa0;
   --cs-night: #1e2942;
+  --cs-shade: #56702e;      /* olive canopy: Gölge */
+  --cs-shade-soft: #dfe6c8;
+  --cs-wind: #b4582c;       /* terracotta lodos: Rüzgar */
+  --cs-wind-soft: #f3d9c8;
   /* state */
   --cs-danger: #a93c29;
   --cs-warn: #a86509;
@@ -52,6 +56,32 @@
   --cs-gap-6: 32px;
   --cs-ease: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: light;
+}
+
+/* Evening: the same limestone world after sunset — warm umber ground, lamplit ink, the hues kept as light sources. */
+:root[data-theme='dark'] {
+  --cs-ground: #1c1914;
+  --cs-ground-2: #2a251d;
+  --cs-card: #24201a;
+  --cs-line: #3d362b;
+  --cs-ink: #f2eadb;
+  --cs-ink-2: #cdc2ad;
+  --cs-ink-3: #a39882;
+  --cs-sun-soft: #4d3e12;
+  --cs-sun-deep: #f4cf5c;
+  --cs-sea-soft: #123a3a;
+  --cs-sand: #4a3f2a;
+  --cs-cloud: #6d6556;
+  --cs-night: #34446b;
+  --cs-shade: #6e8a3c;
+  --cs-shade-soft: #2f3a1e;
+  --cs-wind: #c8693a;
+  --cs-wind-soft: #4a2a1a;
+  --cs-warn: #e0a24a;
+  --cs-focus: #5fd0c6;
+  --cs-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 28px rgb(0 0 0 / 0.45);
+  --cs-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35), 0 3px 10px rgb(0 0 0 / 0.3);
+  color-scheme: dark;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
