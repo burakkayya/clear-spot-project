@@ -27,7 +27,9 @@ docker compose --profile pipeline up -d pipeline   # long-running scheduler (liv
 
 Map tiles: `infra/planetiler/build.sh` (Turkey, ~20 min, 6 GB RAM).
 
-The scheduler runs the monthly jobs (`static`, `travel`, `climate`, `terrain`) in a side thread so live updates keep their 10-minute rhythm, and prunes the ECMWF GRIB cache (48 h) and the forecast archive (120 days) every night.
+The scheduler runs the monthly jobs (`static`, `travel`, `climate`, `terrain`) in a side thread so live updates keep their 10-minute rhythm, retries a failed `sea` run on the next loop, and prunes the ECMWF GRIB cache (48 h) and the forecast archive (365 days) every night. Nightly `verify` pools the last 7 verified days per tile (`data/verify/daily.json`) and adds the anonymous feedback counts to `metrics.json`.
+
+Feedback API behind a reverse proxy: set `CLEARSPOT_TRUSTED_PROXIES` (comma-separated peer addresses) so the rate limit keys on `X-Forwarded-For`; the keys live in memory only.
 
 Host cron (outside the pipeline container):
 
@@ -55,6 +57,13 @@ cd app && npx cap sync android && cd android && JAVA_HOME="C:\Program Files\Java
 ```
 
 The Android emulator reaches the host as `10.0.2.2` (see `app/src/app/core/config.ts`). Override endpoints in production with `window.__CLEARSPOT_CONFIG__` or by editing `config.ts`.
+
+## Map glyphs and the background runner
+
+- Map label glyphs (`app/public/fonts/cs-regular|cs-semibold`, Latin/Cyrillic + Arabic) are generated from OFL fonts:
+  `PYTHONPATH=pipeline python -c "from pathlib import Path; from clearspot.glyphs import build; build(Path('app/public/fonts'), 'cs-regular', Path('OpenSans-Regular.ttf'), Path('NotoSansArabic-Regular.ttf'))"` (same for `cs-semibold`). CJK is drawn by the device font. The Arabic RTL plugin ships as `vendor/mapbox-gl-rtl-text.js`.
+- Saved-place notifications run in `@capacitor/background-runner` (`app/src/runner/background.ts`, bundled by `npm run prebuild` into `public/runners/background.js`). The app syncs saved places and texts to it and asks for a check on start/resume; Android also runs it about hourly. Force a run on a device: `adb shell cmd jobscheduler run -f app.clearspot <job id>` (find it with `adb shell dumpsys jobscheduler | grep app.clearspot`).
+- Android builds: release `npx cap sync android` (https only); emulator/dev `CS_DEV=1 npx cap sync android` (allows the plain-http local data server).
 
 ## Data layout
 

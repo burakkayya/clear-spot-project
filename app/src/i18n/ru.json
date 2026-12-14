@@ -118,7 +118,7 @@
  "plan.blocks": "{name} завтра: лучшие часы {span}",
  "plan.morning": "Сегодня в {name}: {span}",
  "notify.channel": "Сохранённые места",
- "site.cityTitle": "Где сегодня солнце в {city}?",
+ "site.cityTitle": "Солнечные места: {city}",
  "site.covesTitle": "Самые прозрачные бухты {city} сегодня",
  "site.climateTitle": "{city} по месяцам: солнце и море",
  "site.desc": "Солнечные, защищённые от ветра места и прозрачная вода в {city} — и сколько удовольствия тебя ждёт по приезде.",

@@ -32,7 +32,7 @@
               <li><a [routerLink]="['/place', r.spot.id]">
                 <span class="alt-name">{{ spotLabel(r) }}</span>
                 <span class="alt-meta num">{{ t('home.travel', { range: i18n.range(r.travelMin[0], r.travelMin[1]) }) }}</span>
-                <span class="alt-val num">{{ reco.mode() === 'sea' && r.sea ? t(r.sea.lineKeys[0]) : t('home.prob', { p: pct(r.prob) }) }}</span>
+                <span class="alt-val num">{{ reco.mode() === 'sea' && r.sea ? t(r.sea.lineKeys[0]) : t('pct', { p: pct(r.prob) }) }}</span>
               </a></li>
             }
           </ul>

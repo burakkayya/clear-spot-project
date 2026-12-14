@@ -118,7 +118,7 @@
  "plan.blocks": "{name} morgen: beste Stunden {span}",
  "plan.morning": "Heute in {name}: {span}",
  "notify.channel": "Gespeicherte Orte",
- "site.cityTitle": "Wo scheint heute in {city} die Sonne?",
+ "site.cityTitle": "Sonnige Orte in {city}",
  "site.covesTitle": "Die klarsten Buchten in {city} heute",
  "site.climateTitle": "{city} Monat für Monat: Sonne und Meer",
  "site.desc": "Sonnige, windgeschützte Orte und klares Wasser in {city} – und wie viel schöne Zeit du dort hast.",

@@ -131,3 +131,11 @@ test('no accuracy badge while verification is pending', async ({ page }) => {
   await expect(page.getByTestId('best-card')).toBeVisible();
   await expect(page.getByTestId('verify-badge')).toHaveCount(0);
 });
+
+test('alternative rows show a bare percentage so place names keep their room', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T09:20:00Z'));
+  await serveFixtures(page, both({ sun: 95 }));
+  await page.goto('/');
+  const val = page.locator('.alts .alt-val').first();
+  await expect(val).toHaveText(/^%\d+$/);
+});

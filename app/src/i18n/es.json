@@ -118,7 +118,7 @@
  "plan.blocks": "{name} mañana: mejores horas {span}",
  "plan.morning": "Hoy en {name}: {span}",
  "notify.channel": "Lugares guardados",
- "site.cityTitle": "¿Dónde está el sol hoy en {city}?",
+ "site.cityTitle": "Lugares soleados en {city}",
  "site.covesTitle": "Las calas más claras hoy en {city}",
  "site.climateTitle": "{city} mes a mes: sol y mar",
  "site.desc": "Rincones soleados, al abrigo del viento y agua clara en {city}, y cuánto lo disfrutarás al llegar.",

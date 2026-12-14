@@ -1,4 +1,4 @@
-import { fitPadding, mapStyle, relabel } from './map-style';
+import { fitPadding, mapStyle, relabel, spotLabelLayer } from './map-style';
 
 describe('map style', () => {
   it('uses the bundled ClearSpot glyphs (Latin, Cyrillic, Arabic) instead of the demo server', () => {
@@ -20,6 +20,12 @@ describe('map style', () => {
     expect(fitPadding(true, false, 800).left).toBe(460);
     expect(fitPadding(true, true, 800).right).toBe(460);
     expect(fitPadding(true, true, 800).left).toBe(60);
-    expect(fitPadding(false, true, 800).bottom).toBe(400);
+    expect(fitPadding(false, true, 800).bottom).toBe(448); // sheet up to 52 % + margin
+  });
+});
+
+describe('spot labels', () => {
+  it('use a bundled font stack', () => {
+    expect((spotLabelLayer().layout as any)['text-font']).toEqual(['cs-semibold']);
   });
 });

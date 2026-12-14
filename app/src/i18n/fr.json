@@ -118,7 +118,7 @@
  "plan.blocks": "{name} demain : meilleures heures {span}",
  "plan.morning": "Aujourd'hui à {name} : {span}",
  "notify.channel": "Lieux enregistrés",
- "site.cityTitle": "Où est le soleil à {city} aujourd'hui ?",
+ "site.cityTitle": "Endroits ensoleillés à {city}",
  "site.covesTitle": "Les criques les plus claires à {city} aujourd'hui",
  "site.climateTitle": "{city} mois par mois : soleil et mer",
  "site.desc": "Les coins ensoleillés, abrités du vent et l'eau claire à {city}, et le bon temps qui t'attend à l'arrivée.",

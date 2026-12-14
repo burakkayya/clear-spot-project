@@ -18,14 +18,14 @@ Kod tarafında planın tüm modülleri çalışır durumda (bkz. `docs/RUNBOOK.m
 5. **Cloudflare hesabı + R2 bucket + API token** → `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`. Veri hattı anahtarı görünce otomatik R2'ye yazar.
 6. **Alan adı al** ve `CLEARSPOT_SITE_URL` değerini gir; siteyi Cloudflare Pages'e (`app/dist/app/browser`) bağla. Uygulamanın veri adresini (`app/src/app/core/config.ts` → `dataBaseUrl`, `photonUrl`, `apiBaseUrl`) gerçek HTTPS adreslere çevirmem için adresleri bana ver.
 7. **Tüm Türkiye toplu işi** (VPS'te bir kez, sonra aylık): `clearspot static --tiles all`, `travel --tiles all`, `terrain --tiles all`, `climate --tiles all` (10 yıl için `CLEARSPOT_CLIMATE_YEARS=2015,...,2024`). Pilot dışındaki 124 karo için gerekli; süre tahmini ~1 gün. Ardından VPS'e iki cron satırı ekle (`docs/RUNBOOK.md` → Host cron): günlük site yenileme (`scripts/rebuild-site.sh`) ve aylık OSM/harita/rota/arama tazeleme (`scripts/monthly-host.sh`).
-8. **Harita yazı fontlarını kendi sunucuna al**: şu an MapLibre demo glyph sunucusu kullanılıyor (`app/src/app/features/map/map-style.ts`). Font PBF'leri R2'ye koyalım (ben hazırlarım, yükleme senin hesabınla).
+8. **API'nin önündeki proxy'yi bildir**: geri bildirim API'si Caddy/Cloudflare arkasında çalışacaksa proxy'nin iç adresini `CLEARSPOT_TRUSTED_PROXIES` olarak `.env`'e yaz; yoksa tüm kullanıcılar tek kişi sayılır ve dakikada 30 istek sınırına birlikte takılırlar. (Harita fontları artık uygulamanın içinde; ayrı font sunucusu gerekmiyor.)
 
 ## 3. Mağazalar ve cihazlar (Şubat 2027 kapalı beta)
 
 9. **Google Play Console** hesabı (25 $ tek sefer) ve **imza anahtarı** (`keystore`; parolası sende kalmalı). Kapalı test kanalına `app-release.aab` yükleme.
 10. **Apple Developer Program** (99 $/yıl). **iOS derlemesi Mac gerektirir**: Mac'te `cd app && npm ci && npx cap sync ios && npx cap open ios`, Xcode'da imza ve TestFlight.
-11. **Firebase projesi** (isteğe bağlı): uygulama kapalıyken "yeni veri geldi" sessiz bildirimi için FCM; `google-services.json` gerekir. Şu an bildirimler uygulama açılınca/öne gelince cihazda üretiliyor.
-12. **Gerçek cihazda test**: bildirim izni, Android widget'ı ana ekrana ekleme, başka harita uygulamasından "paylaş/aç" ile konum gönderme.
+11. **Firebase projesi** (isteğe bağlı): Android artık uygulama kapalıyken saatte bir kayıtlı yerleri kendisi kontrol ediyor (Background Runner). FCM yalnızca "yeni veri geldi" anında uyandırma için gerekir; `google-services.json` ister.
+12. **Gerçek cihazda test**: bildirim izni, Android widget'ı ana ekrana ekleme, başka harita uygulamasından "paylaş/aç" ile konum gönderme, uygulama kapalıyken saatlik kontrol (pil tasarrufu modunda Android bunu geciktirebilir). Yayın derlemesini `CS_DEV` olmadan al: `npx cap sync android` (geliştirme/emülatör derlemesi `CS_DEV=1 npx cap sync android`).
 
 ## 4. Hukuk, metin, şirket
 
@@ -39,4 +39,4 @@ Kod tarafında planın tüm modülleri çalışır durumda (bkz. `docs/RUNBOOK.m
 17. **Pilot kullanıcılar**: Ankara'da 100–300 beta kullanıcısı (Şubat 2027), Muğla kıyısında yaz betası.
 18. **Doğruluk yatırımları**: 3–5 gökyüzü kamerası (Raspberry Pi), en çok önerilen noktalar için OpenFOAM CFD rüzgar tabloları, koylar için SWAN dalga tabloları (kod bu tabloları doğrudan alacak şekilde hazır).
 19. **Sürüm yükseltme**: makinedeki Node 22.21 → 24 olursa Angular 22 ve Capacitor 9'a geçebiliriz (şu an Angular 21 + Capacitor 7).
-20. **impeccable kurulum uyarısı**: `/impeccable doctor` komutunu çalıştırıp kancaları onar; tasarım denetimi her düzenlemede otomatik çalışsın.
+20. **impeccable**: tasarım denetim kancası kuruldu (`.claude/settings.local.json`). Claude Code'u bu klasörde yeniden açınca etkin olur.

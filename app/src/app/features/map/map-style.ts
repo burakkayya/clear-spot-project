@@ -1,4 +1,4 @@
-import type { StyleSpecification } from 'maplibre-gl';
+import type { StyleSpecification, SymbolLayerSpecification } from 'maplibre-gl';
 
 /** Label expression: the UI language's OSM name, then Latin, then the local name. */
 export const labelName = (lang: string) => ['coalesce', ['get', `name:${lang === 'zh-Hans' ? 'zh' : lang}`], ['get', 'name:latin'], ['get', 'name']];
@@ -48,6 +48,13 @@ export function relabel(map: { getLayer(id: string): unknown; setLayoutProperty(
 
 /** Fit padding: on wide screens the sheet sits at the reading start (left, or right in RTL); on phones it covers the lower half. */
 export function fitPadding(wide: boolean, rtl: boolean, height: number): { top: number; bottom: number; left: number; right: number } {
-  if (!wide) return { top: 130, bottom: height * 0.5, left: 40, right: 40 };
+  if (!wide) return { top: 130, bottom: Math.round(height * 0.52) + 32, left: 40, right: 40 }; // sheet is up to 52dvh
   return { top: 90, bottom: 60, left: rtl ? 60 : 460, right: rtl ? 460 : 60 };
+}
+
+/** Names of the top places under their discs (bundled glyphs, like the base map). */
+export function spotLabelLayer(): SymbolLayerSpecification {
+  return { id: 'spot-label', type: 'symbol', source: 'spots', filter: ['any', ['<=', ['get', 'rank'], 3], ['get', 'sel']],
+    layout: { 'text-field': ['get', 'name'], 'text-font': ['cs-semibold'], 'text-size': 12, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-optional': true },
+    paint: { 'text-color': '#2a241c', 'text-halo-color': '#fffbf2', 'text-halo-width': 1.6 } };
 }

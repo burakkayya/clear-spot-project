@@ -119,7 +119,7 @@
  "plan.blocks": "{name} tomorrow: best hours {span}",
  "plan.morning": "Today at {name}: {span}",
  "notify.channel": "Saved places",
- "site.cityTitle": "Where is the sun in {city} today?",
+ "site.cityTitle": "Sunny spots in {city}",
  "site.covesTitle": "Clearest coves in {city} today",
  "site.climateTitle": "{city} month by month: sun and sea",
  "site.desc": "Sunny, wind-sheltered and clear-water spots in {city} right now, and how much good time you'll have when you get there.",

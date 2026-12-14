@@ -118,7 +118,7 @@
  "plan.blocks": "{name} yarın: en iyi saatler {span}",
  "plan.morning": "Bugün {name}: {span}",
  "notify.channel": "Kayıtlı yerler",
- "site.cityTitle": "{city} bugün güneş nerede?",
+ "site.cityTitle": "{city} güneşli yerler",
  "site.covesTitle": "{city} bugün en berrak koylar",
  "site.climateTitle": "{city} ay ay güneş ve deniz",
  "site.desc": "{city} şu an güneşli, rüzgarsız ve berrak yerler; oraya varınca ne kadar keyifli vakit geçireceğin.",

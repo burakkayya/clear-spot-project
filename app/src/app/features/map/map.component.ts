@@ -2,7 +2,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, effect
 import type { FeatureCollection } from 'geojson';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import type { Overlay } from '../../core/reco.service';
-import { fitPadding, mapStyle, relabel } from './map-style';
+import { fitPadding, mapStyle, relabel, spotLabelLayer } from './map-style';
 
 export interface MapPoint { id: string; lat: number; lon: number; name: string; value: number; rank: number; kind: 'sun' | 'sea' | 'night' }
 
@@ -59,9 +59,7 @@ export class MapComponent {
             'night', ['interpolate', ['linear'], ['get', 'value'], 0, '#c9c4d6', 0.5, '#6f7bab', 1, '#1e2942'],
             ['interpolate', ['linear'], ['get', 'value'], 0, '#b8afa0', 0.45, '#f6dc8a', 1, '#f2b90f']],
           'circle-stroke-color': ['case', ['get', 'sel'], '#2a241c', '#fffbf2'], 'circle-stroke-width': ['case', ['get', 'sel'], 2.5, 1.75] } });
-        map.addLayer({ id: 'spot-label', type: 'symbol', source: 'spots', filter: ['any', ['<=', ['get', 'rank'], 3], ['get', 'sel']],
-          layout: { 'text-field': ['get', 'name'], 'text-font': ['Open Sans Semibold'], 'text-size': 12, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-optional': true },
-          paint: { 'text-color': '#2a241c', 'text-halo-color': '#fffbf2', 'text-halo-width': 1.6 } });
+        map.addLayer(spotLabelLayer());
         map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 7, 'circle-color': '#0b6764', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
         map.on('click', 'spot-dot', (e) => { const id = e.features?.[0]?.properties?.['id']; if (id) this.pick.emit(String(id)); });
         map.on('mouseenter', 'spot-dot', () => (map.getCanvas().style.cursor = 'pointer'));
@@ -71,6 +69,9 @@ export class MapComponent {
         const cancel = () => { if (timer) clearTimeout(timer); timer = null; };
         map.on('touchstart', (e) => { cancel(); if (e.points.length === 1) timer = setTimeout(() => this.longPress.emit({ lat: e.lngLat.lat, lon: e.lngLat.lng }), 650); });
         map.on('touchmove', cancel); map.on('touchend', cancel); map.on('touchcancel', cancel);
+        // Captures and tests wait for this instead of guessing how long tiles take.
+        map.on('idle', () => this.el().nativeElement.setAttribute('data-map-idle', ''));
+        map.on('movestart', () => this.el().nativeElement.removeAttribute('data-map-idle'));
         this.ready = true;
         this.syncOverlays();
         this.fit();

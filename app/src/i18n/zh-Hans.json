@@ -118,7 +118,7 @@
  "plan.blocks": "{name} 明天：最佳时段 {span}",
  "plan.morning": "今天在 {name}：{span}",
  "notify.channel": "收藏的地点",
- "site.cityTitle": "今天{city}哪里有阳光？",
+ "site.cityTitle": "{city}的阳光去处",
  "site.covesTitle": "今天{city}最清澈的海湾",
  "site.climateTitle": "{city}逐月看阳光与大海",
  "site.desc": "{city}此刻晴朗、避风、海水清澈的地方，以及你到达后能享受多少好时光。",

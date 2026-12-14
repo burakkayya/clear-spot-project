@@ -118,7 +118,7 @@
  "plan.blocks": "{name} غدًا: أفضل الساعات {span}",
  "plan.morning": "اليوم في {name}: {span}",
  "notify.channel": "الأماكن المحفوظة",
- "site.cityTitle": "أين الشمس في {city} اليوم؟",
+ "site.cityTitle": "أماكن مشمسة في {city}",
  "site.covesTitle": "أصفى الخلجان في {city} اليوم",
  "site.climateTitle": "{city} شهرًا بشهر: الشمس والبحر",
  "site.desc": "أماكن مشمسة ومحمية من الرياح ومياه صافية في {city}، وكم ستستمتع عند وصولك.",
