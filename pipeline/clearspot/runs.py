@@ -28,6 +28,7 @@ from .tiles import grid_coords
 
 log = logging.getLogger(__name__)
 
+ARCHIVE_DIR = __import__('pathlib').Path(__import__('os').environ.get('CLEARSPOT_ARCHIVE', '/data/archive'))
 OPER_SFC = ["tcc", "lcc", "mcc", "hcc", "2t", "10u", "10v", "tp", "ptype"]
 PL_LEVELS = [1000, 925, 850, 700]
 OPER_STEPS = list(range(0, 145, 3)) + list(range(150, 241, 6))
@@ -143,6 +144,11 @@ def run_live(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, r
             fields, extra = layer(tid, times, fields)
             sources += extra
         tile = validate("live", build_live_tile(tid, now, valid_from, fields, hourly, sources))
+        try:
+            from .verify.archive import record
+            record(ARCHIVE_DIR, now, tid, fields["sunProb"])
+        except Exception as exc:  # the archive must never block publishing
+            log.warning("archive failed for %s: %s", tid, exc)
         publisher.put_json_gz(f"v1/live/{tid}.json.gz", tile)
         out[tid] = issued
     update_index(publisher, {t: {"live": issued} for t in out}, _layers(settings), now=now)

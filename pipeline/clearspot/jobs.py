@@ -11,8 +11,6 @@ def _todo(name: str):
 
 
 climate = _todo("climate")
-verify = _todo("verify")
-backtest = _todo("backtest")
 
 
 def static(args, now: datetime) -> None:
@@ -96,3 +94,44 @@ def travel(args, now: datetime) -> None:
         pub.put_bytes_gz(f"v1/travel/{tid}.bin.gz", body)
         update_index(pub, {tid: {"travel": iso(now)}}, {}, now=now)
         log.info("%s: %d origins × %d spots", tid, 400, len(header["dests"]))
+
+
+def _verify_day(day, pub, now) -> dict:
+    from .config import Settings
+    from .runs import ARCHIVE_DIR
+    from .sources import LayerDisabled
+    from .verify import archive, sarah
+    from .verify.compare import compare
+    from .verify.metrics import write_metrics
+
+    try:
+        sdu = sarah.load_sdu(day, Settings.from_env())
+    except LayerDisabled as exc:
+        print(f"verification pending: {exc}")
+        return write_metrics(pub, {}, {}, now=now)
+    by_h, by_t = compare(archive.load(ARCHIVE_DIR, day), sdu)
+    return write_metrics(pub, by_h, by_t, now=now)
+
+
+def verify(args, now: datetime) -> None:
+    """Nightly: compare forecasts issued two days ago with SARAH-3 sunshine duration."""
+    from datetime import timedelta
+
+    from .config import Settings
+    from .publish import get_publisher
+
+    print(_verify_day((now - timedelta(days=2)).date(), get_publisher(Settings.from_env()), now)["status"])
+
+
+def backtest(args, now: datetime) -> None:
+    """Replays the verification over a date range of archived forecasts."""
+    from datetime import date, timedelta
+
+    from .config import Settings
+    from .publish import get_publisher
+
+    pub = get_publisher(Settings.from_env())
+    d, end = date.fromisoformat(args.date_from), date.fromisoformat(args.date_to)
+    while d <= end:
+        print(d, _verify_day(d, pub, now)["status"])
+        d += timedelta(days=1)

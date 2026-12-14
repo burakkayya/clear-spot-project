@@ -24,7 +24,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
     for cmd in COMMANDS:
         s = sub.add_parser(cmd)
-        if cmd not in ("serve-api", "schedule", "verify"):
+        if cmd not in ("serve-api", "schedule", "verify", "backtest"):
             s.add_argument("--tiles", default="pilot")
         if cmd == "backtest":
             s.add_argument("--from", dest="date_from", required=True)
