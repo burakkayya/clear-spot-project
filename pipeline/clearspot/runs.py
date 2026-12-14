@@ -232,3 +232,82 @@ def run_model(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, 
         publisher.put_json_gz(f"v1/model/{tid}.json.gz", validate("model", tile))
     update_index(publisher, {t: {"model": issued} for t in tiles}, {"ecmwf": "ok"}, now=now)
     return {t: issued for t in tiles}
+
+
+def _nearest_valid(da: xr.DataArray, lat: float, lon: float, radius: float = 0.6) -> np.ndarray:
+    """Time series at the nearest grid cell that has sea data (wave fields are NaN over land)."""
+    box = da.sel(latitude=slice(lat - radius, lat + radius), longitude=slice(lon - radius, lon + radius))
+    vals = np.asarray(box.values, float)
+    if vals.size == 0:
+        return np.zeros(da.sizes.get("time", 1))
+    la, lo = np.meshgrid(box["latitude"].values, box["longitude"].values, indexing="ij")
+    ok = ~np.isnan(vals).any(axis=0)
+    if not ok.any():
+        return np.zeros(vals.shape[0])
+    d = (la - lat) ** 2 + (lo - lon) ** 2
+    d[~ok] = np.inf
+    i, j = np.unravel_index(np.argmin(d), d.shape)
+    return vals[:, i, j]
+
+
+def run_sea(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, run: datetime | None = None,
+            publisher: Publisher | None = None, settings: Settings | None = None) -> dict[str, str]:
+    from .export.sea import build_sea_tile
+    from .scoring import sea as S
+    from .terrain.dem import offset
+
+    settings = settings or Settings.from_env()
+    publisher = publisher or get_publisher(settings)
+    now = now.astimezone(timezone.utc)
+    start = now.replace(hour=now.hour - now.hour % 3, minute=0, second=0, microsecond=0)
+    hours = [start + timedelta(hours=3 * k) for k in range(25)]
+    times = pd.DatetimeIndex([_naive(h) for h in hours])
+    run = run or ecmwf.latest_run(now, stream="wave", require_step=72)
+    steps = [s for s in steps_covering(run, times[0], times[-1]) if s <= 144]
+    wave = source(run, steps, ["swh", "mwd", "mwp", "pp1d"], stream="wave")
+    met = source(run, steps, ["10u", "10v", "tp"])
+    series = {k: to_times(wave[k], times) for k in ("swh", "mwp", "pp1d")}
+    rad = np.radians(wave["mwd"])
+    sin_t, cos_t = to_times(np.sin(rad), times), to_times(np.cos(rad), times)
+    u, v = to_times(met["10u"], times), to_times(met["10v"], times)
+    tp = met["tp"]
+    issued = iso(now)
+    done: dict[str, str] = {}
+    for tid in tiles:
+        static = publisher.get_json(f"v1/static/{tid}/spots.json.gz")
+        if not static:
+            continue
+        out: dict[str, dict] = {}
+        for spot in static["spots"]:
+            sea = spot.get("sea")
+            if not sea:
+                continue
+            olat, olon = (float(x) for x in offset(spot["lat"], spot["lon"], sea["normalDeg"], 2000.0))
+            hs_off = np.nan_to_num(_nearest_valid(series["swh"], olat, olon))
+            period = np.nan_to_num(_nearest_valid(series["mwp"], olat, olon), nan=5.0)
+            peak = np.nan_to_num(_nearest_valid(series["pp1d"], olat, olon), nan=6.0)
+            mwd = np.degrees(np.arctan2(_nearest_valid(sin_t, olat, olon), _nearest_valid(cos_t, olat, olon))) % 360
+            uu = to_grid(u, [spot["lat"]], [spot["lon"]]).values[:, 0, 0]
+            vv = to_grid(v, [spot["lat"]], [spot["lon"]]).values[:, 0, 0]
+            speed = np.hypot(uu, vv)
+            wind_from = np.degrees(np.arctan2(-uu, -vv)) % 360
+            tp_pt = to_grid(tp, [spot["lat"]], [spot["lon"]]).values[:, 0, 0]
+            tp_t = np.interp(times.values.astype("int64"), pd.DatetimeIndex(tp["valid_time"].values).values.astype("int64"), tp_pt)
+            rec = {k: [] for k in ("hs", "cls", "swellH", "windSeaH", "periodS", "dirDeg", "clarity", "foam")}
+            for k in range(len(times)):
+                hs = S.cove_wave(float(hs_off[k]), float(mwd[k]), sea["exposure"])
+                swell, wind_sea = S.split_swell(hs, float(period[k]), float(peak[k]), float(speed[k]))
+                back = max(0, k - 24)  # 72 h earlier (or the run start)
+                rain72 = max(0.0, float(tp_t[k] - tp_t[back]) * 1000)
+                onshore = float(speed[k]) * max(0.0, np.cos(np.radians(wind_from[k] - sea["normalDeg"])))
+                rec["hs"].append(round(hs, 2)); rec["cls"].append(S.wave_class(hs))
+                rec["swellH"].append(round(swell, 2)); rec["windSeaH"].append(round(wind_sea, 2))
+                rec["periodS"].append(round(float(period[k]), 1)); rec["dirDeg"].append(round(float(mwd[k])))
+                rec["clarity"].append(S.clarity(None, hs, sea["substrate"], rain72, sea["riverMouthKm"]))
+                rec["foam"].append(S.foam(hs, onshore))
+            out[spot["id"]] = rec
+        publisher.put_json_gz(f"v1/sea/{tid}.json.gz", build_sea_tile(tid, now, hours, out))
+        done[tid] = issued
+    update_index(publisher, {t: {"sea": issued} for t in done}, {"cmems": "ok" if settings.has_cmems else "disabled",
+                                                                 "s2": "ok" if settings.has_cdse else "disabled"}, now=now)
+    return done

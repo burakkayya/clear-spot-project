@@ -10,7 +10,6 @@ def _todo(name: str):
     return run
 
 
-sea = _todo("sea")
 travel = _todo("travel")
 climate = _todo("climate")
 verify = _todo("verify")
@@ -58,3 +57,10 @@ def terrain(args, now: datetime) -> None:
     sampler = Sampler(ensure_tiles(tiles, neighbors=False))
     n = build(tiles, sampler, OUT_DIR / "tiles" / "terrain.pmtiles")
     logging.getLogger("clearspot.terrain").info("terrain: %d tiles for %d areas", n, len(tiles))
+
+
+def sea(args, now: datetime) -> None:
+    from .cli import resolve_tiles
+    from .runs import run_sea
+
+    print(run_sea(now, resolve_tiles(args.tiles)))

@@ -42,6 +42,12 @@ class FakeSource:
                 v = np.full(shape, 900 * 9.80665)
             elif p == "tpg1":
                 v = np.full(shape, 30.0)
+            elif p == "swh":
+                v = np.full(shape, 1.0)
+            elif p == "mwd":
+                v = np.full(shape, 180.0)
+            elif p in ("mwp", "pp1d"):
+                v = np.full(shape, 6.0)
             else:
                 v = np.zeros(shape)
             if stream == "enfo" and p in ("tcc", "2t", "mx2t6", "mn2t6"):

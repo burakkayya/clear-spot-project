@@ -1,0 +1,59 @@
+import gzip
+import json
+from datetime import datetime, timezone
+
+import numpy as np
+
+from clearspot.export.validate import validate
+from clearspot.publish import LocalPublisher
+from clearspot.scoring import sea
+from fakes import FakeSource
+
+RUN = datetime(2026, 12, 14, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 14, 9, 7, tzinfo=timezone.utc)
+
+
+def test_wave_classes_and_boundaries():
+    assert sea.wave_class(0.05) == "glassy"
+    assert sea.wave_class(0.1) == "calm"
+    assert sea.wave_class(0.3) == "light"
+    assert sea.wave_class(1.25) == "rough" and sea.wave_class(1.3) == "rough"
+    assert sea.wave_class(0.8) == "wavy"
+
+
+def test_sheltered_cove_reduces_offshore_wave():
+    exposure = [10, 10, 10, 10, 10, 10, 10, 10]
+    assert abs(sea.cove_wave(2.0, 200.0, exposure) - 0.2) < 1e-9
+
+
+def test_swell_and_wind_sea_split():
+    swell, wind_sea = sea.split_swell(1.0, 8.0, 10.0, 3.0)
+    assert 0 < wind_sea < 0.3 and swell > 0.9
+
+
+def test_clarity_pebble_calm_and_sand_after_rain():
+    assert sea.clarity(None, 0.2, "pebble", 0.0, 9.0) >= 80
+    assert sea.clarity(None, 0.6, "sand", 40.0, 1.0) <= 40
+    assert sea.clarity(60, 0.1, "rock", 0.0, 9.0) == 60  # a measurement replaces the prior
+
+
+def test_foam():
+    assert sea.foam(0.2, 8.0) == 0
+    assert sea.foam(1.5, 10.0) > 60
+
+
+def test_run_sea_writes_valid_tile(tmp_path):
+    import shutil
+    from clearspot.config import CONTRACTS_DIR
+    pub = LocalPublisher(tmp_path)
+    (tmp_path / "v1/static/t36_27").mkdir(parents=True)
+    with gzip.open(tmp_path / "v1/static/t36_27/spots.json.gz", "wt", encoding="utf-8") as f:
+        f.write((CONTRACTS_DIR / "fixtures/spots.t36_27.json").read_text(encoding="utf-8"))
+    from clearspot.runs import run_sea
+    run_sea(NOW, ["t36_27"], source=FakeSource(clear=True), run=RUN, publisher=pub)
+    with gzip.open(tmp_path / "v1/sea/t36_27.json.gz", "rt", encoding="utf-8") as f:
+        tile = validate("sea", json.load(f))
+    assert set(tile["spots"]) == {"osm-w2001", "osm-w2002", "osm-w2003"}
+    assert tile["hours"][0] == "2026-12-14T09:00:00Z"
+    exposed, sheltered = tile["spots"]["osm-w2002"]["hs"][0], tile["spots"]["osm-w2003"]["hs"][0]
+    assert exposed > sheltered
