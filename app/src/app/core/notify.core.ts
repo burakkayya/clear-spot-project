@@ -3,7 +3,7 @@
  * (about hourly while the app is closed) run this same code, so both decide alike and share one memory.
  */
 import {
-  decodeU8, formatLocal, GridField, liveData, neighborTiles, roundTo15, seaSummary, stepProbability, tileId,
+  decodeU8, formatLocal, GridField, liveData, neighborTiles, roundTo15, seaSummary, stepProbability, sunPosition, tileId,
   type IndexFile, type LiveData, type LiveTile, type ModelTile, type SeaTile, type Spot, type SpotsTile,
 } from '@clearspot/engine';
 import { decide, planStage, rainSoon, type Memory, type PlaceState } from './notify.logic';
@@ -55,7 +55,9 @@ export async function evaluateSaved(places: NotifyPlace[], plans: NotifyPlan[], 
     const span = first < 0 ? '' : tx.range(formatLocal(new Date(start.getTime() + first * 900_000), tx.locale),
       formatLocal(new Date(start.getTime() + (last < first ? 20 : last) * 900_000), tx.locale));
     const state = rain ? 'rain' : sea ? (sea.cls === 'wavy' || sea.cls === 'rough' ? 'rough' : 'calm') : first >= 0 ? 'sunny' : 'cloudy';
-    states.push({ id: p.id, name: p.name, state, params: { span } });
+    // After dark "cloudy" would be noise: no sun state until the sun is up within the next five hours.
+    const sunUp = probs.some((_, k) => sunPosition(new Date(start.getTime() + (k * 15 + 7.5) * 60_000), p.lat, p.lon).elevation > 0);
+    if (state !== 'cloudy' || sunUp) states.push({ id: p.id, name: p.name, state, params: { span } });
     for (const plan of plans.filter((x) => x.placeId === p.id)) {
       const stage = planStage(plan.date, now);
       if (!stage) continue;

@@ -24,6 +24,12 @@ describe('evaluateSaved (shared by the app and the background runner)', () => {
     expect(again.notes).toEqual([]);
   });
 
+  it('says nothing about clouds while the sun is down', async () => {
+    const night = new Date('2026-12-14T20:00:00Z');
+    const nightLoad = async () => ({ live: sunnyLive('2026-12-14T20:00:00Z'), model: null, sea: null, spot: null });
+    expect((await evaluateSaved(places, [], nightLoad, {}, night, texts)).notes).toEqual([]);
+  });
+
   it('skips places whose data cannot be loaded', async () => {
     const out = await evaluateSaved(places, [], async () => { throw new Error('offline'); }, {}, now, texts);
     expect(out.notes).toEqual([]);

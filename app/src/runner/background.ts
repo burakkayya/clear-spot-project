@@ -6,7 +6,7 @@ import { evaluateSaved, loadPlace } from '../app/core/notify.core';
 import { makeTexts, MEMORY_KEY, parseData, STATE_KEY, type RunnerState } from './runner-lib';
 
 declare const CapacitorKV: { get(k: string): { value: string } | null; set(k: string, v: string): void };
-declare const CapacitorNotifications: { schedule(n: { id: number; title: string; body: string }[]): void };
+declare const CapacitorNotifications: { schedule(n: { id: number; title: string; body: string; smallIcon?: string }[]): void };
 declare function addEventListener(name: string, fn: (resolve: (v?: unknown) => void, reject: (e?: unknown) => void, args: any) => void): void;
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -29,12 +29,15 @@ async function check(now: Date): Promise<number> {
   const json = async <T>(path: string): Promise<T> => {
     const r = await fetch(`${st.baseUrl}/${path}`);
     if (!r.ok) throw new Error(`${r.status} ${path}`);
-    return parseData(path, await r.arrayBuffer()) as T;
+    const body = await r.arrayBuffer();
+    console.log(`cs-runner: ${path} ${body.byteLength} B`);
+    return parseData(path, body) as T;
   };
   const tx = makeTexts(st.templates, st.fallback, st.locale);
   const { notes, memory } = await evaluateSaved(st.places, st.plans, (la, lo, id) => loadPlace(json, la, lo, id), read(MEMORY_KEY, {}), now, tx);
+  console.log(`cs-runner: ${notes.length} note(s)`);
   CapacitorKV.set(MEMORY_KEY, JSON.stringify(memory));
-  if (notes.length) CapacitorNotifications.schedule(notes);
+  if (notes.length) CapacitorNotifications.schedule(notes.map((n) => ({ ...n, smallIcon: 'ic_stat_sun' })));
   return notes.length;
 }
 
@@ -43,5 +46,5 @@ addEventListener('syncState', (resolve, reject, args) => {
 });
 
 addEventListener('checkSaved', (resolve, reject) => {
-  check(new Date()).then((count) => resolve({ count }), (e) => reject(String(e)));
+  check(new Date()).then((count) => resolve({ count }), (e) => { console.error(`cs-runner: ${e}`); reject(String(e)); });
 });
