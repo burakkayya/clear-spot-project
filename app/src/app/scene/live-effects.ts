@@ -37,6 +37,7 @@ void main() {
   float foam = smoothstep(0.55, 0.95, vCrest) * uFoam;
   col = mix(col, vec3(0.97, 0.96, 0.92), foam);
   gl_FragColor = vec4(col * uLight, mix(0.94, 0.42, uVis) + foam * 0.3);
+  #include <colorspace_fragment>
 }`;
 
 export function addLiveEffects(THREE: typeof THREE_NS, built: BuiltScene, live: SceneLive, quality: Exclude<Quality, '2d'>): void {
@@ -56,8 +57,8 @@ export function addLiveEffects(THREE: typeof THREE_NS, built: BuiltScene, live: 
       uTime: { value: 0 },
       uL: { value: look.layers.map((l) => new THREE.Vector4(l.amplitude, l.wavelength, l.steepness, 0)) },
       uD: { value: look.layers.map((l) => new THREE.Vector2(l.dirX, l.dirZ).normalize()) },
-      uDeep: { value: new THREE.Color(0x1d6f73) }, uShallow: { value: new THREE.Color(PALETTE.water).lerp(new THREE.Color(0xd8efe6), 0.35) },
-      uVis: { value: seabedVisibility(s.clarity, Math.min(s.depthM, 4)) }, uFoam: { value: look.foam },
+      uDeep: { value: new THREE.Color(0x2a8c8c) }, uShallow: { value: new THREE.Color(0x7fd3c7) },
+      uVis: { value: seabedVisibility(s.clarity, Math.min(s.depthM, 2.5)) }, uFoam: { value: look.foam },
       uLight: { value: (built.group.userData['light'] as number) ?? 1 },
     };
     const sea = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms, vertexShader: SEA_VERT, fragmentShader: SEA_FRAG, transparent: true, depthWrite: false }));

@@ -20,6 +20,8 @@ test('map-first home shows the engine’s best place with a Go link', async ({ p
   await expect(page.locator('cs-map canvas')).toBeVisible();
   const card = page.getByTestId('best-card');
   await expect(card).toContainText(expected.spot.name.default);
+  const mid = Math.round((expected.travelMin[0] + expected.travelMin[1]) / 2);
+  await expect(card.getByRole('heading', { level: 1 })).toHaveText(`Güneş ${mid} dk uzakta`); // headline talks about the place in the card
   const go = card.getByRole('link', { name: 'Git' });
   await expect(go).toHaveAttribute('href', new RegExp(`${expected.spot.lat},${expected.spot.lon}`));
   await expect(page.getByText('Bilgiler tahminidir')).toBeVisible();

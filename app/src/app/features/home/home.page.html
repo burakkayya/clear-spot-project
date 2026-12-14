@@ -23,7 +23,7 @@
   @switch (reco.state()) {
     @case ('ready') {
       @if (reco.best(); as best) {
-        <cs-best-card data-testid="best-card" [rec]="best" [mode]="reco.mode()" [minutes]="reco.mode() === 'sun' ? reco.nearestMinutes() : null" />
+        <cs-best-card data-testid="best-card" [rec]="best" [mode]="reco.mode()" />
         @if (reco.alternatives().length) {
           <h3 class="alt-title">{{ t('home.alternatives') }}</h3>
           <ul class="alts">
