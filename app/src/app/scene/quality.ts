@@ -7,15 +7,12 @@ export const PROFILES: Record<Exclude<Quality, '2d'>, QualityProfile> = {
   high: { grid: 96, shadows: true, shadowMap: 2048, pixelRatio: 2, treeSpacing: 9, antialias: true },
 };
 
-/** Setting wins; "auto" looks at WebGL support and device memory. */
-export function pickQuality(setting: string | null, nav: { deviceMemory?: number } = navigator as any): Quality {
+/** Setting wins; "auto" gives every WebGL device the full effects (the user's choice), 2D only without WebGL. */
+export function pickQuality(setting: string | null, _nav: { deviceMemory?: number } = {}): Quality {
   if (setting === 'low' || setting === 'mid' || setting === 'high' || setting === '2d') return setting;
   try {
     const c = document.createElement('canvas');
-    const gl2 = c.getContext('webgl2'), gl = gl2 ?? c.getContext('webgl');
-    if (!gl) return '2d';
-    if (!gl2 || (nav.deviceMemory ?? 4) <= 3) return 'low';
-    return (nav.deviceMemory ?? 4) >= 8 ? 'high' : 'mid';
+    return c.getContext('webgl2') ?? c.getContext('webgl') ? 'high' : '2d';
   } catch {
     return '2d';
   }

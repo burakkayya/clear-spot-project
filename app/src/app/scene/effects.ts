@@ -48,3 +48,40 @@ export function windStreaks(windMs: number, q: Exclude<Quality, '2d'>): number {
 export function cloudShadowCount(sunProb: number): number {
   return sunProb >= 0.9 ? 0 : Math.round((1 - sunProb) * 7);
 }
+
+/** Crepuscular light shafts: none at night or under overcast, strongest through broken cloud, soft haze under a clear sky. */
+export function sunShafts(sunProb: number, elevationDeg: number): { count: number; intensity: number } {
+  if (elevationDeg <= 2 || sunProb < 0.2) return { count: 0, intensity: 0 };
+  const broken = 1 - Math.min(1, Math.abs(sunProb - 0.6) / 0.6);
+  const intensity = 0.25 + 0.75 * broken;
+  return { count: Math.round(8 + 10 * intensity), intensity };
+}
+
+export interface Obstacle { x: number; z: number; hw: number; hd: number; h: number }
+
+/**
+ * Wind near the ground among buildings (unit wind in, direction + relative speed out): air is pushed out of buildings,
+ * bends round their windward faces and slows in the lee for about 2.5 building heights.
+ */
+export function flowAt(x: number, z: number, wind: { x: number; z: number }, obstacles: Obstacle[]): { x: number; z: number; speed: number; inside: boolean } {
+  let dx = wind.x, dz = wind.z, speed = 1;
+  const px = -wind.z, pz = wind.x; // left of the wind
+  for (const o of obstacles) {
+    const lx = x - o.x, lz = z - o.z;
+    if (Math.abs(lx) < o.hw && Math.abs(lz) < o.hd) {
+      const n = Math.hypot(lx, lz) || 1;
+      return { x: lx ? lx / n : px, z: lx || lz ? lz / n : pz, speed: 1, inside: true };
+    }
+    const r = Math.max(o.hw, o.hd);
+    const along = lx * wind.x + lz * wind.z, cross = lx * px + lz * pz;
+    if (along > 0 && along < r + 2.5 * o.h && Math.abs(cross) < r) {
+      speed = Math.min(speed, 0.3 + (0.7 * (along - r > 0 ? along - r : 0)) / (2.5 * o.h));
+    } else if (along < 0 && along > -(r + 10) && Math.abs(cross) < r + 6) {
+      const strength = (1 - Math.max(0, -along - r) / 10) * 0.6;
+      const side = cross >= 0 ? 1 : -1;
+      dx += px * side * strength; dz += pz * side * strength;
+    }
+  }
+  const n = Math.hypot(dx, dz) || 1;
+  return { x: dx / n, z: dz / n, speed, inside: false };
+}

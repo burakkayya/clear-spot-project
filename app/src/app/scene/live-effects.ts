@@ -1,6 +1,6 @@
 /** Animated layers driven by forecast data: Gerstner sea with Beer–Lambert bottom, rain/snow, wind streaks, cloud shadows. */
 import type * as THREE_NS from 'three';
-import { cloudShadowCount, precipParticles, seaLook, seabedVisibility, windStreaks, type SeaInput } from './effects';
+import { cloudShadowCount, flowAt, precipParticles, seaLook, seabedVisibility, sunShafts, windStreaks, type Obstacle, type SeaInput } from './effects';
 import { PALETTE } from './palette';
 import type { Quality } from './quality';
 import { RADIUS, type BuiltScene } from './scene-builder';
@@ -30,10 +30,15 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`;
 const SEA_FRAG = `
-uniform vec3 uDeep; uniform vec3 uShallow; uniform float uVis; uniform float uFoam; uniform float uLight;
+uniform vec3 uDeep; uniform vec3 uShallow; uniform float uVis; uniform float uFoam; uniform float uLight; uniform float uTime; uniform float uSun;
 varying float vCrest; varying vec3 vPos;
+float c1(vec2 p) { return abs(sin(p.x) + sin(p.y * 1.3 + p.x * 0.4)); }
 void main() {
   vec3 col = mix(uDeep, uShallow, uVis);
+  // sunlit caustics on clear water: a bright, slowly shifting net
+  vec2 q = vPos.xz * 0.35;
+  float net = c1(q + uTime * 0.6) * c1(q * 1.7 - uTime * 0.4);
+  col += vec3(1.0, 0.97, 0.85) * smoothstep(0.15, 0.0, net) * uVis * uSun * 0.35;
   float foam = smoothstep(0.55, 0.95, vCrest) * uFoam;
   col = mix(col, vec3(0.97, 0.96, 0.92), foam);
   gl_FragColor = vec4(col * uLight, mix(0.94, 0.42, uVis) + foam * 0.3);
@@ -57,7 +62,10 @@ export function addLiveEffects(THREE: typeof THREE_NS, built: BuiltScene, live: 
       uTime: { value: 0 },
       uL: { value: look.layers.map((l) => new THREE.Vector4(l.amplitude, l.wavelength, l.steepness, 0)) },
       uD: { value: look.layers.map((l) => new THREE.Vector2(l.dirX, l.dirZ).normalize()) },
-      uDeep: { value: new THREE.Color(0x2a8c8c) }, uShallow: { value: new THREE.Color(0x7fd3c7) },
+      // clear water is bright turquoise over the seabed; murky water turns green-grey and opaque
+      uDeep: { value: new THREE.Color(0x1f6f78).lerp(new THREE.Color(0x4b6a52), 1 - s.clarity / 100) },
+      uShallow: { value: new THREE.Color(0x86e0d2).lerp(new THREE.Color(0x9aa77e), 1 - s.clarity / 100) },
+      uSun: { value: live.sunProb }, 
       uVis: { value: seabedVisibility(s.clarity, Math.min(s.depthM, 2.5)) }, uFoam: { value: look.foam },
       uLight: { value: (built.group.userData['light'] as number) ?? 1 },
     };
@@ -113,13 +121,28 @@ export function addLiveEffects(THREE: typeof THREE_NS, built: BuiltScene, live: 
     lines.name = 'wind';
     built.group.add(lines);
     const len = 4 + live.windMs * 0.8, speed = live.windMs * 2.2;
+    // buildings in 40 m cells, so each streak only checks its neighbours
+    const cells = new Map<string, Obstacle[]>();
+    for (const o of built.obstacles) {
+      const k = `${Math.floor(o.x / 40)},${Math.floor(o.z / 40)}`;
+      (cells.get(k) ?? cells.set(k, []).get(k)!).push(o);
+    }
+    const near = (x: number, z: number) => {
+      const cx = Math.floor(x / 40), cz = Math.floor(z / 40), out: Obstacle[] = [];
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = cells.get(`${cx + a},${cz + b}`); if (l) out.push(...l); }
+      return out;
+    };
+    const w2 = { x: wind.x, z: wind.y };
     anim.push((_t, dt) => {
       for (let i = 0; i < n; i++) {
-        let x = base[i * 3] + wind.x * speed * dt, z = base[i * 3 + 2] + wind.y * speed * dt;
+        const f = flowAt(base[i * 3], base[i * 3 + 2], w2, near(base[i * 3], base[i * 3 + 2]));
+        const v = speed * f.speed * (f.inside ? 2 : 1);
+        let x = base[i * 3] + f.x * v * dt, z = base[i * 3 + 2] + f.z * v * dt;
         if (x * x + z * z > RADIUS * RADIUS) { x = -x * 0.98; z = -z * 0.98; }
         base[i * 3] = x; base[i * 3 + 2] = z;
         const y = built.groundAt(x, z) + base[i * 3 + 1];
-        seg.set([x, y, z, x - wind.x * len, y, z - wind.y * len], i * 6);
+        const l = len * (0.4 + 0.6 * f.speed);
+        seg.set([x, y, z, x - f.x * l, y, z - f.z * l], i * 6);
       }
       g.attributes['position'].needsUpdate = true;
     });
@@ -128,26 +151,97 @@ export function addLiveEffects(THREE: typeof THREE_NS, built: BuiltScene, live: 
   // cloud shadows: moving soft darkening on the terrain (works on slopes)
   const clouds = cloudShadowCount(live.sunProb);
   const terrainMesh = built.group.children[0] as THREE_NS.Mesh;
-  if (clouds && terrainMesh?.material) {
+  if (terrainMesh?.material) {
     const mat = terrainMesh.material as THREE_NS.MeshLambertMaterial;
-    const u = { uTime: { value: 0 }, uWind: { value: wind.clone().multiplyScalar(Math.max(2, live.windMs) * 3) }, uCloud: { value: Math.min(1, clouds / 7) } };
+    const lit = built.sunElevation > 0 ? live.sunProb : 0;
+    const u = { uTime: { value: 0 }, uWind: { value: wind.clone().multiplyScalar(Math.max(2, live.windMs) * 3) }, uCloud: { value: Math.min(1, clouds / 7) }, uSun: { value: lit } };
     mat.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, u);
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWorldXZ;')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWorldXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-uniform float uTime; uniform vec2 uWind; uniform float uCloud; varying vec2 vWorldXZ;
+uniform float uTime; uniform vec2 uWind; uniform float uCloud; uniform float uSun; varying vec2 vWorldXZ;
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
   return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }`)
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
 vec2 q = (vWorldXZ - uWind * uTime) / 140.0;
 float c = vn(q) * 0.65 + vn(q * 2.3) * 0.35;
-float shade = smoothstep(1.0 - uCloud * 0.75, 1.05 - uCloud * 0.6, c) * 0.38;
-gl_FragColor.rgb *= 1.0 - shade;`);
+float shade = uCloud > 0.0 ? smoothstep(1.0 - uCloud * 0.75, 1.05 - uCloud * 0.6, c) * 0.38 : 0.0;
+// sunlit ground warms up where no cloud shadow falls
+vec3 warm = mix(vec3(1.0), vec3(1.10, 1.03, 0.88), uSun * (1.0 - shade * 2.0));
+gl_FragColor.rgb *= warm * (1.0 - shade);`);
     };
     mat.needsUpdate = true;
     anim.push((t) => { u.uTime.value = t; });
+  }
+
+  // sun shafts: tall soft beams along the real sun direction, swaying gently, strongest through broken cloud
+  const shafts = sunShafts(live.sunProb, built.sunElevation);
+  if (shafts.count) {
+    const [sx, sy, sz] = built.sunDir;
+    const dir = new THREE.Vector3(sx, sy, sz).normalize();
+    const beamMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uI: { value: shafts.intensity } },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform float uTime; uniform float uI; varying vec2 vUv;
+        void main() {
+          // a beam that widens towards the sky and fades at both ends
+          float halfW = mix(0.18, 0.5, vUv.y);
+          float across = 1.0 - smoothstep(0.0, halfW, abs(vUv.x - 0.5));
+          float along = smoothstep(0.02, 0.2, vUv.y) * smoothstep(1.0, 0.45, vUv.y);
+          float flicker = 0.7 + 0.3 * sin(uTime * 0.6 + vUv.y * 5.0 + vUv.x * 3.0);
+          float a = across * along * flicker * uI * 0.22;
+          gl_FragColor = vec4(vec3(1.0, 0.86, 0.52), a);
+        }`,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    });
+    const beams = new THREE.Group();
+    beams.name = 'sunShafts';
+    const up = new THREE.Vector3(0, 1, 0);
+    for (let i = 0; i < shafts.count; i++) {
+      const w = 26 + ((i * 37) % 30), len = 420;
+      const g = new THREE.PlaneGeometry(w, len);
+      g.translate(0, len / 2, 0);
+      const m = new THREE.Mesh(g, beamMat);
+      const a = (i / shafts.count) * Math.PI * 2 + i * 0.7, rr = (0.2 + 0.8 * Math.sqrt(((i * 53 + 17) % 97) / 97)) * RADIUS * 0.85;
+      const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+      m.position.set(x, built.groundAt(x, z), z);
+      m.quaternion.setFromUnitVectors(up, dir);
+      m.userData['phase'] = i * 1.3;
+      beams.add(m);
+    }
+    built.group.add(beams);
+    anim.push((t) => {
+      beamMat.uniforms['uTime'].value = t;
+      // cylindrical billboard around the beam axis so each shaft keeps its width from any side
+      const cam = built.group.userData['camera'] as THREE_NS.Camera | undefined;
+      if (!cam) return;
+      for (const b of beams.children) {
+        const toCam = new THREE.Vector3().subVectors(cam.position, b.position).projectOnPlane(dir).normalize();
+        const xAxis = new THREE.Vector3().crossVectors(dir, toCam).normalize();
+        const zAxis = new THREE.Vector3().crossVectors(xAxis, dir).normalize();
+        b.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAxis, dir, zAxis));
+        b.position.x += Math.sin(t * 0.15 + b.userData['phase']) * 0.02;
+      }
+    });
+  }
+
+  // trees sway downwind, more with stronger wind
+  const trees = built.group.getObjectByName('trees') as THREE_NS.InstancedMesh | undefined;
+  if (trees && live.windMs > 1) {
+    const tu = { uTime: { value: 0 }, uWind: { value: wind.clone() }, uAmp: { value: Math.min(1.2, live.windMs * 0.08) } };
+    const tm = trees.material as THREE_NS.MeshLambertMaterial;
+    tm.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, tu);
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec2 uWind; uniform float uAmp;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          vec3 ip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]);
+          float bend = uAmp * (position.y / 8.0) * (0.6 + 0.4 * sin(uTime * 1.6 + ip.x * 0.13 + ip.z * 0.11));
+          transformed.x += uWind.x * bend; transformed.z += uWind.y * bend;`);
+    };
+    tm.needsUpdate = true;
+    anim.push((t) => { tu.uTime.value = t; });
   }
 
   let last = 0;

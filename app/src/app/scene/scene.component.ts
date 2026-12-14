@@ -86,13 +86,19 @@ export class SceneComponent {
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       const scene = new THREE.Scene();
       scene.add(built.group);
-      scene.fog = new THREE.Fog(built.group.userData['sky'], 900, 2200);
+      scene.fog = new THREE.Fog(built.group.userData['sky'], 1400, 3200);
       const camera = new THREE.PerspectiveCamera(34, 4 / 3, 2, 5000);
-      const camAz = (205 * Math.PI) / 180, camEl = (38 * Math.PI) / 180, dist = RADIUS * 3.15;
+      // a lower, more oblique view: hills and façades read from the side, the horizon shows
+      // side light: the camera stands ~120° round from the sun, so shadows fall across the view and the shafts cross it
+      const [sdx, , sdz] = built.sunDir;
+      const sunAz = Math.atan2(sdx, -sdz);
+      const camAz = built.sunElevation > 0 ? sunAz + (120 * Math.PI) / 180 : (205 * Math.PI) / 180;
+      const camEl = (24 * Math.PI) / 180, dist = RADIUS * 2.7;
       camera.position.set(Math.sin(camAz) * Math.cos(camEl) * dist, Math.sin(camEl) * dist, -Math.cos(camAz) * Math.cos(camEl) * dist);
+      built.group.userData['camera'] = camera;
       const controls = new OrbitControls(camera, canvas);
       controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 0.35;
-      controls.maxPolarAngle = 1.32; controls.minDistance = RADIUS * 0.9; controls.maxDistance = RADIUS * 4.2; controls.enablePan = false;
+      controls.maxPolarAngle = 1.45; controls.minDistance = RADIUS * 0.7; controls.maxDistance = RADIUS * 4.2; controls.enablePan = false;
       controls.target.set(0, -12, 0);
       const resize = () => {
         const w = canvas.clientWidth || 640, h = canvas.clientHeight || 480;

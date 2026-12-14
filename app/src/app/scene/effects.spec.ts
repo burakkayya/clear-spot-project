@@ -34,3 +34,39 @@ describe('weather particles', () => {
     expect(cloudShadowCount(0.2)).toBeGreaterThan(cloudShadowCount(0.7));
   });
 });
+
+describe('sun shafts', () => {
+  it('need the sun above the horizon and some sunshine', async () => {
+    const { sunShafts } = await import('./effects');
+    expect(sunShafts(0.9, -2).count).toBe(0);
+    expect(sunShafts(0.1, 30).count).toBe(0);
+    expect(sunShafts(0.6, 30).count).toBeGreaterThan(0);
+  });
+  it('are most striking through broken cloud, softer under a clear sky', async () => {
+    const { sunShafts } = await import('./effects');
+    expect(sunShafts(0.6, 30).intensity).toBeGreaterThan(sunShafts(1, 30).intensity);
+    expect(sunShafts(1, 30).intensity).toBeGreaterThan(0);
+  });
+});
+
+describe('wind around buildings', () => {
+  const box = { x: 0, z: 0, hw: 10, hd: 10, h: 20 };
+  it('pushes air out of a building', async () => {
+    const { flowAt } = await import('./effects');
+    const f = flowAt(2, 0, { x: 1, z: 0 }, [box]);
+    expect(Math.abs(f.x) + Math.abs(f.z)).toBeGreaterThan(0);
+    expect(f.inside).toBe(true);
+  });
+  it('slows down in the lee and is free in the open', async () => {
+    const { flowAt } = await import('./effects');
+    const lee = flowAt(25, 0, { x: 1, z: 0 }, [box]);   // downwind of the building
+    const open = flowAt(-60, 40, { x: 1, z: 0 }, [box]);
+    expect(lee.speed).toBeLessThan(0.7);
+    expect(open.speed).toBeCloseTo(1, 5);
+  });
+  it('bends sideways around the windward face', async () => {
+    const { flowAt } = await import('./effects');
+    const f = flowAt(-12, 6, { x: 1, z: 0 }, [box]);   // just upwind, north half
+    expect(f.z).toBeGreaterThan(0.1);                  // deflected away from the centre line
+  });
+});

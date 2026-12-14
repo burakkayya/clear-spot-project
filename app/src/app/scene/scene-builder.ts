@@ -7,8 +7,9 @@ import { PALETTE, SKY } from './palette';
 import { PROFILES, type QualityProfile } from './quality';
 import { TerrainSampler, type TerrainTile } from './terrain';
 import { decodeTile, type Feat, type Ring } from './vector';
+import type { Obstacle } from './effects';
 
-export const RADIUS = 260;
+export const RADIUS = 380;
 const VECTOR_Z = 14;
 const TERRAIN_Z = 12;
 
@@ -17,7 +18,11 @@ export interface SceneSources {
   terrain: (z: number, x: number, y: number) => Promise<TerrainTile | null>;
 }
 
-export interface BuiltScene { group: THREE_NS.Group; sun: THREE_NS.DirectionalLight; hemi: THREE_NS.HemisphereLight; groundAt: (x: number, z: number) => number; waterLevel: number | null; feats: Feat[] }
+export interface BuiltScene {
+  group: THREE_NS.Group; sun: THREE_NS.DirectionalLight; hemi: THREE_NS.HemisphereLight; groundAt: (x: number, z: number) => number; waterLevel: number | null; feats: Feat[];
+  /** Building boxes for the wind flow; the sun's direction (unit, towards the sun) and elevation in degrees. */
+  obstacles: Obstacle[]; sunDir: [number, number, number]; sunElevation: number;
+}
 
 const ROAD_W: Record<string, number> = { motorway: 12, trunk: 11, primary: 9, secondary: 7.5, tertiary: 6.5, minor: 5, service: 3.5, track: 3, path: 1.8 };
 
@@ -178,6 +183,7 @@ export function buildScene(THREE: typeof THREE_NS, c: LatLon, data: { feats: Fea
 
   // --- buildings: real footprints extruded to their height, standing on the lowest ground under them
   const wallMat = new THREE.MeshLambertMaterial({ color: PALETTE.wall, flatShading: true });
+  const obstacles: Obstacle[] = [];
   for (const f of data.feats) {
     if (f.layer !== 'building' || f.type !== 3) continue;
     for (const rings of f.parts) {
@@ -194,6 +200,8 @@ export function buildScene(THREE: typeof THREE_NS, c: LatLon, data: { feats: Fea
       const base = Math.min(...outer.map(([x, z]) => groundAt(x, z)));
       const m = new THREE.Mesh(g, wallMat);
       m.position.y = base + minH;
+      const xs = outer.map((p) => p[0]), zs = outer.map((p) => p[1]);
+      obstacles.push({ x: cx, z: cz, hw: (Math.max(...xs) - Math.min(...xs)) / 2 + 1, hd: (Math.max(...zs) - Math.min(...zs)) / 2 + 1, h });
       m.castShadow = profile.shadows;
       m.receiveShadow = profile.shadows;
       group.add(m);
@@ -217,6 +225,7 @@ export function buildScene(THREE: typeof THREE_NS, c: LatLon, data: { feats: Fea
       inst.setMatrixAt(k, m4);
     });
     inst.castShadow = profile.shadows;
+    inst.name = 'trees';
     group.add(inst);
   }
 
@@ -224,7 +233,7 @@ export function buildScene(THREE: typeof THREE_NS, c: LatLon, data: { feats: Fea
   const { elevation, azimuth } = sunPosition(now, c.lat, c.lon);
   const el = (Math.max(elevation, -2) * Math.PI) / 180, az = (azimuth * Math.PI) / 180;
   const day = elevation > 0;
-  const sun = new THREE.DirectionalLight(day ? 0xfff1d6 : 0xb9c7ff, day ? 2.4 : 0.7); // the moon stands in at night
+  const sun = new THREE.DirectionalLight(day ? 0xffecc8 : 0xb9c7ff, day ? 3.0 : 0.7); // the moon stands in at night
   sun.position.set(Math.sin(az) * Math.cos(el) * 600, Math.max(Math.sin(el), 0.05) * 600, -Math.cos(az) * Math.cos(el) * 600);
   sun.castShadow = profile.shadows;
   if (profile.shadows) {
@@ -233,9 +242,11 @@ export function buildScene(THREE: typeof THREE_NS, c: LatLon, data: { feats: Fea
     cam.left = cam.bottom = -RADIUS - 20; cam.right = cam.top = RADIUS + 20; cam.near = 10; cam.far = 1600;
     sun.shadow.bias = -0.0006;
   }
-  const hemi = new THREE.HemisphereLight(day ? 0xfdf6e8 : 0x6f7fb3, day ? 0xb7a988 : 0x5d5648, day ? 1.1 : 1.0);
+  // softer sky fill so real shadows from buildings, trees and hills read clearly
+  const hemi = new THREE.HemisphereLight(day ? 0xf3ecdf : 0x6f7fb3, day ? 0x9c8f73 : 0x5d5648, day ? 0.7 : 1.0);
   group.add(sun, sun.target, hemi);
   group.userData['sky'] = day ? SKY : 0x1e2942;
   group.userData['light'] = day ? 1 : 0.55;
-  return { group, sun, hemi, groundAt, waterLevel, feats: data.feats };
+  const sunDir: [number, number, number] = [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];
+  return { group, sun, hemi, groundAt, waterLevel, feats: data.feats, obstacles, sunDir, sunElevation: elevation };
 }
