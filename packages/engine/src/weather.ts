@@ -23,6 +23,6 @@ export function weatherAt(live: LiveData, lat: number, lon: number, t: Date): We
   const temp = live.t2m.sample(lat, lon, hour);
   const wind = live.wind10.sample(lat, lon, hour) / 4;
   const dir = live.windDir.nearest(lat, lon, hour) * 2;
-  return { tempC: Number.isNaN(temp) ? null : Math.round(temp), sky: precip !== 'none' ? 'cloudy' : skyFrom(chance), precip,
+  return { tempC: Number.isNaN(temp) ? null : Math.round(temp) + 0, sky: precip !== 'none' ? 'cloudy' : skyFrom(chance), precip,
     windMs: Number.isNaN(wind) ? 0 : wind, windFromDeg: Number.isNaN(dir) ? 0 : dir };
 }

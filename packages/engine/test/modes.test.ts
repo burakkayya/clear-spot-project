@@ -74,3 +74,9 @@ describe('places cars cannot reach', () => {
     expect(r.reach).toBe('boat');
   });
 });
+
+test('a temperature just below zero reads 0°, never -0°', () => {
+  const live = liveData([makeLive('t39_32', NOON, () => 90, { t2m: 0 })]);
+  (live.t2m as any).sample = () => -0.4;
+  expect(Object.is(weatherAt(live, 39.9, 32.8, new Date(NOON)).tempC, 0)).toBe(true);
+});
