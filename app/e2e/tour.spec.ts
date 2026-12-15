@@ -33,7 +33,7 @@ test('web tour from İstanbul Yolu (video)', async ({ browser }) => {
   await page.goto('/');
   await ready(page); await page.waitForTimeout(3500);
   await page.screenshot({ path: `${OUT}/01-home-tr-mobile.png` });
-  for (const [k, mode] of [['02', 'Güneş'], ['03', 'Gece'], ['04', 'Deniz']] as const) {
+  for (const [k, mode] of [['02a', 'Güneş'], ['02b', 'Gölge'], ['02c', 'Deniz'], ['02d', 'Rüzgar'], ['02e', 'Gece']] as const) {
     await page.getByRole('radio', { name: mode }).click(); await page.waitForTimeout(3000);
     await page.screenshot({ path: `${OUT}/${k}-mode-${mode}-tr-mobile.png` });
   }
