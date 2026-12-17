@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "tile": "t39_32",
+ "origins": {
+  "lat0": 39.0,
+  "lon0": 32.0,
+  "d": 0.05,
+  "nLat": 20,
+  "nLon": 20
+ },
+ "dests": [
+  "osm-w1001",
+  "osm-n1002",
+  "osm-n1003"
+ ],
+ "unit": "min",
+ "unreachable": 255
+}

@@ -1,0 +1,63 @@
+{
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": 1
+  },
+  "tile": {
+   "type": "string",
+   "pattern": "^t\\d{2}_\\d{2}$"
+  },
+  "origins": {
+   "type": "object",
+   "properties": {
+    "lat0": {
+     "type": "number"
+    },
+    "lon0": {
+     "type": "number"
+    },
+    "d": {
+     "const": 0.05
+    },
+    "nLat": {
+     "const": 20
+    },
+    "nLon": {
+     "const": 20
+    }
+   },
+   "required": [
+    "lat0",
+    "lon0",
+    "d",
+    "nLat",
+    "nLon"
+   ],
+   "additionalProperties": false
+  },
+  "dests": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "unit": {
+   "const": "min"
+  },
+  "unreachable": {
+   "const": 255
+  }
+ },
+ "required": [
+  "schema",
+  "tile",
+  "origins",
+  "dests",
+  "unit",
+  "unreachable"
+ ],
+ "additionalProperties": false,
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "clearspot/v1/travel.schema.json"
+}

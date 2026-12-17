@@ -1,0 +1,17 @@
+{
+	admin off
+}
+
+:8787 {
+	root * /srv
+	header {
+		Access-Control-Allow-Origin *
+		Access-Control-Allow-Methods "GET, HEAD, OPTIONS"
+		Access-Control-Allow-Headers "Range, If-None-Match, If-Modified-Since"
+		Access-Control-Expose-Headers "Content-Length, Content-Range, ETag, Last-Modified"
+		Cache-Control "public, max-age=60"
+	}
+	@options method OPTIONS
+	respond @options 204
+	file_server
+}

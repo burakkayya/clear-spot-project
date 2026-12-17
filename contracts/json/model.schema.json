@@ -1,0 +1,138 @@
+{
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": 1
+  },
+  "tile": {
+   "type": "string",
+   "pattern": "^t\\d{2}_\\d{2}$"
+  },
+  "run": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+  },
+  "issuedAt": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+  },
+  "grid": {
+   "type": "object",
+   "properties": {
+    "lat0": {
+     "type": "number"
+    },
+    "lon0": {
+     "type": "number"
+    },
+    "dLat": {
+     "const": 0.1
+    },
+    "dLon": {
+     "const": 0.1
+    },
+    "nLat": {
+     "const": 10
+    },
+    "nLon": {
+     "const": 10
+    }
+   },
+   "required": [
+    "lat0",
+    "lon0",
+    "dLat",
+    "dLon",
+    "nLat",
+    "nLon"
+   ],
+   "additionalProperties": false
+  },
+  "blocks": {
+   "type": "object",
+   "properties": {
+    "dates": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "parts": {
+     "const": [
+      "morning",
+      "noon",
+      "afternoon"
+     ]
+    },
+    "sunProb": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+    }
+   },
+   "required": [
+    "dates",
+    "parts",
+    "sunProb"
+   ],
+   "additionalProperties": false
+  },
+  "daily": {
+   "type": "object",
+   "properties": {
+    "dates": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "minItems": 15,
+     "maxItems": 15
+    },
+    "sunProb": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+    },
+    "precipProb": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+    },
+    "tmax": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+    },
+    "tmin": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+    },
+    "ensembleSpread": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+    }
+   },
+   "required": [
+    "dates",
+    "sunProb",
+    "precipProb",
+    "tmax",
+    "tmin",
+    "ensembleSpread"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "required": [
+  "schema",
+  "tile",
+  "run",
+  "issuedAt",
+  "grid",
+  "blocks",
+  "daily"
+ ],
+ "additionalProperties": false,
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "clearspot/v1/model.schema.json"
+}
