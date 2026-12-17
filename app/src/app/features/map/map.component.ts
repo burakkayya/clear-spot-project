@@ -5,7 +5,7 @@ import type { LiveData, Weather } from '@clearspot/engine';
 import type { Overlay } from '../../core/reco.service';
 import { createWeatherLayer, weatherTexture } from './weather-layer';
 import { ThemeService } from '../../core/theme.service';
-import { discRing, fitPadding, mapStyle, recolor, relabel, spotLabelLayer } from './map-style';
+import { centredBounds, discRing, fitPadding, mapStyle, recolor, relabel, spotLabelLayer } from './map-style';
 
 export interface MapPoint { id: string; lat: number; lon: number; name: string; value: number; rank: number; kind: 'sun' | 'shade' | 'sea' | 'wind' | 'night' }
 
@@ -137,8 +137,7 @@ export class MapComponent {
     const top = this.points().filter((p) => p.rank <= 3);
     if (!this.map || !c) return;
     if (!top.length) { this.map.jumpTo({ center: [c.lon, c.lat], zoom: 11 }); return; }
-    const lons = [c.lon, ...top.map((p) => p.lon)], lats = [c.lat, ...top.map((p) => p.lat)];
     const padding = fitPadding(window.innerWidth >= 900, document.documentElement.dir === 'rtl', window.innerHeight);
-    this.map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding, maxZoom: 13.5, duration: 0 });
+    this.map.fitBounds(centredBounds(c, top), { padding, maxZoom: 13.5, duration: 0 });
   }
 }

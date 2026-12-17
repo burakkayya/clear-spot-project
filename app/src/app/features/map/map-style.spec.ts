@@ -1,4 +1,4 @@
-import { fitPadding, mapStyle, relabel, spotLabelLayer } from './map-style';
+import { centredBounds, fitPadding, mapStyle, relabel, spotLabelLayer } from './map-style';
 
 describe('map style', () => {
   it('uses the bundled ClearSpot glyphs (Latin, Cyrillic, Arabic) instead of the demo server', () => {
@@ -40,5 +40,15 @@ describe('map theme', () => {
     expect(calls['water.fill-color']).toBe('#173338');
     recolor(fake as any, 'light');
     expect(calls['bg.background-color']).toBe('#f3ecdc');
+  });
+});
+
+describe('map framing', () => {
+  it('keeps the user in the middle of the framed area', () => {
+    const b = centredBounds({ lat: 39.98, lon: 32.66 }, [{ lat: 40.0, lon: 32.7 }, { lat: 39.97, lon: 32.65 }]);
+    expect((b[0][0] + b[1][0]) / 2).toBeCloseTo(32.66, 6);
+    expect((b[0][1] + b[1][1]) / 2).toBeCloseTo(39.98, 6);
+    expect(b[1][0]).toBeCloseTo(32.7, 6); // farthest pick still inside
+    expect(b[1][1]).toBeCloseTo(40.0, 6);
   });
 });

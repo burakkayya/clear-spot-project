@@ -87,3 +87,10 @@ export function spotLabelLayer(theme: MapTheme = 'light'): SymbolLayerSpecificat
     layout: { 'text-field': ['get', 'name'], 'text-font': ['cs-semibold'], 'text-size': 12, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-optional': true },
     paint: { 'text-color': PAPER[theme].spotText, 'text-halo-color': PAPER[theme].spotHalo, 'text-halo-width': 1.6 } };
 }
+
+/** Bounds that hold every pick with the user exactly in the middle (mirrored around the user's position). */
+export function centredBounds(c: { lat: number; lon: number }, pts: { lat: number; lon: number }[]): [[number, number], [number, number]] {
+  const dLon = Math.max(0.004, ...pts.map((p) => Math.abs(p.lon - c.lon)));
+  const dLat = Math.max(0.003, ...pts.map((p) => Math.abs(p.lat - c.lat)));
+  return [[c.lon - dLon, c.lat - dLat], [c.lon + dLon, c.lat + dLat]];
+}
