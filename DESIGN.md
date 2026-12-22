@@ -270,7 +270,15 @@ The vocabulary comes from the sun and its path: discs, arcs and full pills. Acti
 
 Strokes have round caps. The sun's path is always a row of dots; a lit stretch is a thick solid stroke. By day, lit strokes and discs on the arc carry a navy casing so yellow stays visible on a bright sky; by night they need none. Icons are Lucide line drawings at one stroke weight (1.75).
 
-The app icon is the same form: the dotted day arc with the outlined yellow sun on it, over a morning sky.
+### Logo
+
+A map pin whose shadow makes it a sundial: the right place at the right hour. Its sun has twelve rays, the hours of a clock face, with 12, 3, 6 and 9 longer. The name follows with "Clear" light and "Spot" bold, the same contrast as the headlines.
+
+- By day the pin is Deep Navy (`#0b1a35`); by night it is blue (`#3a70e2`), so the yellow sun stays readable. Never put the yellow sun on white.
+- The pin is centred in every icon; its shadow is short, falls to the left and never moves the pin off centre.
+- The app icon sits on the morning sky. Below about 32px the shadow goes and the sun has eight thicker rays; at 16px it is a plain disc.
+- One colour: the sun is cut out of the pin (`brand/logo-mono.svg`, Android themed icon).
+- In the interface use `cs-logo`; files come from `node scripts/brand.mjs`, never drawn by hand.
 
 ## Components
 
