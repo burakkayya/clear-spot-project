@@ -1,0 +1,39 @@
+{
+ "schema": 1,
+ "generatedAt": "2026-12-14T09:00:00Z",
+ "layers": {
+  "ecmwf": "ok",
+  "fci": "disabled",
+  "hsaf": "disabled",
+  "cmems": "disabled",
+  "s2": "disabled",
+  "sarah": "disabled",
+  "era5": "ok"
+ },
+ "tiles": {
+  "t39_32": {
+   "live": "2026-12-14T09:00:00Z",
+   "model": "2026-12-14T07:40:00Z",
+   "static": "2026-12-01T00:00:00Z",
+   "travel": "2026-12-01T00:00:00Z"
+  },
+  "t39_33": {
+   "live": "2026-12-14T09:00:00Z"
+  },
+  "t36_27": {
+   "sea": "2026-12-14T09:00:00Z",
+   "static": "2026-12-01T00:00:00Z",
+   "climate": "2026-12-01T00:00:00Z"
+  }
+ },
+ "attribution": [
+  "Contains modified EUMETSAT Meteosat data 2027",
+  "ECMWF open data, CC BY 4.0",
+  "Generated using E.U. Copernicus Marine Service Information",
+  "Copernicus DEM © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA",
+  "Contains modified Copernicus Sentinel data",
+  "EMODnet Bathymetry Consortium",
+  "Contains modified Copernicus Climate Change Service information (ERA5)",
+  "© OpenStreetMap contributors"
+ ]
+}

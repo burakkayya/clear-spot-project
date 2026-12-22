@@ -1,0 +1,73 @@
+{
+ "schema": 1,
+ "tile": "t36_27",
+ "source": "era5",
+ "months": [
+  {
+   "sunnyHoursFrac": 0.45,
+   "waveCalmFrac": 0.3
+  },
+  {
+   "sunnyHoursFrac": 0.5,
+   "waveCalmFrac": 0.32
+  },
+  {
+   "sunnyHoursFrac": 0.58,
+   "waveCalmFrac": 0.4
+  },
+  {
+   "sunnyHoursFrac": 0.66,
+   "waveCalmFrac": 0.5
+  },
+  {
+   "sunnyHoursFrac": 0.75,
+   "waveCalmFrac": 0.6
+  },
+  {
+   "sunnyHoursFrac": 0.86,
+   "waveCalmFrac": 0.68
+  },
+  {
+   "sunnyHoursFrac": 0.92,
+   "waveCalmFrac": 0.62
+  },
+  {
+   "sunnyHoursFrac": 0.9,
+   "waveCalmFrac": 0.6
+  },
+  {
+   "sunnyHoursFrac": 0.82,
+   "waveCalmFrac": 0.62
+  },
+  {
+   "sunnyHoursFrac": 0.68,
+   "waveCalmFrac": 0.5
+  },
+  {
+   "sunnyHoursFrac": 0.52,
+   "waveCalmFrac": 0.38
+  },
+  {
+   "sunnyHoursFrac": 0.44,
+   "waveCalmFrac": 0.3
+  }
+ ],
+ "spots": {
+  "osm-w2001": {
+   "flex": [
+    0.6,
+    0.6,
+    0.6,
+    0.6,
+    0.6,
+    0.9,
+    0.93,
+    0.92,
+    0.9,
+    0.6,
+    0.6,
+    0.6
+   ]
+  }
+ }
+}

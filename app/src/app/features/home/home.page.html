@@ -1,0 +1,84 @@
+<cs-map [tilesUrl]="tilesUrl" [lang]="i18n.lang()" [label]="t('map.label')" [center]="reco.origin()" [points]="points()"
+  [live]="reco.live()" [weather]="reco.here()" [selected]="selectedId()" (pick)="open($event)" (longPress)="pin($event)" />
+
+<header class="top">
+  <div class="row">
+    <a class="search" routerLink="/search"><cs-icon name="search" /><span>{{ t('search.placeholder') }}</span></a>
+    <a class="round" routerLink="/saved" [attr.aria-label]="t('nav.saved')"><cs-icon name="bookmark" /></a>
+    <a class="round" routerLink="/settings" [attr.aria-label]="t('nav.settings')"><cs-icon name="settings" /></a>
+  </div>
+</header>
+
+<div class="panel">
+<section class="sheet" [attr.aria-busy]="reco.state() === 'loading'">
+  <cs-feedback-prompt />
+  @if (staleTime(); as time) {
+    <p class="note warn" data-testid="stale-banner">{{ t('stale', { time }) }}</p>
+  }
+  @if (reco.usingDefault() && reco.state() === 'ready') {
+    <p class="note">{{ t('loc.default') }}</p>
+  }
+  @switch (reco.state()) {
+    @case ('ready') {
+      @if (reco.expired()) {
+        <div class="empty" data-testid="expired"><h1 class="headline">{{ t('home.expired') }}</h1></div>
+      } @else if (reco.best(); as best) {
+        <cs-best-card data-testid="best-card" [rec]="best" [mode]="reco.mode()" [live]="reco.live()" (openPlace)="dive($event)" />
+        @if (reco.alternatives().length) {
+          <h2 class="alt-title">{{ t('home.alternatives') }}</h2>
+          <ul class="alts">
+            @for (r of reco.alternatives(); track r.spot.id) {
+              <li><a [routerLink]="['/place', r.spot.id]">
+                <span class="alt-name">{{ spotLabel(r) }}</span>
+                <span class="alt-meta num">{{ t('home.travel', { range: i18n.range(r.travelMin[0], r.travelMin[1]) }) }}</span>
+                <span class="alt-val num">{{ altValue(r) }}</span>
+              </a></li>
+            }
+          </ul>
+        }
+      } @else {
+        <div class="empty">
+          @if (reco.mode() === 'sun' && reco.sunDown()) {
+            <h1 class="headline">{{ t('home.sunDown') }}</h1>
+            @if (reco.hasNight()) {
+              <p>{{ t('home.sunDownHint') }}</p>
+              <button type="button" class="btn primary" (click)="reco.setMode('night')">{{ t('home.toNight') }}</button>
+            }
+          } @else if (reco.mode() === 'night') {
+            <h1 class="headline">{{ t(reco.hasNight() ? 'home.noStars' : 'home.noNight') }}</h1>
+          } @else if (reco.mode() === 'sea') {
+            <h1 class="headline">{{ t('home.noSea') }}</h1>
+          } @else if (reco.mode() === 'shade') {
+            <h1 class="headline">{{ t(reco.anyHot() ? 'home.noShade' : 'home.noHeat') }}</h1>
+          } @else if (reco.mode() === 'wind') {
+            <h1 class="headline">{{ t(reco.windCalm() ? 'home.windCalm' : reco.recs()[0]?.windRegime === 'breeze' ? 'home.noBreeze' : 'home.noShelter') }}</h1>
+          } @else {
+            <h1 class="headline">{{ t('home.noSun') }}</h1>
+            <p>{{ t('home.noSunHint') }}</p>
+          }
+        </div>
+      }
+    }
+    @case ('error') {
+      <div class="empty">
+        <h1 class="headline">{{ t('error.title') }}</h1>
+        <p>{{ t('error.body') }}</p>
+        <button type="button" class="btn primary" (click)="reco.start()">{{ t('retry') }}</button>
+      </div>
+    }
+    @case ('outside') {
+      <div class="empty"><h1 class="headline">{{ t('outside') }}</h1><p>{{ t('outside.hint') }}</p></div>
+    }
+    @default {
+      <div class="skeleton" aria-hidden="true"><span class="l1"></span><span class="l2"></span><span class="l3"></span></div>
+      <p class="visually-hidden">{{ t('loading') }}</p>
+    }
+  }
+  @if (reco.accuracy(); as acc) {
+    <p class="badge" data-testid="verify-badge">{{ t('verify.badge', { p: pct(acc) }) }}</p>
+  }
+  <cs-footer-note />
+</section>
+</div>
+
+<nav class="modes"><cs-mode-switch [mode]="reco.mode()" (modeChange)="reco.setMode($event)" /></nav>

@@ -32,7 +32,7 @@ Fark: gerçek uydu ölçümü + nowcast, varış anına göre hesap, rüzgar kon
 - Aylık işletme 20–40 €: tek küçük VPS + Cloudflare R2 (ücretsiz katman) + statik site.
 - Yalnız açık lisanslı veri: ECMWF (CC BY 4.0), EUMETSAT Core L2 + SAF (CC BY 4.0), CM SAF, Copernicus Marine, Sentinel-2, Copernicus DEM, EMODnet, OpenStreetMap (ODbL).
 - Güneş tanımı WMO: direkt normal ışınım (DNI) > 120 W/m² → "güneşli".
-- Pilot: **Ankara** (kış) + **Muğla kıyısı** (yaz; Bodrum–Fethiye arası, ilçe sınırı yerine il kıyısı).
+- Kapsam: **tüm Türkiye, her özellik her noktada** (kullanıcı kararı, 2026-12-14). Ankara (kış) ve Muğla kıyısı (yaz) doğrulama, demo ve ince ayarın yapıldığı pilot bölgelerdir; işleme ve çıktılar Türkiye geneli 1°×1° karolarla yapılır (bkz. §12).
 - Diller: en, tr, ru, de, ar (RTL), fr, es, it, zh-Hans. Otomatik seçim **cihaz diline** göre: `navigator.languages` sırasıyla ilk eşleşen birincil alt etiket (`zh*` → zh-Hans); hiçbiri yoksa **en**. Ayarlardan elle değiştirilebilir, kalıcı.
 - Platformlar: web + Android burada derlenir ve test edilir; iOS Capacitor projesi oluşturulur, derlemesi Mac'te kullanıcıya kalır.
 - Hesaplar: kullanıcıda henüz hiçbir veri hesabı yok. Hesap gerektiren her kaynak, anahtar ortam değişkeniyle gelince otomatik devreye giren bir adaptörle yazılır; anahtar yoksa sistem o katman olmadan çalışmaya devam eder (zarif düşüş).
@@ -202,6 +202,44 @@ Aynı Angular uygulaması, prerender ile: `/{lang}/` tanıtım, `/{lang}/ankara`
 - engine: vitest. app: bileşen testleri + Playwright uçtan uca (9 dil, RTL, ana akışlar).
 - Android: Gradle ile APK, emülatörde çalıştırma.
 - Teslim: ekran görüntüleri (web + Android, birkaç dil), tüm akışı gösteren video (Playwright kaydı + emülatör kaydı), `feature/mvp` → `main` PR, `docs/KALAN-ISLER.md`.
+
+## 12. İnceleme sonrası kararlar (önceki bölümlerle çelişirse bu bölüm geçerlidir)
+
+### 12.1 Tüm Türkiye, karolu işleme (kullanıcı kararı)
+- Türkiye bbox 25,60–44,90 E, 35,75–42,15 N; 1°×1° karo kimliği `t{lat}_{lon}` (güneybatı köşe, ör. `t39_32`). Skor ızgarası 0,02°.
+- Çıktılar karo başına: `v1/live/{tile}.json.gz` (10 dk), `v1/static/{tile}/spots.json.gz` + `travel.bin.gz` (aylık), `v1/model/{tile}.json.gz`, `v1/climate/{tile}.json.gz`. `v1/index.json` karo listesini, sürümleri ve katman durumunu tutar. Telefon yalnız bulunduğu ve baktığı karoları (+ komşular) indirir; sunucu kullanıcıyı bilmez.
+- Aday noktalar tüm Türkiye OSM'den (adlı parklar, seyir noktaları, piknik alanları, zirveler, plajlar/koylar); karo başına en çok ~2000, kaliteye göre seçilir.
+- Rüzgar kalkanı, arazi ufku: tüm adaylar için (Copernicus DEM GLO-30 Türkiye + OSM binalar).
+- Yol süresi: OSRM Türkiye. Karo başına kaynak ızgarası 0,05° (~5 km), aday başına 90 dk'ya kadar süreler (uint8, 1 dk çözünürlük; 255 = erişilemez). Önce pilot karolar, sonra tüm Türkiye toplu işi. Tablo dışı noktada kuş uçuşu yedeği.
+- 3D sahne ve harita: Türkiye geneli PMTiles (Planetiler) + Türkiye terrain-RGB (z0–12).
+- Model verisi ECMWF ile tüm Türkiye; FCI/H SAF anahtar gelince Türkiye kesiti.
+
+### 12.2 Koylar (kullanıcı kararı: "Hepsi eşit")
+Tekneyle veya yürüyerek ulaşılan koylar da sıralamaya eşit girer. Ulaşım türü (`car`, `walk`, `boat`) etiket olarak gösterilir. Yol süresi en yakın araç erişim noktasına göre hesaplanır, yürüyüş payı (4,5 km/sa) eklenir; `boat` koylarda süre "tekneyle" etiketiyle gösterilir.
+
+### 12.3 Sıralama hedefi (benim kararım)
+"En iyi vakit": skor = beklenen keyifli dakika (kalış penceresinde güneşli + konforlu dakika; deniz modunda berraklık × dalga sınıfı ağırlığı) − yol süresi cezası (dakika × 0,35, ağırlık konfigürasyonda). Başlıkta "en yakın güneş X dk" yine gösterilir: eşiği geçen en yakın yer. Ana kart en yüksek skorlu yerdir; eşit skorda yakın olan önde.
+
+### 12.4 Kış inversiyonu (benim kararım)
+ECMWF basınç seviyeleri (1000/925/850/700 hPa sıcaklık, nem) + `lcc` ile inversiyon tabanı/tepesi yüksekliği hücre bazında tahmin edilir; tepe noktası yüksekliği (DEM) > bulut/sis tepesi + 50 m olan aday "sisin üstünde" sayılır. FCI CTTH anahtar gelince bulut tepe yüksekliği doğrudan kullanılır. "Sisin üstüne çık" önerisi ana kartta ayrı satır olarak çıkar.
+
+### 12.5 İklim ve esneklik (benim kararım)
+Veri listesi kapalı değildir; açık lisanslı ve hesapsız kaynak eklenebilir. ESA WorldCover yalnız reklam/tanıtımda ön onay şartı yüzünden dışarıda. İklim istatistiği için **ERA5 (AWS açık verisi, hesapsız, Copernicus lisansı, atıflı)**: aylık güneşli saat oranı (bulut örtüsünden), dalga sınıfı sıklığı. SARAH-3 gelince güneş istatistiği onunla değiştirilir. **Esneklik skoru:** bir bölgede (aday yarıçapı 25 km) belirli ayın günlerinin yüzde kaçında en az bir koyun "Çok sakin" veya daha iyi sınıfta olduğu (kış modunda: en az bir adayın ≥ 3 sa güneş aldığı).
+
+### 12.6 Yayın kapısı (benim kararım)
+≤ %15 yanlış alarm (0–3 sa) bir lansman ölçütüdür, çalışma anında yayını durdurmaz. `metrics.json` metrik yoksa `status: "pending"` yazar; uygulamada şeffaflık rozeti yalnız metrik varken görünür.
+
+### 12.7 Dağıtım (benim kararım)
+Bu çalışma yerel yığınla biter: bu makine + Docker + Android emülatörü; VPS/R2/alan adı/Cloudflare hesabı yok. Altyapı tek komutla dağıtılabilir hazırlanır; site temel adresi `CLEARSPOT_SITE_URL` ortam değişkeni (varsayılan `https://clearspot.example`).
+
+### 12.8 Önceliklendirme (benim kararım; süre yetmezse sondan kesilir)
+1. Veri hattı çekirdeği (ECMWF, güneş, skor, karolar, yayın) 2. Öneri motoru 3. Uygulama: harita, öneri, yer detayı, arama, kayıtlı yerler, 👍👎, ayarlar, 9 dil 4. Deniz modülü 5. 3D sahne (geometri + güneş + dalga) 6. Yol süresi tabloları (OSRM) ve Photon 7. Doğrulama/backtest 8. Site sayfaları 9. Yağmur/kar ve rüzgar parçacıkları 10. Bildirimler ve plan takibi 11. Gece modu 12. Bulut gölgeleri, Android widget.
+
+### 12.9 Ürün ve ses (kullanıcı kararları)
+- Kullanıcılar (öncelik sırasıyla): şehirli çalışan, tatilci ve aileler, açık hava meraklısı, yabancı turist.
+- Ses: neşeli, esprili, "sen" dili (de "du", fr "tu", es "tú", it "tu", ru "ты", zh "你", ar cinsiyetsiz hitap).
+- İlk ekran: **harita + çevredeki yerler**; güneşli/berrak yerler renkli işaretlerle, alt kartta en iyi öneri ve "Git".
+- Kaçınılacaklar: hava durumu uygulaması gibi sayı/grafik yığını; turizm/rezervasyon sitesi kalabalığı; soğuk teknik araç görünümü.
 
 ## 10. Kurucuya kalan kararlar (builder'a bırakılanlar)
 Kütüphane sürümleri, dosya içi düzen, eşiklerin başlangıç değerleri (konfigürasyonda), test kapsamı ayrıntısı, ekran düzeni ayrıntıları (impeccable süreciyle).

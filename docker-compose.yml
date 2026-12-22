@@ -1,0 +1,51 @@
+name: clearspot
+
+x-pipeline: &pipeline
+  build: ./pipeline
+  image: clearspot-pipeline:dev
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    CLEARSPOT_OUT: /data/out
+    CLEARSPOT_RAW: /data/raw
+    CLEARSPOT_CONTRACTS: /contracts
+    OSRM_URL: http://osrm:5000
+  volumes:
+    - ./data:/data
+    - ./pipeline:/app
+    - ./contracts:/contracts:ro
+
+services:
+  pipeline:
+    <<: *pipeline
+    command: ["clearspot", "schedule"]
+    profiles: ["pipeline"]
+
+  api:
+    <<: *pipeline
+    command: ["clearspot", "serve-api", "--host", "0.0.0.0", "--port", "8788"]
+    ports: ["8788:8788"]
+
+  data:
+    image: caddy@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7  # caddy 2.x, pinned
+    ports: ["8787:8787"]
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/out:/srv:ro
+
+  osrm:
+    image: osrm/osrm-backend@sha256:af5d4a83fb90086a43b1ae2ca22872e6768766ad5fcbb07a29ff90ec644ee409  # pinned; bump deliberately
+    profiles: ["routing"]
+    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "10000", "/data/turkey.osrm"]
+    ports: ["5000:5000"]
+    volumes:
+      - ./data/osrm:/data:ro
+
+  photon:
+    build: ./infra/photon
+    image: clearspot-photon:dev
+    profiles: ["search"]
+    ports: ["2322:2322"]
+    volumes:
+      - ./data/photon:/photon/data

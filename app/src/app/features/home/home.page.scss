@@ -1,0 +1,66 @@
+:host { position: fixed; inset: 0; display: block; overflow: hidden; --panel: 57dvh; --side: 440px; }
+/* on short phones the answer and its Go matter more than the map */
+@media (max-height: 800px) { :host { --panel: 66dvh; } }
+
+/* the map melts into the real sky behind it: stars and sun glow stay visible */
+cs-map { position: absolute; inset: 0 0 calc(var(--panel) - 40px); mask-image: linear-gradient(transparent calc(env(safe-area-inset-top) * 0.6), #000 calc(env(safe-area-inset-top) * 1.5), #000 calc(100% - 84px), transparent calc(100% - 6px)); -webkit-mask-image: linear-gradient(transparent calc(env(safe-area-inset-top) * 0.6), #000 calc(env(safe-area-inset-top) * 1.5), #000 calc(100% - 84px), transparent calc(100% - 6px)); }
+
+.top { position: absolute; z-index: 4; inset-inline: 14px; top: calc(env(safe-area-inset-top) + 14px); }
+.row { display: flex; align-items: center; gap: var(--cs-gap-2); }
+.search {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 52px; padding-inline: 18px;
+  border-radius: var(--cs-r-pill); background: var(--cs-solid); color: var(--cs-ink-2); box-shadow: var(--cs-float); text-decoration: none;
+  &:hover { background: var(--cs-solid-2); }
+  span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.round {
+  flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--cs-solid);
+  color: var(--cs-ink); box-shadow: var(--cs-float); transition: background-color 160ms;
+  &:hover { background: var(--cs-solid-2); }
+}
+
+.panel { position: absolute; z-index: 2; inset-inline: 0; bottom: 0; height: var(--panel); }
+.sheet {
+  height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  padding: 0 24px calc(104px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cs-gap-3); align-content: start; scroll-padding-block-end: 100px;
+}
+.modes { position: absolute; z-index: 5; inset-inline: 14px; bottom: calc(env(safe-area-inset-bottom) + 14px); }
+
+.note { justify-self: start; font-size: var(--cs-t-sm); color: var(--cs-ink-2); padding: 6px 14px; border-radius: var(--cs-r-ctl); background: var(--cs-veil); }
+.note.warn { color: var(--cs-ink); font-weight: 600; background: var(--cs-veil-2); }
+.badge { font-size: var(--cs-t-sm); color: var(--cs-ink-2); }
+
+.alt-title { font-size: var(--cs-t-lg); font-weight: 400; letter-spacing: -0.02em; margin-block-start: var(--cs-gap-5); }
+.alts { list-style: none; margin: 0; padding: 0; display: grid; }
+.alts li { border-block-start: 1px solid var(--cs-line); }
+.alts a {
+  display: grid; grid-template-columns: 1fr auto auto; gap: var(--cs-gap-3); align-items: center; min-height: 58px;
+  text-decoration: none; transition: padding 220ms var(--cs-ease);
+  &:hover { padding-inline-start: 8px; }
+}
+.alt-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alt-meta { color: var(--cs-ink-2); font-size: var(--cs-t-sm); }
+.alt-val { font-weight: 700; }
+
+.empty { display: grid; gap: var(--cs-gap-4); justify-items: start; padding-block: var(--cs-gap-2) var(--cs-gap-5); }
+.headline { font-size: var(--cs-t-2xl); }
+
+/* waiting: a sun low on the horizon, not grey bars */
+.skeleton { display: grid; gap: 16px; }
+.skeleton span { display: block; height: 18px; border-radius: 9px; background: var(--cs-track); animation: breathe 1.6s infinite alternate ease-in-out; }
+.skeleton .l1 { height: 44px; width: 78%; border-radius: 22px; }
+.skeleton .l2 { width: 46%; }
+.skeleton .l3 { height: 96px; border-radius: 170px 170px 0 0; }
+@keyframes breathe { from { opacity: 0.45; } }
+
+@media (min-width: 900px) {
+  cs-map { inset: 0; inset-inline-start: calc(var(--side) - 20px); mask-image: linear-gradient(to right, transparent, #000 170px); -webkit-mask-image: linear-gradient(to right, transparent, #000 170px); }
+  :host-context([dir='rtl']) cs-map { mask-image: linear-gradient(to left, transparent, #000 170px); -webkit-mask-image: linear-gradient(to left, transparent, #000 170px); }
+  .panel { top: 0; height: auto; inset-inline: 0 auto; width: var(--side); }
+  .sheet { padding: 72px 20px 32px 44px; gap: var(--cs-gap-4); }
+  :host-context([dir='rtl']) .sheet { padding: 72px 44px 32px 20px; }
+  .headline { font-size: 2.5rem; }
+  .top { inset-inline: auto 24px; top: 24px; width: min(480px, calc(100vw - var(--side) - 60px)); }
+  .modes { inset-inline: var(--side) 0; bottom: 28px; display: grid; justify-items: center; pointer-events: none; }
+  .modes cs-mode-switch { pointer-events: auto; width: auto; }
+}

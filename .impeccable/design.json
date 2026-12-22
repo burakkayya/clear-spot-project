@@ -1,0 +1,857 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T15:39:19+00:00",
+  "title": "Design System: ClearSpot",
+  "extensions": {
+    "colorMeta": {
+      "sky-morning-top": {
+        "role": "primary",
+        "displayName": "Sky Morning Top",
+        "canonical": "#8fb6ea",
+        "tonalRamp": [
+          "oklch(15% 0.043 256)",
+          "oklch(27% 0.065 256)",
+          "oklch(38% 0.086 256)",
+          "oklch(50% 0.086 256)",
+          "oklch(61% 0.086 256)",
+          "oklch(73% 0.069 256)",
+          "oklch(84% 0.043 256)",
+          "oklch(95% 0.022 256)"
+        ]
+      },
+      "sky-morning-mid": {
+        "role": "primary",
+        "displayName": "Sky Morning Mid",
+        "canonical": "#f6cfae",
+        "tonalRamp": [
+          "oklch(15% 0.031 62)",
+          "oklch(27% 0.047 62)",
+          "oklch(38% 0.062 62)",
+          "oklch(50% 0.062 62)",
+          "oklch(61% 0.062 62)",
+          "oklch(73% 0.050 62)",
+          "oklch(84% 0.031 62)",
+          "oklch(95% 0.016 62)"
+        ]
+      },
+      "sky-morning-low": {
+        "role": "primary",
+        "displayName": "Sky Morning Low",
+        "canonical": "#ffbd7c",
+        "tonalRamp": [
+          "oklch(15% 0.056 65)",
+          "oklch(27% 0.084 65)",
+          "oklch(38% 0.112 65)",
+          "oklch(50% 0.112 65)",
+          "oklch(61% 0.112 65)",
+          "oklch(73% 0.089 65)",
+          "oklch(84% 0.056 65)",
+          "oklch(95% 0.028 65)"
+        ]
+      },
+      "sky-noon-top": {
+        "role": "primary",
+        "displayName": "Sky Noon Top",
+        "canonical": "#6db1f7",
+        "tonalRamp": [
+          "oklch(15% 0.062 250)",
+          "oklch(27% 0.092 250)",
+          "oklch(38% 0.123 250)",
+          "oklch(50% 0.123 250)",
+          "oklch(61% 0.123 250)",
+          "oklch(73% 0.099 250)",
+          "oklch(84% 0.062 250)",
+          "oklch(95% 0.031 250)"
+        ]
+      },
+      "sky-noon-mid": {
+        "role": "primary",
+        "displayName": "Sky Noon Mid",
+        "canonical": "#a6d5fe",
+        "tonalRamp": [
+          "oklch(15% 0.038 245)",
+          "oklch(27% 0.057 245)",
+          "oklch(38% 0.076 245)",
+          "oklch(50% 0.076 245)",
+          "oklch(61% 0.076 245)",
+          "oklch(73% 0.060 245)",
+          "oklch(84% 0.038 245)",
+          "oklch(95% 0.019 245)"
+        ]
+      },
+      "sky-noon-low": {
+        "role": "primary",
+        "displayName": "Sky Noon Low",
+        "canonical": "#e2f2fb",
+        "tonalRamp": [
+          "oklch(15% 0.010 232)",
+          "oklch(27% 0.016 232)",
+          "oklch(38% 0.021 232)",
+          "oklch(50% 0.021 232)",
+          "oklch(61% 0.021 232)",
+          "oklch(73% 0.017 232)",
+          "oklch(84% 0.010 232)",
+          "oklch(95% 0.005 232)"
+        ]
+      },
+      "sky-dusk-top": {
+        "role": "primary",
+        "displayName": "Sky Dusk Top",
+        "canonical": "#1f2a5e",
+        "tonalRamp": [
+          "oklch(15% 0.047 271)",
+          "oklch(27% 0.070 271)",
+          "oklch(38% 0.093 271)",
+          "oklch(50% 0.093 271)",
+          "oklch(61% 0.093 271)",
+          "oklch(73% 0.075 271)",
+          "oklch(84% 0.047 271)",
+          "oklch(95% 0.023 271)"
+        ]
+      },
+      "sky-dusk-mid": {
+        "role": "primary",
+        "displayName": "Sky Dusk Mid",
+        "canonical": "#573463",
+        "tonalRamp": [
+          "oklch(15% 0.044 317)",
+          "oklch(27% 0.066 317)",
+          "oklch(38% 0.087 317)",
+          "oklch(50% 0.087 317)",
+          "oklch(61% 0.087 317)",
+          "oklch(73% 0.070 317)",
+          "oklch(84% 0.044 317)",
+          "oklch(95% 0.022 317)"
+        ]
+      },
+      "sky-dusk-low": {
+        "role": "primary",
+        "displayName": "Sky Dusk Low",
+        "canonical": "#87414f",
+        "tonalRamp": [
+          "oklch(15% 0.048 9)",
+          "oklch(27% 0.072 9)",
+          "oklch(38% 0.097 9)",
+          "oklch(50% 0.097 9)",
+          "oklch(61% 0.097 9)",
+          "oklch(73% 0.077 9)",
+          "oklch(84% 0.048 9)",
+          "oklch(95% 0.024 9)"
+        ]
+      },
+      "sky-night-top": {
+        "role": "primary",
+        "displayName": "Sky Night Top",
+        "canonical": "#060a1e",
+        "tonalRamp": [
+          "oklch(15% 0.022 271)",
+          "oklch(27% 0.032 271)",
+          "oklch(38% 0.043 271)",
+          "oklch(50% 0.043 271)",
+          "oklch(61% 0.043 271)",
+          "oklch(73% 0.034 271)",
+          "oklch(84% 0.022 271)",
+          "oklch(95% 0.011 271)"
+        ]
+      },
+      "sky-night-mid": {
+        "role": "primary",
+        "displayName": "Sky Night Mid",
+        "canonical": "#0b1433",
+        "tonalRamp": [
+          "oklch(15% 0.031 268)",
+          "oklch(27% 0.047 268)",
+          "oklch(38% 0.063 268)",
+          "oklch(50% 0.063 268)",
+          "oklch(61% 0.063 268)",
+          "oklch(73% 0.050 268)",
+          "oklch(84% 0.031 268)",
+          "oklch(95% 0.016 268)"
+        ]
+      },
+      "sky-night-low": {
+        "role": "primary",
+        "displayName": "Sky Night Low",
+        "canonical": "#142149",
+        "tonalRamp": [
+          "oklch(15% 0.038 267)",
+          "oklch(27% 0.057 267)",
+          "oklch(38% 0.077 267)",
+          "oklch(50% 0.077 267)",
+          "oklch(61% 0.077 267)",
+          "oklch(73% 0.061 267)",
+          "oklch(84% 0.038 267)",
+          "oklch(95% 0.019 267)"
+        ]
+      },
+      "sky-overcast-top": {
+        "role": "primary",
+        "displayName": "Sky Overcast Top",
+        "canonical": "#a9bacd",
+        "tonalRamp": [
+          "oklch(15% 0.017 251)",
+          "oklch(27% 0.025 251)",
+          "oklch(38% 0.033 251)",
+          "oklch(50% 0.033 251)",
+          "oklch(61% 0.033 251)",
+          "oklch(73% 0.026 251)",
+          "oklch(84% 0.017 251)",
+          "oklch(95% 0.008 251)"
+        ]
+      },
+      "sky-overcast-mid": {
+        "role": "primary",
+        "displayName": "Sky Overcast Mid",
+        "canonical": "#cbd6e0",
+        "tonalRamp": [
+          "oklch(15% 0.009 245)",
+          "oklch(27% 0.014 245)",
+          "oklch(38% 0.018 245)",
+          "oklch(50% 0.018 245)",
+          "oklch(61% 0.018 245)",
+          "oklch(73% 0.015 245)",
+          "oklch(84% 0.009 245)",
+          "oklch(95% 0.005 245)"
+        ]
+      },
+      "sky-overcast-low": {
+        "role": "primary",
+        "displayName": "Sky Overcast Low",
+        "canonical": "#e3e6e7",
+        "tonalRamp": [
+          "oklch(15% 0.002 220)",
+          "oklch(27% 0.003 220)",
+          "oklch(38% 0.004 220)",
+          "oklch(50% 0.004 220)",
+          "oklch(61% 0.004 220)",
+          "oklch(73% 0.003 220)",
+          "oklch(84% 0.002 220)",
+          "oklch(95% 0.001 220)"
+        ]
+      },
+      "ink-day": {
+        "role": "neutral",
+        "displayName": "Deep Navy",
+        "canonical": "#0b1a35",
+        "tonalRamp": [
+          "oklch(15% 0.028 261)",
+          "oklch(27% 0.043 261)",
+          "oklch(38% 0.057 261)",
+          "oklch(50% 0.057 261)",
+          "oklch(61% 0.057 261)",
+          "oklch(73% 0.045 261)",
+          "oklch(84% 0.028 261)",
+          "oklch(95% 0.014 261)"
+        ]
+      },
+      "ink-day-2": {
+        "role": "neutral",
+        "displayName": "Ink Day 2",
+        "canonical": "#22314d",
+        "tonalRamp": [
+          "oklch(15% 0.027 262)",
+          "oklch(27% 0.041 262)",
+          "oklch(38% 0.054 262)",
+          "oklch(50% 0.054 262)",
+          "oklch(61% 0.054 262)",
+          "oklch(73% 0.044 262)",
+          "oklch(84% 0.027 262)",
+          "oklch(95% 0.014 262)"
+        ]
+      },
+      "ink-day-3": {
+        "role": "neutral",
+        "displayName": "Ink Day 3",
+        "canonical": "#2a3954",
+        "tonalRamp": [
+          "oklch(15% 0.026 262)",
+          "oklch(27% 0.039 262)",
+          "oklch(38% 0.052 262)",
+          "oklch(50% 0.052 262)",
+          "oklch(61% 0.052 262)",
+          "oklch(73% 0.041 262)",
+          "oklch(84% 0.026 262)",
+          "oklch(95% 0.013 262)"
+        ]
+      },
+      "ink-night": {
+        "role": "neutral",
+        "displayName": "Star White",
+        "canonical": "#f6f8ff",
+        "tonalRamp": [
+          "oklch(15% 0.005 273)",
+          "oklch(27% 0.007 273)",
+          "oklch(38% 0.010 273)",
+          "oklch(50% 0.010 273)",
+          "oklch(61% 0.010 273)",
+          "oklch(73% 0.008 273)",
+          "oklch(84% 0.005 273)",
+          "oklch(95% 0.002 273)"
+        ]
+      },
+      "ink-night-2": {
+        "role": "neutral",
+        "displayName": "Ink Night 2",
+        "canonical": "#dbe3f5",
+        "tonalRamp": [
+          "oklch(15% 0.013 267)",
+          "oklch(27% 0.020 267)",
+          "oklch(38% 0.026 267)",
+          "oklch(50% 0.026 267)",
+          "oklch(61% 0.026 267)",
+          "oklch(73% 0.021 267)",
+          "oklch(84% 0.013 267)",
+          "oklch(95% 0.007 267)"
+        ]
+      },
+      "ink-night-3": {
+        "role": "neutral",
+        "displayName": "Ink Night 3",
+        "canonical": "#d2dbf0",
+        "tonalRamp": [
+          "oklch(15% 0.015 267)",
+          "oklch(27% 0.023 267)",
+          "oklch(38% 0.030 267)",
+          "oklch(50% 0.030 267)",
+          "oklch(61% 0.030 267)",
+          "oklch(73% 0.024 267)",
+          "oklch(84% 0.015 267)",
+          "oklch(95% 0.008 267)"
+        ]
+      },
+      "pill-day-hover": {
+        "role": "neutral",
+        "displayName": "Pill Day Hover",
+        "canonical": "#1b2f57",
+        "tonalRamp": [
+          "oklch(15% 0.038 263)",
+          "oklch(27% 0.057 263)",
+          "oklch(38% 0.077 263)",
+          "oklch(50% 0.077 263)",
+          "oklch(61% 0.077 263)",
+          "oklch(73% 0.061 263)",
+          "oklch(84% 0.038 263)",
+          "oklch(95% 0.019 263)"
+        ]
+      },
+      "solid-day": {
+        "role": "neutral",
+        "displayName": "Solid Day",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 131)",
+          "oklch(27% 0.000 131)",
+          "oklch(38% 0.000 131)",
+          "oklch(50% 0.000 131)",
+          "oklch(61% 0.000 131)",
+          "oklch(73% 0.000 131)",
+          "oklch(84% 0.000 131)",
+          "oklch(95% 0.000 131)"
+        ]
+      },
+      "solid-day-2": {
+        "role": "neutral",
+        "displayName": "Solid Day 2",
+        "canonical": "#e6eef8",
+        "tonalRamp": [
+          "oklch(15% 0.008 254)",
+          "oklch(27% 0.012 254)",
+          "oklch(38% 0.016 254)",
+          "oklch(50% 0.016 254)",
+          "oklch(61% 0.016 254)",
+          "oklch(73% 0.013 254)",
+          "oklch(84% 0.008 254)",
+          "oklch(95% 0.004 254)"
+        ]
+      },
+      "solid-night": {
+        "role": "neutral",
+        "displayName": "Solid Night",
+        "canonical": "#14204a",
+        "tonalRamp": [
+          "oklch(15% 0.040 268)",
+          "oklch(27% 0.060 268)",
+          "oklch(38% 0.080 268)",
+          "oklch(50% 0.080 268)",
+          "oklch(61% 0.080 268)",
+          "oklch(73% 0.064 268)",
+          "oklch(84% 0.040 268)",
+          "oklch(95% 0.020 268)"
+        ]
+      },
+      "solid-night-2": {
+        "role": "neutral",
+        "displayName": "Solid Night 2",
+        "canonical": "#22316a",
+        "tonalRamp": [
+          "oklch(15% 0.051 269)",
+          "oklch(27% 0.076 269)",
+          "oklch(38% 0.101 269)",
+          "oklch(50% 0.101 269)",
+          "oklch(61% 0.101 269)",
+          "oklch(73% 0.081 269)",
+          "oklch(84% 0.051 269)",
+          "oklch(95% 0.025 269)"
+        ]
+      },
+      "veil-day": {
+        "role": "neutral",
+        "displayName": "Veil Day",
+        "canonical": "rgb(255 255 255 / 0.5)",
+        "tonalRamp": [
+          "oklch(15% 0.000 131)",
+          "oklch(27% 0.000 131)",
+          "oklch(38% 0.000 131)",
+          "oklch(50% 0.000 131)",
+          "oklch(61% 0.000 131)",
+          "oklch(73% 0.000 131)",
+          "oklch(84% 0.000 131)",
+          "oklch(95% 0.000 131)"
+        ]
+      },
+      "veil-day-2": {
+        "role": "neutral",
+        "displayName": "Veil Day 2",
+        "canonical": "rgb(255 255 255 / 0.78)",
+        "tonalRamp": [
+          "oklch(15% 0.000 131)",
+          "oklch(27% 0.000 131)",
+          "oklch(38% 0.000 131)",
+          "oklch(50% 0.000 131)",
+          "oklch(61% 0.000 131)",
+          "oklch(73% 0.000 131)",
+          "oklch(84% 0.000 131)",
+          "oklch(95% 0.000 131)"
+        ]
+      },
+      "veil-night": {
+        "role": "neutral",
+        "displayName": "Veil Night",
+        "canonical": "rgb(6 10 30 / 0.32)",
+        "tonalRamp": [
+          "oklch(15% 0.022 271)",
+          "oklch(27% 0.032 271)",
+          "oklch(38% 0.043 271)",
+          "oklch(50% 0.043 271)",
+          "oklch(61% 0.043 271)",
+          "oklch(73% 0.034 271)",
+          "oklch(84% 0.022 271)",
+          "oklch(95% 0.011 271)"
+        ]
+      },
+      "veil-night-2": {
+        "role": "neutral",
+        "displayName": "Veil Night 2",
+        "canonical": "rgb(6 10 30 / 0.56)",
+        "tonalRamp": [
+          "oklch(15% 0.022 271)",
+          "oklch(27% 0.032 271)",
+          "oklch(38% 0.043 271)",
+          "oklch(50% 0.043 271)",
+          "oklch(61% 0.043 271)",
+          "oklch(73% 0.034 271)",
+          "oklch(84% 0.022 271)",
+          "oklch(95% 0.011 271)"
+        ]
+      },
+      "line-day": {
+        "role": "neutral",
+        "displayName": "Line Day",
+        "canonical": "rgb(11 26 53 / 0.2)",
+        "tonalRamp": [
+          "oklch(15% 0.028 261)",
+          "oklch(27% 0.043 261)",
+          "oklch(38% 0.057 261)",
+          "oklch(50% 0.057 261)",
+          "oklch(61% 0.057 261)",
+          "oklch(73% 0.045 261)",
+          "oklch(84% 0.028 261)",
+          "oklch(95% 0.014 261)"
+        ]
+      },
+      "line-night": {
+        "role": "neutral",
+        "displayName": "Line Night",
+        "canonical": "rgb(246 248 255 / 0.22)",
+        "tonalRamp": [
+          "oklch(15% 0.005 273)",
+          "oklch(27% 0.007 273)",
+          "oklch(38% 0.010 273)",
+          "oklch(50% 0.010 273)",
+          "oklch(61% 0.010 273)",
+          "oklch(73% 0.008 273)",
+          "oklch(84% 0.005 273)",
+          "oklch(95% 0.002 273)"
+        ]
+      },
+      "track-day": {
+        "role": "neutral",
+        "displayName": "Track Day",
+        "canonical": "rgb(11 26 53 / 0.16)",
+        "tonalRamp": [
+          "oklch(15% 0.028 261)",
+          "oklch(27% 0.043 261)",
+          "oklch(38% 0.057 261)",
+          "oklch(50% 0.057 261)",
+          "oklch(61% 0.057 261)",
+          "oklch(73% 0.045 261)",
+          "oklch(84% 0.028 261)",
+          "oklch(95% 0.014 261)"
+        ]
+      },
+      "track-night": {
+        "role": "neutral",
+        "displayName": "Track Night",
+        "canonical": "rgb(246 248 255 / 0.2)",
+        "tonalRamp": [
+          "oklch(15% 0.005 273)",
+          "oklch(27% 0.007 273)",
+          "oklch(38% 0.010 273)",
+          "oklch(50% 0.010 273)",
+          "oklch(61% 0.010 273)",
+          "oklch(73% 0.008 273)",
+          "oklch(84% 0.005 273)",
+          "oklch(95% 0.002 273)"
+        ]
+      },
+      "mode-sun": {
+        "role": "secondary",
+        "displayName": "Sunlight Yellow",
+        "canonical": "#ffd53d",
+        "tonalRamp": [
+          "oklch(15% 0.082 93)",
+          "oklch(27% 0.123 93)",
+          "oklch(38% 0.164 93)",
+          "oklch(50% 0.164 93)",
+          "oklch(61% 0.164 93)",
+          "oklch(73% 0.132 93)",
+          "oklch(84% 0.082 93)",
+          "oklch(95% 0.041 93)"
+        ]
+      },
+      "mode-shade": {
+        "role": "secondary",
+        "displayName": "Leaf Shade",
+        "canonical": "#8fdc7c",
+        "tonalRamp": [
+          "oklch(15% 0.075 140)",
+          "oklch(27% 0.112 140)",
+          "oklch(38% 0.150 140)",
+          "oklch(50% 0.150 140)",
+          "oklch(61% 0.150 140)",
+          "oklch(73% 0.120 140)",
+          "oklch(84% 0.075 140)",
+          "oklch(95% 0.037 140)"
+        ]
+      },
+      "mode-sea": {
+        "role": "secondary",
+        "displayName": "Clear Cove",
+        "canonical": "#4fe0dc",
+        "tonalRamp": [
+          "oklch(15% 0.061 192)",
+          "oklch(27% 0.091 192)",
+          "oklch(38% 0.122 192)",
+          "oklch(50% 0.122 192)",
+          "oklch(61% 0.122 192)",
+          "oklch(73% 0.097 192)",
+          "oklch(84% 0.061 192)",
+          "oklch(95% 0.030 192)"
+        ]
+      },
+      "mode-wind": {
+        "role": "secondary",
+        "displayName": "Warm Breeze",
+        "canonical": "#ffa873",
+        "tonalRamp": [
+          "oklch(15% 0.062 52)",
+          "oklch(27% 0.093 52)",
+          "oklch(38% 0.124 52)",
+          "oklch(50% 0.124 52)",
+          "oklch(61% 0.124 52)",
+          "oklch(73% 0.099 52)",
+          "oklch(84% 0.062 52)",
+          "oklch(95% 0.031 52)"
+        ]
+      },
+      "mode-night": {
+        "role": "secondary",
+        "displayName": "Moonlight",
+        "canonical": "#bac5ff",
+        "tonalRamp": [
+          "oklch(15% 0.041 276)",
+          "oklch(27% 0.062 276)",
+          "oklch(38% 0.082 276)",
+          "oklch(50% 0.082 276)",
+          "oklch(61% 0.082 276)",
+          "oklch(73% 0.066 276)",
+          "oklch(84% 0.041 276)",
+          "oklch(95% 0.021 276)"
+        ]
+      },
+      "user-dot": {
+        "role": "tertiary",
+        "displayName": "Position Blue",
+        "canonical": "#1557e6",
+        "tonalRamp": [
+          "oklch(15% 0.113 263)",
+          "oklch(27% 0.169 263)",
+          "oklch(38% 0.226 263)",
+          "oklch(50% 0.226 263)",
+          "oklch(61% 0.226 263)",
+          "oklch(73% 0.180 263)",
+          "oklch(84% 0.113 263)",
+          "oklch(95% 0.056 263)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The answer or page title."
+      },
+      "display-site": {
+        "displayName": "Display Site",
+        "purpose": "Landing headlines."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The recommended place."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Facts and prose."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Go and main buttons."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Modes and field labels."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Time ticks and the footer note."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float-day",
+        "value": "0 1px 2px rgb(11 26 53 / 0.12), 0 10px 30px rgb(11 26 53 / 0.18)",
+        "purpose": "Controls floating over map or scene by day."
+      },
+      {
+        "name": "float-night",
+        "value": "0 1px 2px rgb(0 0 0 / 0.3), 0 10px 30px rgb(0 0 0 / 0.4)",
+        "purpose": "The same controls after sunset."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Shared curve."
+      },
+      {
+        "name": "sky",
+        "value": "1.4s",
+        "purpose": "Sky stops change."
+      },
+      {
+        "name": "sky-scrub",
+        "value": "0.25s",
+        "purpose": "Sky follows a scrubbed or scrolled moment."
+      },
+      {
+        "name": "control",
+        "value": "160ms",
+        "purpose": "Hover and press."
+      },
+      {
+        "name": "dive",
+        "value": "900ms",
+        "purpose": "Map tilts and flies to a place."
+      },
+      {
+        "name": "page-sink",
+        "value": "420ms",
+        "purpose": "Old page leaves."
+      },
+      {
+        "name": "page-rise",
+        "value": "620ms",
+        "purpose": "New page arrives."
+      },
+      {
+        "name": "scene-arrival",
+        "value": "1.9s",
+        "purpose": "3D camera settles."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "900px"
+      },
+      {
+        "name": "plan-form",
+        "value": "520px"
+      },
+      {
+        "name": "short-phone",
+        "value": "(max-height: 800px)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Go",
+      "kind": "button",
+      "refersTo": "go",
+      "description": "The one primary action: directions to the place.",
+      "html": "<a class=\"ds-go\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polygon points=\"3 11 22 2 13 21 11 13 3 11\"/></svg>Git</a>",
+      "css": ".ds-go{font-family:var(--cs-font,'Geologica','Noto Sans Arabic',system-ui,sans-serif);display:flex;justify-content:center;align-items:center;gap:10px;min-height:60px;padding-inline:30px;border-radius:999px;background:var(--cs-pill,#0b1a35);color:var(--cs-on-pill,#fff);font-weight:700;font-size:1.125rem;text-decoration:none;transition:background-color 160ms,transform 200ms var(--cs-ease,cubic-bezier(.16,1,.3,1))}.ds-go:hover{background:var(--cs-pill-2,#1b2f57)}.ds-go:active{transform:scale(.98)}.ds-go:focus-visible{outline:3px solid var(--cs-focus,#0b1a35);outline-offset:3px;}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Supporting action on the sky.",
+      "html": "<button class=\"ds-btn\" type=\"button\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"/></svg>Kaydet</button>",
+      "css": ".ds-btn{font-family:var(--cs-font,'Geologica','Noto Sans Arabic',system-ui,sans-serif);display:inline-flex;align-items:center;gap:8px;min-height:52px;padding-inline:22px;border:0;border-radius:999px;background:var(--cs-veil-2,rgb(255 255 255/.78));color:var(--cs-ink,#0b1a35);font-size:1rem;font-weight:600;cursor:pointer;transition:background-color 160ms var(--cs-ease,cubic-bezier(.16,1,.3,1)),transform 160ms var(--cs-ease,cubic-bezier(.16,1,.3,1))}.ds-btn:hover{background:var(--cs-solid,#fff)}.ds-btn:active{transform:scale(.98)}.ds-btn:disabled{opacity:.5}.ds-btn:focus-visible{outline:3px solid var(--cs-focus,#0b1a35);outline-offset:3px;}"
+    },
+    {
+      "name": "Round Button",
+      "kind": "button",
+      "refersTo": "round-button",
+      "description": "Floating icon control; the back button is the 48px version.",
+      "html": "<button class=\"ds-round\" type=\"button\" aria-label=\"Geri\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m15 18-6-6 6-6\"/></svg></button>",
+      "css": ".ds-round{display:grid;place-items:center;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:var(--cs-solid,#fff);color:var(--cs-ink,#0b1a35);box-shadow:var(--cs-float,0 1px 2px rgb(11 26 53/.12),0 10px 30px rgb(11 26 53/.18));cursor:pointer;transition:background-color 160ms}.ds-round:hover,.ds-round:active{background:var(--cs-solid-2,#e6eef8)}.ds-round:focus-visible{outline:3px solid var(--cs-focus,#0b1a35);outline-offset:3px;}"
+    },
+    {
+      "name": "Search",
+      "kind": "input",
+      "refersTo": "search",
+      "description": "Floating search entry over the map.",
+      "html": "<a class=\"ds-search\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><span>Kafe, koy ya da park ara</span></a>",
+      "css": ".ds-search{font-family:var(--cs-font,'Geologica','Noto Sans Arabic',system-ui,sans-serif);display:flex;align-items:center;gap:10px;min-height:52px;padding-inline:18px;border-radius:999px;background:var(--cs-solid,#fff);color:var(--cs-ink-2,#22314d);box-shadow:var(--cs-float,0 1px 2px rgb(11 26 53/.12),0 10px 30px rgb(11 26 53/.18));font-size:1rem;text-decoration:none}.ds-search:hover,.ds-search:active{background:var(--cs-solid-2,#e6eef8)}.ds-search:focus-visible{outline:3px solid var(--cs-focus,#0b1a35);outline-offset:3px;}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Borderless select or text field with its label above.",
+      "html": "<label class=\"ds-field\">Dil<select><option>Türkçe</option><option>English</option></select></label>",
+      "css": ".ds-field{font-family:var(--cs-font,'Geologica','Noto Sans Arabic',system-ui,sans-serif);display:grid;gap:8px;color:var(--cs-ink,#0b1a35);font-size:.9063rem;font-weight:600}.ds-field select{font:inherit;font-size:1rem;font-weight:400;min-height:52px;padding-inline:16px;border:0;border-radius:16px;background:var(--cs-solid,#fff);color:var(--cs-ink,#0b1a35)}.ds-field select:hover{background:var(--cs-solid-2,#e6eef8)}.ds-field select:focus-visible{outline:3px solid var(--cs-focus,#0b1a35);outline-offset:3px;}"
+    },
+    {
+      "name": "Mode Dock",
+      "kind": "nav",
+      "refersTo": "mode-dock",
+      "description": "Five modes in one pill; the chosen one keeps its word and glows in its colour.",
+      "html": "<div class=\"ds-dock\" role=\"radiogroup\" aria-label=\"Mod\"><button class=\"ds-mode ds-on\" role=\"radio\" aria-checked=\"true\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\"/></svg>Güneş</button><button class=\"ds-mode\" role=\"radio\" aria-checked=\"false\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/></svg>Gece</button></div>",
+      "css": ".ds-dock{font-family:var(--cs-font,'Geologica','Noto Sans Arabic',system-ui,sans-serif);display:inline-flex;gap:2px;padding:5px;border-radius:999px;background:var(--cs-solid,#fff);box-shadow:var(--cs-float,0 1px 2px rgb(11 26 53/.12),0 10px 30px rgb(11 26 53/.18))}.ds-mode{font:inherit;font-size:.9063rem;font-weight:600;display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:var(--cs-ink-2,#22314d);cursor:pointer;transition:background-color 200ms,color 200ms}.ds-mode:hover,.ds-mode:active{background:var(--cs-solid-2,#e6eef8)}.ds-mode.ds-on{background:var(--cs-pill,#0b1a35);color:var(--cs-sun,#ffd53d)}:host-context([data-theme='dark']) .ds-mode.ds-on{color:var(--cs-on-pill,#fff)}.ds-mode:focus-visible{outline:3px solid var(--cs-focus,#0b1a35);outline-offset:3px;}"
+    },
+    {
+      "name": "Sun Arc",
+      "kind": "custom",
+      "description": "Signature: the day's sun path as dots, the stay lit on it.",
+      "html": "<svg class=\"ds-arc\" viewBox=\"0 0 340 118\" role=\"img\" aria-label=\"12:30–14:15\"><path class=\"ds-path\" d=\"M14 84Q170 -8 326 84\"/><path class=\"ds-case\" d=\"M170 38Q202 38 232 48\"/><path class=\"ds-lit\" d=\"M170 38Q202 38 232 48\"/><circle class=\"ds-halo\" cx=\"170\" cy=\"38\" r=\"17\"/><circle class=\"ds-disc\" cx=\"170\" cy=\"38\" r=\"9\"/><text x=\"170\" y=\"112\" text-anchor=\"middle\">12:30</text><text x=\"232\" y=\"112\" text-anchor=\"middle\">14:15</text></svg>",
+      "css": ".ds-arc{font-family:var(--cs-font,'Geologica','Noto Sans Arabic',system-ui,sans-serif);display:block;width:100%;max-width:400px;overflow:visible;direction:ltr}.ds-arc path{fill:none;stroke-linecap:round}.ds-path{stroke:var(--cs-ink,#0b1a35);stroke-width:2;stroke-dasharray:.1 6.5;opacity:.6}.ds-case{stroke:var(--cs-case,#0b1a35);stroke-width:13}.ds-lit{stroke:var(--cs-sun,#ffd53d);stroke-width:9}.ds-halo{fill:var(--cs-sun,#ffd53d);opacity:.35}.ds-disc{fill:var(--cs-sun,#ffd53d);stroke:var(--cs-case,#0b1a35);stroke-width:2.5}.ds-arc text{fill:var(--cs-ink,#0b1a35);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Light Ribbon",
+      "kind": "custom",
+      "description": "Chance of light in 15-minute columns.",
+      "html": "<div class=\"ds-ribbon\" role=\"img\" aria-label=\"Güneş ihtimali\"><span style=\"--p:0.9\"></span><span style=\"--p:0.9\"></span><span style=\"--p:0.8\"></span><span style=\"--p:0.3\"></span><span style=\"--p:0.1\"></span><span style=\"--p:0.4\"></span><span style=\"--p:0.9\"></span><span style=\"--p:0.9\"></span></div>",
+      "css": ".ds-ribbon{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;height:64px}.ds-ribbon span{border-radius:6px;background:linear-gradient(to top,var(--cs-sun,#ffd53d) calc(var(--p)*100%),var(--cs-track,rgb(11 26 53/.16)) calc(var(--p)*100%))}"
+    },
+    {
+      "name": "Veil Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Groups settings or prose on the sky; never used on home.",
+      "html": "<section class=\"ds-card\"><strong>Kayıtlı yerler için bildirimler</strong><span>Yer başına günde en fazla bir tane.</span></section>",
+      "css": ".ds-card{font-family:var(--cs-font,'Geologica','Noto Sans Arabic',system-ui,sans-serif);display:grid;gap:16px;padding:22px 20px;border-radius:26px;background:var(--cs-veil,rgb(255 255 255/.5));color:var(--cs-ink,#0b1a35);line-height:1.5}.ds-card strong{font-weight:600}.ds-card span{font-size:.9063rem;color:var(--cs-ink-2,#22314d)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Canlı gökyüzü (The Living Sky)",
+    "overview": "The interface stands inside the sky over the user. Its ground colour is computed from the sun's real elevation and the cloud cover at their place, so a gold morning, a blue noon, a rose dusk, a starred night and a grey overcast day each look like themselves. Before a word is read, the screen has said how much light is left.\n\nEverything else stays quiet so that the sky can speak. Text sits directly on it in navy by day and near-white by night, large and light, with only the number that matters in bold. The map melts into it, the 3D model of a place floats in it, and saturated colour appears only as light: on the sun arc, on the discs, on the chosen mode.\n\nMotion is cinematic and always means something real: the sun moves, the camera descends, the hour changes. The system rejects the weather app's wall of numbers, the booking site's photo cards, the grey table-heavy tool and the neon dashboard.",
+    "keyCharacteristics": [
+      "A real, computed sky as the only ground of every screen",
+      "The dotted sun arc, with the stay lit on it, as the signature",
+      "One light sans at large size, its key number bold",
+      "Navy or near-white pills for action and selection",
+      "Five mode colours used as light, never as decoration",
+      "Map, sky and 3D place joined by continuous movement"
+    ],
+    "rules": [
+      {
+        "name": "The Real Sky Rule",
+        "body": "The ground colour comes from `skyFor(elevation, cloud)`. Never hard-code a screen background, and never offer a manual theme override. Light becomes dark at -0.833 degrees, the moment of apparent sunset.",
+        "section": "colors"
+      },
+      {
+        "name": "The Light Only Rule",
+        "body": "Mode colours are light. They fill arcs, discs, ribbons, bars and the chosen mode; they never colour body text, backgrounds or decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Readable Sky Rule",
+        "body": "Any new sky stop or text ink must pass `sky.spec.ts`: 4.5:1 for every ink on every stop, from night to noon and clear to overcast.",
+        "section": "colors"
+      },
+      {
+        "name": "The Bold Number Rule",
+        "body": "Display text is light; only the number that answers the question is bold (700). Two bold numbers in a headline means the headline is wrong.",
+        "section": "typography"
+      },
+      {
+        "name": "The Script Rule",
+        "body": "Arabic and Chinese headings drop negative tracking and use weight 400 with 1.25 line height. Times and figures use tabular numerals.",
+        "section": "typography"
+      },
+      {
+        "name": "The Melt Rule",
+        "body": "The map has no frame. Its edge is a mask that dissolves into the sky, so the real gradient, glow and stars show through.",
+        "section": "layout"
+      },
+      {
+        "name": "The Reading Direction Rule",
+        "body": "Use logical properties. In Arabic the column, map fade, back and Go icons mirror, and so does the interactive arc, because time reads from the right. The decorative arc over a 3D scene never mirrors, because it must agree with the sun in that scene.",
+        "section": "layout"
+      },
+      {
+        "name": "The Float Rule",
+        "body": "A shadow means \"this hovers over something that moves\". If nothing passes beneath it, use a veil or nothing.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do take every screen's ground from the computed sky, and check new screens at noon, dusk, night and overcast.",
+      "Do answer with one place, one time window and one Go before showing alternatives.",
+      "Do keep one primary action per screen; the filled pill otherwise marks only a selected state.",
+      "Do draw time on the sun arc or the ribbon before reaching for figures.",
+      "Do keep text at WCAG AA (4.5:1) and touch targets at 44px or more.",
+      "Do give every movement a reduced-motion result that still shows the same information.",
+      "Do test Arabic for mirrored layout and longer languages for wrapping.",
+      "Do build scene geometry only from the real place."
+    ],
+    "donts": [
+      "Don't add a light/dark switch or a fixed page background.",
+      "Don't add \"measured\" or \"forecast\" labels, confidence warnings or explainer boxes. The estimate note belongs to the footer and terms.",
+      "Don't build number walls: home has one line of facts and one line of weather.",
+      "Don't invent figures, ratings, testimonials or user counts. Leave missing data out or show a dash.",
+      "Don't put the home answer in a card or draw a border around the map.",
+      "Don't use mode colours for text on the sky or as decoration.",
+      "Don't use photo cards, campaign language, neon effects or grey table-heavy screens.",
+      "Don't load fonts from another server."
+    ]
+  }
+}

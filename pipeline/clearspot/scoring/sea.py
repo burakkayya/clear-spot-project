@@ -1,0 +1,60 @@
+"""Sea at a cove: wave class (WMO-based), swell/wind-sea split, clarity score, foam."""
+from __future__ import annotations
+
+import math
+
+CLASSES = ((0.1, "glassy"), (0.3, "calm"), (0.5, "light"), (1.25, "wavy"))  # a boundary value belongs to the higher class
+PRIOR = {"sand": 70, "pebble": 85, "rock": 90, "unknown": 75}
+RESUSPEND_M = {"sand": 0.25, "pebble": 0.6, "rock": 0.9, "unknown": 0.4}
+
+
+def wave_class(h: float) -> str:
+    for thr, name in CLASSES:
+        if h < thr:
+            return name
+    return "rough"
+
+
+def cove_wave(hs_off: float, dir_from_deg: float, exposure8: list[int]) -> float:
+    """Offshore Hs scaled by the cove's open-water exposure towards the wave's origin."""
+    sector = int(round((dir_from_deg % 360) / 45)) % 8
+    return hs_off * exposure8[sector] / 100.0
+
+
+G = 9.81
+MAX_FETCH_M = 50_000.0  # coast.exposure's 100 %
+
+
+def local_wind_sea(wind_ms: float, wind_from_deg: float, exposure8: list[int], max_fetch_m: float = MAX_FETCH_M) -> float:
+    """Fetch-limited wind sea inside a bay (JONSWAP Hs = 0.0016·U·√(F/g)), capped at a fully developed sea (0.21·U²/g).
+
+    Offshore wave models see a closed bay as land; this keeps local chop from a few kilometres of open water.
+    """
+    if wind_ms <= 0:
+        return 0.0
+    fetch = exposure8[int(round((wind_from_deg % 360) / 45)) % 8] / 100.0 * max_fetch_m
+    return min(0.0016 * wind_ms * math.sqrt(fetch / G), 0.21 * wind_ms ** 2 / G)
+
+
+def split_swell(hs: float, mwp: float, pp1d: float, wind10: float) -> tuple[float, float]:
+    """(swell, wind sea): wind sea capped by the fully developed sea of the local wind (0.0248·U²)."""
+    wind_sea = min(hs, 0.0248 * wind10 ** 2)
+    return math.sqrt(max(hs ** 2 - wind_sea ** 2, 0.0)), wind_sea
+
+
+def clarity(measured: float | None, hs: float, substrate: str, rain72_mm: float, river_km: float, chl: float | None = None) -> int:
+    """0–100. A satellite measurement replaces the substrate prior; then sediment, runoff and algae penalties."""
+    if measured is not None:
+        return int(round(max(0, min(100, measured))))
+    thr = RESUSPEND_M.get(substrate, RESUSPEND_M["unknown"])
+    resuspension = max(0.0, min(60.0, 60.0 * (hs - thr) / thr))
+    runoff = min(30.0, rain72_mm * 0.6 * max(0.0, 1 - river_km / 5.0))
+    algae = min(20.0, (chl or 0.0) * 8)
+    return int(round(max(0.0, min(100.0, PRIOR.get(substrate, 75) - resuspension - runoff - algae))))
+
+
+def foam(hs: float, onshore_wind_ms: float, chl: float | None = None) -> int:
+    breaking = max(0.0, min(1.0, (hs - 0.5) / 1.0))
+    wind = max(0.0, min(1.0, onshore_wind_ms / 10.0))
+    organic = min(1.5, 1 + (chl or 0.0) * 0.2)
+    return int(round(max(0.0, min(100.0, 100 * breaking * (0.4 + 0.6 * wind) * organic))))

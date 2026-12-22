@@ -1,0 +1,126 @@
+{
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": 1
+  },
+  "status": {
+   "enum": [
+    "ok",
+    "pending"
+   ]
+  },
+  "updatedAt": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+  },
+  "horizons": {
+   "type": "object",
+   "propertyNames": {
+    "enum": [
+     "0-1",
+     "1-3",
+     "3-5"
+    ]
+   },
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "hitRate": {
+      "type": "number"
+     },
+     "brier": {
+      "type": "number"
+     },
+     "falseAlarm": {
+      "type": "number"
+     },
+     "n": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "hitRate",
+     "brier",
+     "falseAlarm",
+     "n"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "tiles": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "week": {
+      "type": "object",
+      "properties": {
+       "hitRate": {
+        "type": "number"
+       },
+       "n": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "hitRate",
+       "n"
+      ],
+      "additionalProperties": false
+     },
+     "feedback": {
+      "type": "object",
+      "properties": {
+       "up": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "down": {
+        "type": "integer",
+        "minimum": 0
+       }
+      },
+      "required": [
+       "up",
+       "down"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  "gate": {
+   "type": "object",
+   "properties": {
+    "falseAlarm03Max": {
+     "const": 0.15
+    },
+    "pass": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "falseAlarm03Max",
+    "pass"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "required": [
+  "schema",
+  "status",
+  "updatedAt",
+  "horizons",
+  "tiles",
+  "gate"
+ ],
+ "additionalProperties": false,
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "clearspot/v1/metrics.schema.json"
+}
