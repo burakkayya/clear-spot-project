@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, PLATFORM_ID, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { formatLocal, type Mode, type Recommendation } from '@clearspot/engine';
 import { formatStamp } from '../../core/days';
@@ -7,6 +7,7 @@ import { istanbulDate } from '../../core/istanbul';
 import { DataService } from '../../core/data.service';
 import { I18nService } from '../../core/i18n.service';
 import { RecoService } from '../../core/reco.service';
+import { ThemeService } from '../../core/theme.service';
 import { FooterNoteComponent } from '../../shared/footer-note.component';
 import { FeedbackPromptComponent } from '../feedback/feedback-prompt.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -27,6 +28,7 @@ export class HomePage implements OnInit {
   private readonly router = inject(Router);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   protected readonly tilesUrl = inject(DataService).url('tiles/turkey.pmtiles');
+  private readonly map = viewChild(MapComponent);
   protected readonly selectedId = signal<string | null>(null);
   protected readonly t = (k: string, p?: Record<string, string | number>) => this.i18n.t(k, p);
   protected readonly pct = (p: number) => Math.round(p * 100);
@@ -54,6 +56,12 @@ export class HomePage implements OnInit {
   protected readonly spotLabel = (r: Recommendation) =>
     (r.spot.name as Record<string, string | undefined>)[this.i18n.lang() === 'zh-Hans' ? 'zh' : this.i18n.lang()] ?? r.spot.name.default;
 
+  constructor() {
+    // the sky over the interface carries the real cloud cover at the user's place
+    const themes = inject(ThemeService);
+    effect(() => { const w = this.reco.here(); themes.cloud.set(!w ? 0 : w.precip !== 'none' || w.sky === 'cloudy' ? 1 : w.sky === 'partly' ? 0.4 : 0); });
+  }
+
   ngOnInit(): void {
     if (!this.browser) return;
     if (this.reco.state() === 'idle') void this.reco.start();
@@ -62,6 +70,14 @@ export class HomePage implements OnInit {
 
   protected open(id: string): void {
     this.selectedId.set(id);
+    void this.dive(id);
+  }
+
+  /** Fly down to the place, then let its 3D scene take over from the map. */
+  protected async dive(id: string): Promise<void> {
+    this.selectedId.set(id);
+    const r = this.reco.recs().find((x) => x.spot.id === id);
+    if (r) await this.map()?.dive({ lat: r.spot.lat, lon: r.spot.lon });
     void this.router.navigate(['/place', id]);
   }
 

@@ -26,10 +26,10 @@ const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } ca
             @for (q of qualities; track q) { <option [value]="q" [selected]="q === quality()">{{ i18n.t('quality.' + q) }}</option> }
           </select>
         </label>
-        <label class="toggle"><input type="checkbox" [checked]="notify()" (change)="setNotify($any($event.target).checked)" />{{ i18n.t('settings.notify') }}</label>
+        <label class="toggle"><input type="checkbox" role="switch" [checked]="notify()" (change)="setNotify($any($event.target).checked)" />{{ i18n.t('settings.notify') }}</label>
         <p class="muted">{{ i18n.t('settings.notifyHint') }}</p>
       </section>
-      <section class="card">
+      <section>
         <ul class="rows links">
           <li><a routerLink="/sources">{{ i18n.t('footer.sources') }}</a></li>
           <li><a routerLink="/legal/terms">{{ i18n.t('legal.terms') }}</a></li>
@@ -40,9 +40,12 @@ const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } ca
     </div></main>
   `,
   styles: `
-    .toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
-    .toggle input { width: 22px; height: 22px; accent-color: var(--cs-sea-deep); }
-    .links a { display: block; padding-block: 12px; color: inherit; font-weight: 600; text-decoration: none; }
+    .toggle { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 14px; min-height: 48px; font-weight: 600; }
+    .toggle input { appearance: none; flex: none; position: relative; width: 60px; height: 36px; margin: 0; border-radius: 18px; background: var(--cs-track); cursor: pointer; transition: background-color 200ms; }
+    .toggle input::after { content: ''; position: absolute; top: 5px; inset-inline-start: 5px; width: 26px; height: 26px; border-radius: 50%; background: var(--cs-ink); transition: inset-inline-start 260ms var(--cs-ease), background-color 200ms; }
+    .toggle input:checked { background: var(--cs-pill); } .toggle input:checked::after { inset-inline-start: 29px; background: var(--cs-sun); }
+    :host-context([data-theme='dark']) .toggle input:checked::after { background: var(--cs-on-pill); }
+    .links a { display: flex; align-items: center; min-height: 60px; font-size: var(--cs-t-lg); letter-spacing: -0.02em; text-decoration: none; }
     .links a:hover { text-decoration: underline; text-underline-offset: 3px; }
   `,
 })

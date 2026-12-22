@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { seaSummary } from '@clearspot/engine';
 import type { SceneLive } from '../../scene/live-effects';
 import { RouterLink } from '@angular/router';
 import { I18nService } from '../../core/i18n.service';
 import { PlaceDataService, type PlaceData } from '../../core/place-data.service';
+import { ThemeService } from '../../core/theme.service';
 import { RecoService } from '../../core/reco.service';
 import { SavedStore } from '../../core/saved.store';
 import { FooterNoteComponent } from '../../shared/footer-note.component';
@@ -17,19 +18,38 @@ import { PlaceViewComponent, type PlaceTarget } from './place-view.component';
   imports: [RouterLink, IconComponent, PlaceViewComponent, FooterNoteComponent, SceneComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main class="page"><div class="inner">
-      <div class="page-head"><a class="back" routerLink="/" [attr.aria-label]="i18n.t('nav.back')"><cs-icon name="back" /></a></div>
-      @if (target(); as t) {
-        @if (data(); as d) { <cs-place-view [target]="t" [data]="d"><cs-scene [center]="{ lat: t.lat, lon: t.lon }" [live]="sceneLive()" /></cs-place-view> }
-      } @else if (missing()) {
-        <p>{{ i18n.t('place.notFound') }}</p>
-      } @else {
-        <div class="skeleton" aria-hidden="true"></div>
-      }
-      <cs-footer-note />
-    </div></main>
+    <main class="place">
+      <a class="back" routerLink="/" [attr.aria-label]="i18n.t('nav.back')"><cs-icon name="back" /></a>
+      <div class="stage">
+        @if (target(); as t) { @if (data()) { <cs-scene [center]="{ lat: t.lat, lon: t.lon }" [live]="sceneLive()" [now]="moment() ?? opened" /> } }
+      </div>
+      <div class="body">
+        @if (target(); as t) {
+          @if (data(); as d) { <cs-place-view [target]="t" [data]="d" [moment]="moment()" (momentChange)="look($event)" /> }
+          @else { <h1 class="name">{{ t.name }}</h1> }
+        } @else if (missing()) {
+          <h1 class="name">{{ i18n.t('place.notFound') }}</h1>
+          <a class="btn primary" routerLink="/search"><cs-icon name="search" [size]="18" />{{ i18n.t('saved.find') }}</a>
+        }
+        <cs-footer-note />
+      </div>
+    </main>
   `,
-  styles: '.skeleton{height:220px;border-radius:14px;background:#efe6d4}',
+  styles: `
+    .place { position: relative; min-height: 100dvh; }
+    .back { position: fixed; z-index: 5; top: calc(env(safe-area-inset-top) + 14px); inset-inline-start: 14px; }
+    .stage { height: 52dvh; min-height: 330px; }
+    .stage cs-scene { height: 100%; }
+    .body { padding: 0 24px calc(env(safe-area-inset-bottom) + 24px); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cs-gap-4); justify-items: stretch; }
+    .name { font-size: var(--cs-t-2xl); }
+    @media (min-width: 900px) {
+      .place { display: grid; grid-template-columns: minmax(400px, 500px) minmax(0, 1fr); }
+      .back { top: 28px; inset-inline-start: 40px; }
+      .body { grid-column: 1; grid-row: 1; padding: 112px 24px 40px 44px; align-content: start; }
+      :host-context([dir='rtl']) .body { padding: 112px 44px 40px 24px; }
+      .stage { grid-column: 2; grid-row: 1; position: sticky; top: 0; height: 100dvh; }
+    }
+  `,
 })
 export class PlacePage implements OnInit {
   protected readonly i18n = inject(I18nService);
@@ -43,6 +63,18 @@ export class PlacePage implements OnInit {
   protected readonly target = signal<PlaceTarget | null>(null);
   protected readonly data = signal<PlaceData | null>(null);
   protected readonly missing = signal(false);
+  protected readonly opened = new Date();
+  /** The moment picked on the day's arc: moves the sun in the scene and the sky of the whole page. */
+  protected readonly moment = signal<Date | null>(null);
+  private readonly themes = inject(ThemeService);
+
+  constructor() { inject(DestroyRef).onDestroy(() => this.themes.moment.set(null)); }
+
+  protected look(at: Date | null): void {
+    const t = this.target();
+    this.moment.set(at);
+    this.themes.moment.set(at && t ? { at, place: { lat: t.lat, lon: t.lon } } : null);
+  }
   /** Forecast values at the point right now, for the scene's animated layers. */
   protected readonly sceneLive = computed<SceneLive | null>(() => {
     const t = this.target(), d = this.data();

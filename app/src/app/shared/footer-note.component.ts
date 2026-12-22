@@ -8,7 +8,7 @@ import { I18nService } from '../core/i18n.service';
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<p>{{ i18n.t('footer.estimate') }} · <a routerLink="/sources">{{ i18n.t('footer.sources') }}</a></p>`,
-  styles: ':host{display:block} p{font-size:var(--cs-t-xs);color:var(--cs-ink-3);padding-block:var(--cs-gap-3) 0} a{color:inherit}',
+  styles: ':host{display:block} p{font-size:var(--cs-t-xs);color:var(--cs-ink-3);padding-block:var(--cs-gap-4) 0} a{color:inherit}',
 })
 export class FooterNoteComponent {
   protected readonly i18n = inject(I18nService);

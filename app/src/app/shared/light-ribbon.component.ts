@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-/** The signature move: the stay as 15-minute cells lit by probability (sun yellow, or turquoise depth for sea). */
+/** The next hours as 15-minute columns, filled by the probability of light. */
 @Component({
   selector: 'cs-light-ribbon',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -8,16 +8,11 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     @for (c of cells(); track $index) { <span class="cell" [style.--p]="c"></span> }
   </div>`,
   styles: `
-    :host { display: block; }
-    .cells { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; height: 14px; }
-    .cell { border-radius: 4px; background: color-mix(in oklab, var(--lit) calc(var(--p) * 100%), var(--unlit)); }
-    :host { --lit: var(--cs-sun); --unlit: #e6dccb; }
-    :host(.sea) { --lit: var(--cs-sea); --unlit: #dfe7e2; }
-    :host(.night) { --lit: var(--cs-night); --unlit: #dcd8e6; }
-    :host(.shade) { --lit: var(--cs-shade); --unlit: #e3e4d2; }
-    :host(.wind) { --lit: var(--cs-wind); --unlit: #eadccf; }
-    :host-context([data-theme='dark']) { --unlit: #3a342a; }
-    :host-context([dir='rtl']) .cells { direction: rtl; }
+    :host { display: block; --lit: var(--cs-sun); }
+    :host(.sea) { --lit: var(--cs-sea); } :host(.night) { --lit: var(--cs-night); } :host(.shade) { --lit: var(--cs-shade); } :host(.wind) { --lit: var(--cs-wind); }
+    .cells { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: end; gap: 3px; height: 64px; }
+    /* each quarter hour stands as tall as its chance of light; the fill rises inside a full-height track */
+    .cell { height: 100%; border-radius: 6px; background: linear-gradient(to top, var(--lit) calc(var(--p) * 100%), var(--cs-track) calc(var(--p) * 100%)); }
   `,
   host: { '[class]': 'mode()' },
 })

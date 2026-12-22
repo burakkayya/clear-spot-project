@@ -10,13 +10,13 @@ import { IconComponent } from '../../shared/icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="page"><div class="inner">
-      <div class="page-head">
+      <div class="bar">
         <a class="back" routerLink="/" [attr.aria-label]="i18n.t('nav.back')"><cs-icon name="back" /></a>
         <label class="box"><cs-icon name="search" /><span class="visually-hidden">{{ i18n.t('search.placeholder') }}</span>
           <input type="search" autofocus [placeholder]="i18n.t('search.placeholder')" (input)="onInput($any($event.target).value)" autocomplete="off" enterkeyhint="search" />
         </label>
       </div>
-      @if (error()) { <p class="muted">{{ i18n.t('search.error') }}</p> }
+      @if (error()) { <p class="say">{{ i18n.t('search.error') }}</p> }
       @if (results().length) {
         <ul class="rows">
           @for (r of results(); track $index) {
@@ -25,20 +25,22 @@ import { IconComponent } from '../../shared/icon.component';
           }
         </ul>
       } @else if (!query()) {
-        <p class="muted">{{ i18n.t('search.hint') }}</p>
+        <p class="say">{{ i18n.t('search.hint') }}</p>
       } @else if (!busy()) {
-        <p class="muted">{{ i18n.t('search.none') }}</p>
+        <p class="say">{{ i18n.t('search.none') }}</p>
       }
     </div></main>
   `,
   styles: `
-    .box { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 48px; padding-inline: 14px; border-radius: var(--cs-r-pill); background: var(--cs-card); box-shadow: var(--cs-shadow-sm); color: var(--cs-ink-2); }
-    .box input { flex: 1; border: 0; background: transparent; font-size: var(--cs-t-md); outline: none; color: var(--cs-ink); min-width: 0; }
+    .bar { display: flex; align-items: center; gap: 10px; }
+    .box { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 56px; padding-inline: 20px; border-radius: var(--cs-r-pill); background: var(--cs-solid); box-shadow: var(--cs-float); color: var(--cs-ink-2); }
+    .box input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 1.0625rem; outline: none; color: var(--cs-ink); }
+    .box input::placeholder { color: var(--cs-ink-2); opacity: 1; }
     .box:focus-within { outline: 3px solid var(--cs-focus); outline-offset: 2px; }
-    .hit { display: flex; gap: 12px; align-items: center; padding-block: 12px; text-decoration: none; color: inherit; min-height: 48px; }
-    .hit span { display: grid; } .hit small { color: var(--cs-ink-2); font-size: var(--cs-t-sm); }
-    .hit:hover b { text-decoration: underline; text-underline-offset: 3px; }
-    .hit cs-icon { color: var(--cs-sea-deep); }
+    .hit { display: flex; gap: 16px; align-items: center; min-height: 72px; text-decoration: none; transition: padding 220ms var(--cs-ease); }
+    .hit:hover { padding-inline-start: 8px; }
+    .hit span { display: grid; min-width: 0; } .hit b { font-size: var(--cs-t-lg); font-weight: 400; letter-spacing: -0.02em; overflow-wrap: anywhere; } .hit small { color: var(--cs-ink-2); font-size: var(--cs-t-sm); }
+    .say { font-size: var(--cs-t-lg); line-height: 1.45; max-width: 34ch; margin-block-start: var(--cs-gap-4); }
   `,
 })
 export class SearchPage {

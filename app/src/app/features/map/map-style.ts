@@ -5,17 +5,17 @@ export const labelName = (lang: string) => ['coalesce', ['get', `name:${lang ===
 const LABEL_LAYERS = ['place', 'water-name'];
 
 /**
- * Cream limestone base map from OpenMapTiles-schema PMTiles. Glyphs are bundled with the app (`fonts/cs-*`: Open Sans for
+ * Sky-toned base map from OpenMapTiles-schema PMTiles. Glyphs are bundled with the app (`fonts/cs-*`: Open Sans for
  * Latin/Greek/Cyrillic plus Noto Sans Arabic); CJK ideographs are drawn by the device font (MapLibre's local ideographs).
  */
 export type MapTheme = 'light' | 'dark';
 const PAPER = {
-  light: { bg: '#f3ecdc', wood: '#d9dcbd', grass: '#e6e3c8', sand: '#ecdcb2', res: '#ede3cf', park: '#d5dcb4', water: '#bfe3df', waterway: '#a9d8d3',
-    building: '#e2d6bf', buildingLine: '#d3c4a6', roadMinor: '#fffaf0', roadMajor: '#fffdf7', motorway: '#f7dd94', boundary: '#b8ab92',
-    placeText: '#5c5344', placeHalo: '#f6f0e3', waterText: '#0b6764', waterHalo: '#bfe3df', spotText: '#2a241c', spotHalo: '#fffbf2' },
-  dark: { bg: '#1f1c17', wood: '#2a3123', grass: '#272a1f', sand: '#3a3222', res: '#26221b', park: '#283022', water: '#173338', waterway: '#1d4448',
-    building: '#2f2a22', buildingLine: '#3a342a', roadMinor: '#35302a', roadMajor: '#3f382f', motorway: '#6b5420', boundary: '#5a5040',
-    placeText: '#d9cfbb', placeHalo: '#1f1c17', waterText: '#7fc9c2', waterHalo: '#173338', spotText: '#f2eadb', spotHalo: '#1f1c17' },
+  light: { bg: '#e2ecf6', wood: '#bfdccb', grass: '#d2e6da', sand: '#f3e6bd', res: '#d9e5f1', park: '#bfe0c6', water: '#86bfea', waterway: '#86bfea',
+    building: '#cbd9ea', buildingLine: '#b6c8de', roadMinor: '#f4f8fc', roadMajor: '#ffffff', motorway: '#ffffff', boundary: '#7f97b6',
+    placeText: '#33476a', placeHalo: '#e2ecf6', waterText: '#0f4674', waterHalo: '#86bfea', spotText: '#0b1a35', spotHalo: '#ffffff' },
+  dark: { bg: '#0d1536', wood: '#112a3c', grass: '#112338', sand: '#2a2c45', res: '#121c43', park: '#123040', water: '#071030', waterway: '#1a3470',
+    building: '#1b2858', buildingLine: '#28386f', roadMinor: '#1e2c60', roadMajor: '#2f4180', motorway: '#43579e', boundary: '#5468a5',
+    placeText: '#c3cff0', placeHalo: '#0d1536', waterText: '#8fb1f0', waterHalo: '#071030', spotText: '#f6f8ff', spotHalo: '#0d1536' },
 } as const;
 /** layer id → [paint property, palette key] */
 const PAINT: [string, string, keyof (typeof PAPER)['light']][] = [
@@ -27,7 +27,7 @@ const PAINT: [string, string, keyof (typeof PAPER)['light']][] = [
   ['spot-label', 'text-color', 'spotText'], ['spot-label', 'text-halo-color', 'spotHalo'],
 ];
 
-/** Evening paper: repaint a live map without rebuilding its style. */
+/** Day and night map: repaint a live map without rebuilding its style. */
 export function recolor(map: { getLayer(id: string): unknown; setPaintProperty(id: string, k: string, v: unknown): void }, theme: MapTheme): void {
   for (const [id, prop, key] of PAINT) if (map.getLayer(id)) map.setPaintProperty(id, prop, PAPER[theme][key]);
   if (map.getLayer('spot-dot')) map.setPaintProperty('spot-dot', 'circle-stroke-color', discRing(theme));
@@ -72,10 +72,10 @@ export function relabel(map: { getLayer(id: string): unknown; setLayoutProperty(
   for (const id of LABEL_LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'text-field', labelName(lang));
 }
 
-/** Fit padding: on wide screens the sheet sits at the reading start (left, or right in RTL); on phones it covers the lower half. */
+/** Fit padding inside the map's own box: the sky fades over its reading-start edge on wide screens and its lower edge on phones. */
 export function fitPadding(wide: boolean, rtl: boolean, height: number): { top: number; bottom: number; left: number; right: number } {
-  if (!wide) return { top: 130, bottom: Math.round(height * 0.52) + 32, left: 40, right: 40 }; // sheet is up to 52dvh
-  return { top: 90, bottom: 60, left: rtl ? 60 : 460, right: rtl ? 460 : 60 };
+  if (!wide) return { top: 84, bottom: Math.min(150, Math.round(height * 0.42)), left: 40, right: 40 };
+  return { top: 100, bottom: 120, left: rtl ? 70 : 180, right: rtl ? 180 : 70 };
 }
 
 /** Names of the top places under their discs (bundled glyphs, like the base map). */
@@ -84,7 +84,7 @@ export const discRing = (theme: MapTheme): any => ['case', ['get', 'sel'], PAPER
 
 export function spotLabelLayer(theme: MapTheme = 'light'): SymbolLayerSpecification {
   return { id: 'spot-label', type: 'symbol', source: 'spots', filter: ['any', ['<=', ['get', 'rank'], 3], ['get', 'sel']],
-    layout: { 'text-field': ['get', 'name'], 'text-font': ['cs-semibold'], 'text-size': 12, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-optional': true },
+    layout: { 'text-field': ['get', 'name'], 'text-font': ['cs-semibold'], 'text-size': 12, 'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 1.2, 'text-optional': true },
     paint: { 'text-color': PAPER[theme].spotText, 'text-halo-color': PAPER[theme].spotHalo, 'text-halo-width': 1.6 } };
 }
 

@@ -38,3 +38,13 @@ describe('weather texture (one RGBA texel per 2 km cell)', () => {
     expect(tx.data[1]).toBeGreaterThan(190);
   });
 });
+
+describe('tile borders', () => {
+  it('copies the neighbour\'s edge cells so light never breaks at a tile line', async () => {
+    const { padded } = await import('./weather-layer');
+    const mk = (lon: number, v: number) => ({ tile: String(lon), width: 2, height: 2, data: new Uint8Array(16).fill(v), bounds: [lon, 39, lon + 1, 40] as [number, number, number, number] });
+    const a = mk(32, 10), b = mk(33, 200), p = padded(a, [a, b]);
+    expect(p[(1 * 4 + 3) * 4]).toBe(200); // east border comes from the neighbour
+    expect(p[(1 * 4 + 0) * 4]).toBe(10); // no western neighbour: own edge
+  });
+});

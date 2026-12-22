@@ -32,16 +32,22 @@ void main() {
 const SEA_FRAG = `
 uniform vec3 uDeep; uniform vec3 uShallow; uniform float uVis; uniform float uFoam; uniform float uLight; uniform float uTime; uniform float uSun;
 varying float vCrest; varying vec3 vPos;
-float c1(vec2 p) { return abs(sin(p.x) + sin(p.y * 1.3 + p.x * 0.4)); }
+float hs(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + vec2(1, 1)), f.x), f.y); }
+// a thin bright line wherever two drifting swell fields meet: an irregular net, never a grid
+float ridge(vec2 p, float t) { return 1.0 - abs(vns(p + t) + vns(p * 1.9 - t * 0.7 + 7.0) * 0.5 - 0.75) * 2.0; }
 void main() {
   vec3 col = mix(uDeep, uShallow, uVis);
   // sunlit caustics on clear water: a bright, slowly shifting net
-  vec2 q = vPos.xz * 0.35;
-  float net = c1(q + uTime * 0.6) * c1(q * 1.7 - uTime * 0.4);
-  col += vec3(1.0, 0.97, 0.85) * smoothstep(0.15, 0.0, net) * uVis * uSun * 0.35;
+  float net = ridge(vPos.xz * 0.045, uTime * 0.12);
+  col += vec3(0.85, 1.0, 0.95) * smoothstep(0.86, 1.0, net) * uVis * uSun * 0.16;
+  // deeper blue in broad, slow patches so the water has depth
+  col = mix(col, uDeep, 0.35 * vns(vPos.xz * 0.014 + uTime * 0.02));
   float foam = smoothstep(0.55, 0.95, vCrest) * uFoam;
   col = mix(col, vec3(0.97, 0.96, 0.92), foam);
-  gl_FragColor = vec4(col * uLight, mix(0.94, 0.42, uVis) + foam * 0.3);
+  col *= mix(vec3(0.45, 0.75, 1.7), vec3(1.0), smoothstep(0.15, 0.6, uLight)); // moonlight is blue
+  gl_FragColor = vec4(col * uLight, mix(0.96, 0.78, uVis) + foam * 0.3);
   #include <colorspace_fragment>
 }`;
 
@@ -63,8 +69,8 @@ export function addLiveEffects(THREE: typeof THREE_NS, built: BuiltScene, live: 
       uL: { value: look.layers.map((l) => new THREE.Vector4(l.amplitude, l.wavelength, l.steepness, 0)) },
       uD: { value: look.layers.map((l) => new THREE.Vector2(l.dirX, l.dirZ).normalize()) },
       // clear water is bright turquoise over the seabed; murky water turns green-grey and opaque
-      uDeep: { value: new THREE.Color(0x1f6f78).lerp(new THREE.Color(0x4b6a52), 1 - s.clarity / 100) },
-      uShallow: { value: new THREE.Color(0x86e0d2).lerp(new THREE.Color(0x9aa77e), 1 - s.clarity / 100) },
+      uDeep: { value: new THREE.Color(0x0f6f9c).lerp(new THREE.Color(0x4b6a52), 1 - s.clarity / 100) },
+      uShallow: { value: new THREE.Color(0x2fc4e0).lerp(new THREE.Color(0x9aa77e), 1 - s.clarity / 100) },
       uSun: { value: live.sunProb }, 
       uVis: { value: seabedVisibility(s.clarity, Math.min(s.depthM, 2.5)) }, uFoam: { value: look.foam },
       uLight: { value: (built.group.userData['light'] as number) ?? 1 },
@@ -75,7 +81,11 @@ export function addLiveEffects(THREE: typeof THREE_NS, built: BuiltScene, live: 
     sea.renderOrder = 2;
     flat.parent?.add(sea);
     flat.parent?.remove(flat);
-    anim.push((t) => { uniforms.uTime.value = t; });
+    anim.push((t) => {
+      uniforms.uTime.value = t;
+      uniforms.uLight.value = (built.group.userData['light'] as number) ?? 1;
+      uniforms.uSun.value = built.sunElevation > 0 ? live.sunProb : 0;
+    });
   }
 
   // rain or snow over the whole plate
@@ -110,17 +120,20 @@ export function addLiveEffects(THREE: typeof THREE_NS, built: BuiltScene, live: 
   // wind streaks moving downwind, low over the ground
   const n = windStreaks(live.windMs, quality);
   if (n) {
-    const seg = new Float32Array(n * 6), base = new Float32Array(n * 3);
+    // each trail is a chain of short pieces that fades out behind its head
+    const K = 7, seg = new Float32Array(n * K * 6), fade = new Float32Array(n * K * 8).fill(1), base = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       const r = Math.sqrt(Math.random()) * RADIUS, a = Math.random() * Math.PI * 2;
       base.set([Math.cos(a) * r, 3 + Math.random() * 14, Math.sin(a) * r], i * 3);
     }
     const g = new THREE.BufferGeometry();
+    for (let i = 0; i < n * K; i++) { const k = i % K; fade[i * 8 + 3] = (1 - k / K) ** 1.5; fade[i * 8 + 7] = (1 - (k + 1) / K) ** 1.5; }
     g.setAttribute('position', new THREE.BufferAttribute(seg, 3));
-    const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
+    g.setAttribute('color', new THREE.BufferAttribute(fade, 4));
+    const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false }));
     lines.name = 'wind';
     built.group.add(lines);
-    const len = 4 + live.windMs * 0.8, speed = live.windMs * 2.2;
+    const len = 26 + live.windMs * 4, speed = live.windMs * 2.2;
     // buildings in 40 m cells, so each streak only checks its neighbours
     const cells = new Map<string, Obstacle[]>();
     for (const o of built.obstacles) {
@@ -142,7 +155,7 @@ export function addLiveEffects(THREE: typeof THREE_NS, built: BuiltScene, live: 
         base[i * 3] = x; base[i * 3 + 2] = z;
         const y = built.groundAt(x, z) + base[i * 3 + 1];
         const l = len * (0.4 + 0.6 * f.speed);
-        seg.set([x, y, z, x - f.x * l, y, z - f.z * l], i * 6);
+        for (let k = 0; k < K; k++) { const a = (l * k) / K, b = (l * (k + 1)) / K; seg.set([x - f.x * a, y, z - f.z * a, x - f.x * b, y, z - f.z * b], (i * K + k) * 6); }
       }
       g.attributes['position'].needsUpdate = true;
     });
@@ -169,11 +182,11 @@ vec2 q = (vWorldXZ - uWind * uTime) / 140.0;
 float c = vn(q) * 0.65 + vn(q * 2.3) * 0.35;
 float shade = uCloud > 0.0 ? smoothstep(1.0 - uCloud * 0.75, 1.05 - uCloud * 0.6, c) * 0.38 : 0.0;
 // sunlit ground warms up where no cloud shadow falls
-vec3 warm = mix(vec3(1.0), vec3(1.10, 1.03, 0.88), uSun * (1.0 - shade * 2.0));
+vec3 warm = mix(vec3(1.0), vec3(1.05, 1.02, 0.94), uSun * (1.0 - shade * 2.0));
 gl_FragColor.rgb *= warm * (1.0 - shade);`);
     };
     mat.needsUpdate = true;
-    anim.push((t) => { u.uTime.value = t; });
+    anim.push((t) => { u.uTime.value = t; u.uSun.value = built.sunElevation > 0 ? live.sunProb : 0; });
   }
 
   // sun shafts: tall soft beams along the real sun direction, swaying gently, strongest through broken cloud
@@ -214,6 +227,8 @@ gl_FragColor.rgb *= warm * (1.0 - shade);`);
     built.group.add(beams);
     anim.push((t) => {
       beamMat.uniforms['uTime'].value = t;
+      beams.visible = built.sunElevation > 2;
+      dir.set(...built.sunDir).normalize();
       // cylindrical billboard around the beam axis so each shaft keeps its width from any side
       const cam = built.group.userData['camera'] as THREE_NS.Camera | undefined;
       if (!cam) return;

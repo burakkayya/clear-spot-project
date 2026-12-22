@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { formatLocal, liveExpired, roundTo15, seaSummary, stepProbability, sunPosition, weatherAt, windClass, type Spot } from '@clearspot/engine';
 import { weatherIcon } from '../../core/weather-text';
 import { dayLabel, formatStamp, upcomingDays } from '../../core/days';
@@ -10,12 +10,13 @@ import { modelValue, type PlaceData } from '../../core/place-data.service';
 import { SavedStore } from '../../core/saved.store';
 import { IconComponent } from '../../shared/icon.component';
 import { LightRibbonComponent } from '../../shared/light-ribbon.component';
+import { SunArcComponent } from '../../shared/sun-arc.component';
 
 export interface PlaceTarget { id: string; name: string; lat: number; lon: number; spot: Spot | null }
 
 @Component({
   selector: 'cs-place-view',
-  imports: [IconComponent, LightRibbonComponent],
+  imports: [IconComponent, LightRibbonComponent, SunArcComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let p = target();
@@ -23,13 +24,17 @@ export interface PlaceTarget { id: string; name: string; lat: number; lon: numbe
       <h1>{{ p.name }}</h1>
       @if (p.spot) { <p class="muted">{{ i18n.t('kind.' + p.spot.kind) }}@if (p.spot.ele > 0) { · <span class="num">{{ i18n.t('place.ele', { m: p.spot.ele }) }}</span> }</p> }
     </div>
-    <ng-content />
+    <div class="day">
+      <p class="clock"><b class="num">{{ clock() }}</b>
+        @if (moment()) { <button type="button" class="btn small" (click)="momentChange.emit(null)">{{ i18n.t('scrub.now') }}</button> } @else { <span class="muted">{{ i18n.t('scrub.hint') }}</span> }</p>
+      <cs-sun-arc [place]="p" [at]="moment() ?? now()" [day]="now()" [scrub]="true" (atChange)="momentChange.emit($event)" [mode]="arcMode()" [label]="i18n.t('scrub.label')" />
+    </div>
     <div class="actions">
       <a class="btn primary" [href]="go()" target="_blank" rel="noopener" (click)="feedback.remember(p.id, p.lat, p.lon)"><cs-icon name="navigation" [size]="18" />{{ i18n.t('home.go') }}</a>
       <button type="button" class="btn" [class.on]="saved.isSaved(p.id)" (click)="save()"><cs-icon name="bookmark" [size]="18" />{{ i18n.t(saved.isSaved(p.id) ? 'place.saved' : 'place.save') }}</button>
     </div>
 
-    <section class="card">
+    <section class="part">
       <h2>{{ i18n.t('place.next5h') }}</h2>
       <cs-light-ribbon [probs]="timeline()" [label]="i18n.t('place.next5h')" />
       <ol class="ticks" data-testid="timeline">
@@ -40,7 +45,7 @@ export interface PlaceTarget { id: string; name: string; lat: number; lon: numbe
     </section>
 
     @if (hourly().length) {
-      <section class="card">
+      <section class="part">
         <h2>{{ i18n.t('place.weather') }}</h2>
         <ol class="wx" data-testid="weather-strip">
           @for (h of hourly(); track h.time) {
@@ -56,18 +61,18 @@ export interface PlaceTarget { id: string; name: string; lat: number; lon: numbe
     }
 
     @if (sea(); as s) {
-      <section class="card">
+      <section class="part">
         <h2>{{ i18n.t('place.sea') }}</h2>
         <p>{{ s }}</p>
       </section>
     }
 
     @if (blocks().length) {
-      <section class="card" data-testid="blocks">
+      <section class="part" data-testid="blocks">
         <h2>{{ i18n.t('place.tomorrow') }}</h2>
         <div class="blocks">
           @for (d of blocks(); track d.label) {
-            <div class="day"><h3>{{ d.label }}</h3>
+            <div class="date"><h3>{{ d.label }}</h3>
               @for (b of d.parts; track b.key) { <p><span>{{ i18n.t('parts.' + b.key) }}</span><b class="num">{{ pct(b.value) }}</b></p> }
             </div>
           }
@@ -76,7 +81,7 @@ export interface PlaceTarget { id: string; name: string; lat: number; lon: numbe
     }
 
     @if (days().length) {
-      <section class="card">
+      <section class="part">
         <h2>{{ i18n.t('place.days') }}</h2>
         <ul class="rows days" data-testid="days">
           @for (d of days(); track d.date) {
@@ -87,23 +92,33 @@ export interface PlaceTarget { id: string; name: string; lat: number; lon: numbe
     }
   `,
   styles: `
-    :host { display: grid; gap: var(--cs-gap-4); }
+    :host { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cs-gap-5); }
+    .head { display: grid; gap: 8px; }
     .head h1 { font-size: var(--cs-t-2xl); }
-    .actions { display: grid; grid-template-columns: 1fr auto; gap: var(--cs-gap-2); }
-    .ticks { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; font-size: var(--cs-t-xs); color: var(--cs-ink-3); font-variant-numeric: tabular-nums; }
-    .wx { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--cs-gap-1); text-align: center; }
-    .wx li { display: grid; justify-items: center; gap: 4px; padding-block: var(--cs-gap-2); border-radius: var(--cs-r-ctl); }
-    .wx li:first-child { background: var(--cs-ground-2); }
+    .day { display: grid; gap: 4px; }
+    .clock { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+    .clock b { font-size: var(--cs-t-xl); font-weight: 300; letter-spacing: -0.03em; }
+    .small { min-height: 44px; padding-inline: 18px; font-size: var(--cs-t-sm); }
+    .actions { display: grid; grid-template-columns: 1fr auto; gap: var(--cs-gap-2); position: sticky; bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 3; }
+    .actions .btn { min-height: 60px; font-size: 1.0625rem; font-weight: 700; box-shadow: var(--cs-float); }
+    .actions .btn:not(.primary, .on) { background: var(--cs-solid); } .actions .btn:not(.primary, .on):hover { background: var(--cs-solid-2); }
+    :host-context([dir='rtl']) .actions .primary cs-icon { transform: scaleX(-1); }
+    .part { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cs-gap-4); padding-block-start: var(--cs-gap-5); border-block-start: 1px solid var(--cs-line); }
+    .ticks { list-style: none; margin: -8px 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; font-size: var(--cs-t-xs); color: var(--cs-ink-2); font-variant-numeric: tabular-nums; }
+    .ticks li { min-block-size: 1.2em; min-inline-size: 0; } .ticks .hour { white-space: nowrap; } .ticks li:nth-last-child(-n + 2) { display: flex; justify-content: flex-end; }
+    .wx { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); text-align: center; }
+    .wx li { display: grid; justify-items: center; gap: 8px; padding-block: 14px; border-radius: 22px; }
+    .wx li:first-child { background: var(--cs-veil-2); }
+    .wx b { font-size: var(--cs-t-lg); font-weight: 400; }
     .wx .t, .wx .w { font-size: var(--cs-t-xs); color: var(--cs-ink-2); }
-    .wx .w { display: inline-flex; align-items: center; gap: 2px; }
-    .ticks li { min-block-size: 1.2em; } .ticks .hour { white-space: nowrap; }
-    .blocks { display: grid; grid-template-columns: 1fr 1fr; gap: var(--cs-gap-4); }
-    .day h3 { font-family: var(--cs-ui); font-size: var(--cs-t-sm); color: var(--cs-ink-2); margin-block-end: 4px; }
-    .day p { display: flex; justify-content: space-between; padding-block: 4px; border-block-end: 1px dashed var(--cs-line); }
-    .days li { display: grid; grid-template-columns: 7.5em 1fr 3.5em; align-items: center; gap: var(--cs-gap-3); padding-block: 10px; }
+    .wx .w { display: inline-flex; align-items: center; gap: 3px; }
+    .blocks { display: grid; grid-template-columns: 1fr 1fr; gap: var(--cs-gap-5); }
+    .date h3 { font-size: var(--cs-t-md); font-weight: 600; letter-spacing: 0; margin-block-end: 8px; }
+    .date p { display: flex; justify-content: space-between; gap: 8px; padding-block: 6px; font-size: var(--cs-t-sm); }
+    .days li { display: grid; grid-template-columns: 7.5em 1fr 3.2em; align-items: center; gap: var(--cs-gap-3); min-height: 48px; }
     .days b { text-align: end; }
-    .bar { block-size: 8px; border-radius: 4px; background: #e6dccb; overflow: hidden; }
-    .bar span { display: block; block-size: 100%; background: var(--cs-sun); border-radius: 4px; }
+    .bar { block-size: 12px; border-radius: 6px; background: var(--cs-track); overflow: hidden; }
+    .bar span { display: block; block-size: 100%; background: var(--cs-sun); border-radius: 6px; }
   `,
 })
 export class PlaceViewComponent {
@@ -113,6 +128,10 @@ export class PlaceViewComponent {
   readonly target = input.required<PlaceTarget>();
   readonly data = input.required<PlaceData>();
   readonly now = input<Date>(new Date());
+  readonly moment = input<Date | null>(null);
+  readonly momentChange = output<Date | null>();
+  protected readonly clock = computed(() => formatLocal(this.moment() ?? this.now(), this.i18n.locale()));
+  protected readonly arcMode = computed(() => (sunPosition(this.now(), this.target().lat, this.target().lon).elevation < -0.833 ? 'night' as const : 'sun' as const));
 
   protected readonly pct = (v: number) => (Number.isFinite(v) && v <= 100 ? this.i18n.t('pct', { p: Math.round(v) }) : '–');
   protected readonly go = computed(() => directionsUrl(this.target().lat, this.target().lon));

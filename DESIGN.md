@@ -1,334 +1,332 @@
 ---
 name: ClearSpot
-description: The nearest good hour, drawn as light on a warm cream map.
+description: The interface is the sky over you, with your good hour lit on the sun's real path.
 colors:
-  ground: "#f6f0e3"
-  ground-2: "#eee4cf"
-  card: "#fffbf2"
-  line: "#ded2b9"
-  track: "#e6dccb"
-  ink: "#2a241c"
-  ink-2: "#5c5344"
-  ink-3: "#7a705f"
-  sun: "#f2b90f"
-  sun-hover: "#e6ad06"
-  sun-soft: "#fbe7a6"
-  sun-deep: "#8f6600"
-  sea: "#12918c"
-  sea-soft: "#bfe6e2"
-  sea-deep: "#0b6764"
-  sand: "#e9d7ae"
-  olive: "#a7b386"
-  cloud: "#b8afa0"
-  night: "#1e2942"
-  night-ink: "#f4efe2"
-  danger: "#a93c29"
-  warn: "#a86509"
-  warn-bg: "#f6e2bd"
-  warn-ink: "#6a4500"
-  ok: "#2e7a4d"
-  focus: "#0b6764"
-  map-bg: "#f3ecdc"
-  map-water: "#bfe3df"
+  sky-morning-top: "#8fb6ea"
+  sky-morning-mid: "#f6cfae"
+  sky-morning-low: "#ffbd7c"
+  sky-noon-top: "#6db1f7"
+  sky-noon-mid: "#a6d5fe"
+  sky-noon-low: "#e2f2fb"
+  sky-dusk-top: "#1f2a5e"
+  sky-dusk-mid: "#573463"
+  sky-dusk-low: "#87414f"
+  sky-night-top: "#060a1e"
+  sky-night-mid: "#0b1433"
+  sky-night-low: "#142149"
+  sky-overcast-top: "#a9bacd"
+  sky-overcast-mid: "#cbd6e0"
+  sky-overcast-low: "#e3e6e7"
+  ink-day: "#0b1a35"
+  ink-day-2: "#22314d"
+  ink-day-3: "#2a3954"
+  ink-night: "#f6f8ff"
+  ink-night-2: "#dbe3f5"
+  ink-night-3: "#d2dbf0"
+  pill-day-hover: "#1b2f57"
+  solid-day: "#ffffff"
+  solid-day-2: "#e6eef8"
+  solid-night: "#14204a"
+  solid-night-2: "#22316a"
+  veil-day: "rgb(255 255 255 / 0.5)"
+  veil-day-2: "rgb(255 255 255 / 0.78)"
+  veil-night: "rgb(6 10 30 / 0.32)"
+  veil-night-2: "rgb(6 10 30 / 0.56)"
+  line-day: "rgb(11 26 53 / 0.2)"
+  line-night: "rgb(246 248 255 / 0.22)"
+  track-day: "rgb(11 26 53 / 0.16)"
+  track-night: "rgb(246 248 255 / 0.2)"
+  mode-sun: "#ffd53d"
+  mode-shade: "#8fdc7c"
+  mode-sea: "#4fe0dc"
+  mode-wind: "#ffa873"
+  mode-night: "#bac5ff"
+  user-dot: "#1557e6"
 typography:
   display:
-    fontFamily: "Bitter, 'Noto Serif', Georgia, 'Times New Roman', serif"
-    fontSize: "1.728rem"
-    fontWeight: 700
-    lineHeight: 1.15
-    letterSpacing: "-0.01em"
+    fontFamily: "Geologica, Noto Sans Arabic, system-ui, sans-serif"
+    fontSize: "clamp(2.1rem, 9.4vw, 2.75rem)"
+    fontWeight: 300
+    lineHeight: 1.08
+    letterSpacing: "-0.035em"
+  display-site:
+    fontFamily: "Geologica, Noto Sans Arabic, system-ui, sans-serif"
+    fontSize: "clamp(2.5rem, 4.1vw, 4.5rem)"
+    fontWeight: 300
+    lineHeight: 1.08
+    letterSpacing: "-0.035em"
+  headline:
+    fontFamily: "Geologica, Noto Sans Arabic, system-ui, sans-serif"
+    fontSize: "1.625rem"
+    fontWeight: 300
+    lineHeight: 1.08
+    letterSpacing: "-0.035em"
   title:
-    fontFamily: "Bitter, 'Noto Serif', Georgia, 'Times New Roman', serif"
-    fontSize: "1.2rem"
+    fontFamily: "Geologica, Noto Sans Arabic, system-ui, sans-serif"
+    fontSize: "1.25rem"
     fontWeight: 600
-    lineHeight: 1.15
-    letterSpacing: "-0.01em"
-  site-hero:
-    fontFamily: "Bitter, 'Noto Serif', Georgia, 'Times New Roman', serif"
-    fontSize: "clamp(1.9rem, 5vw, 2.8rem)"
-    fontWeight: 700
-    lineHeight: 1.15
-    letterSpacing: "-0.01em"
+    lineHeight: 1.25
+    letterSpacing: "-0.015em"
   body:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Arabic', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+    fontFamily: "Geologica, Noto Sans Arabic, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
-    lineHeight: 1.45
+    lineHeight: 1.5
+  action:
+    fontFamily: "Geologica, Noto Sans Arabic, system-ui, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 700
   label:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Arabic', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-    fontSize: "0.875rem"
+    fontFamily: "Geologica, Noto Sans Arabic, system-ui, sans-serif"
+    fontSize: "0.9063rem"
     fontWeight: 600
-    lineHeight: 1.45
-  fine:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Arabic', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-    fontSize: "0.75rem"
+  caption:
+    fontFamily: "Geologica, Noto Sans Arabic, system-ui, sans-serif"
+    fontSize: "0.8125rem"
     fontWeight: 400
-    lineHeight: 1.45
 rounded:
-  ribbon: "4px"
-  note: "8px"
-  ctl: "10px"
-  sheet: "14px"
+  ctl: "16px"
+  card: "26px"
   pill: "999px"
 spacing:
-  gap-1: "4px"
   gap-2: "8px"
   gap-3: "12px"
   gap-4: "16px"
   gap-5: "24px"
-  gap-6: "32px"
+  gap-6: "40px"
 components:
-  button-go:
-    backgroundColor: "{colors.sun}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.ctl}"
-    typography: "{typography.body}"
-    height: "48px"
-  button-go-sea:
-    backgroundColor: "{colors.sea-deep}"
-    textColor: "#ffffff"
-    rounded: "{rounded.ctl}"
-    height: "48px"
-  button-go-night:
-    backgroundColor: "{colors.night}"
-    textColor: "{colors.night-ink}"
-    rounded: "{rounded.ctl}"
-    height: "48px"
-  button-primary:
-    backgroundColor: "{colors.sun}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.ctl}"
-    padding: "0 16px"
-    height: "44px"
-  button-primary-hover:
-    backgroundColor: "{colors.sun-hover}"
-  button-outline:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.ctl}"
-    padding: "0 16px"
-    height: "44px"
-  button-outline-hover:
-    backgroundColor: "{colors.ground-2}"
-  button-outline-on:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.card}"
-  search-pill:
-    backgroundColor: "{colors.card}"
-    textColor: "{colors.ink-2}"
+  go:
+    backgroundColor: "{colors.ink-day}"
+    textColor: "{colors.solid-day}"
+    typography: "{typography.action}"
     rounded: "{rounded.pill}"
-    padding: "0 16px"
-    height: "48px"
+    height: "60px"
+  go-hover:
+    backgroundColor: "{colors.pill-day-hover}"
+  go-night:
+    backgroundColor: "{colors.ink-night}"
+    textColor: "{colors.ink-day}"
+  go-night-hover:
+    backgroundColor: "{colors.ink-night-2}"
+  button:
+    backgroundColor: "{colors.veil-day-2}"
+    textColor: "{colors.ink-day}"
+    rounded: "{rounded.pill}"
+    padding: "0 22px"
+    height: "52px"
+  button-hover:
+    backgroundColor: "{colors.solid-day}"
+  search:
+    backgroundColor: "{colors.solid-day}"
+    textColor: "{colors.ink-day-2}"
+    rounded: "{rounded.pill}"
+    padding: "0 18px"
+    height: "52px"
   round-button:
-    backgroundColor: "{colors.card}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.solid-day}"
+    textColor: "{colors.ink-day}"
     rounded: "{rounded.pill}"
-    size: "46px"
-  mode-switch:
-    backgroundColor: "{colors.card}"
+    size: "52px"
+  mode-dock:
+    backgroundColor: "{colors.solid-day}"
+    textColor: "{colors.ink-day-2}"
     rounded: "{rounded.pill}"
-    padding: "3px"
-  mode-switch-item:
-    textColor: "{colors.ink-2}"
+    padding: "5px"
+  mode-dock-selected:
+    backgroundColor: "{colors.ink-day}"
+    textColor: "{colors.mode-sun}"
     typography: "{typography.label}"
     rounded: "{rounded.pill}"
-    padding: "8px 14px"
-    height: "40px"
-  mode-switch-item-sun:
-    backgroundColor: "{colors.sun}"
-    textColor: "{colors.ink}"
-  mode-switch-item-sea:
-    backgroundColor: "{colors.sea}"
-    textColor: "#ffffff"
-  mode-switch-item-night:
-    backgroundColor: "{colors.night}"
-    textColor: "{colors.night-ink}"
-  sheet:
-    backgroundColor: "{colors.card}"
-    rounded: "{rounded.sheet}"
-    padding: "8px 20px 16px"
-  card:
-    backgroundColor: "{colors.card}"
-    rounded: "{rounded.sheet}"
-    padding: "16px"
-  chip:
-    backgroundColor: "{colors.sun-soft}"
-    textColor: "{colors.ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.pill}"
-    padding: "1px 8px"
-  note:
-    backgroundColor: "{colors.ground}"
-    textColor: "{colors.ink-2}"
-    rounded: "{rounded.note}"
-    padding: "6px 10px"
-  note-warn:
-    backgroundColor: "{colors.warn-bg}"
-    textColor: "{colors.warn-ink}"
+    padding: "0 18px"
+    height: "52px"
   field:
-    backgroundColor: "{colors.card}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.solid-day}"
+    textColor: "{colors.ink-day}"
+    typography: "{typography.body}"
     rounded: "{rounded.ctl}"
-    padding: "0 12px"
-    height: "44px"
-  light-ribbon-cell:
-    backgroundColor: "{colors.sun}"
-    rounded: "{rounded.ribbon}"
-    height: "14px"
+    padding: "0 16px"
+    height: "52px"
+  card:
+    backgroundColor: "{colors.veil-day}"
+    rounded: "{rounded.card}"
+    padding: "22px 20px"
 ---
 
 # Design System: ClearSpot
 
 ## Overview
 
-**Creative North Star: "Light on Limestone"**
+**Creative North Star: "Canlı gökyüzü (The Living Sky)"**
 
-ClearSpot answers one question, where the good hour is right now, and draws the answer as light on a warm cream map. The ground is limestone and paper, the ink is a warm brown-black, and the only saturated colours are the three things the product measures: sun yellow for sunlight, Aegean turquoise for sea clarity, and a deep evening blue for clear night sky. Colour therefore always means data or the single action that follows from it; it is never decoration.
+The interface stands inside the sky over the user. Its ground colour is computed from the sun's real elevation and the cloud cover at their place, so a gold morning, a blue noon, a rose dusk, a starred night and a grey overcast day each look like themselves. Before a word is read, the screen has said how much light is left.
 
-The home screen is a full-bleed map with one sheet carrying one place, one time window and one Go. Everything else (search, saved places, settings, alternatives) is quiet chrome in the same cream card material. Bitter, a slab serif, speaks the headline and the place name in a friendly, unhurried voice; every number, label and control is the device's own sans, so nine languages, Arabic RTL and Chinese all read natively. The public SEO pages reuse this exact world in a reading layout rather than inventing a marketing skin.
+Everything else stays quiet so that the sky can speak. Text sits directly on it in navy by day and near-white by night, large and light, with only the number that matters in bold. The map melts into it, the 3D model of a place floats in it, and saturated colour appears only as light: on the sun arc, on the discs, on the chosen mode.
 
-The system rejects the weather-app default (number walls, icon grids, charts), the booking-site photo card, and the cold grey tool look. Depth is soft daylight shadow on cream, never glass, never gradient text.
+Motion is cinematic and always means something real: the sun moves, the camera descends, the hour changes. The system rejects the weather app's wall of numbers, the booking site's photo cards, the grey table-heavy tool and the neon dashboard.
 
 **Key Characteristics:**
-- Cream limestone ground and card surfaces with warm brown ink; no greys, no pure white surfaces.
-- Saturated colour is reserved for measured light: sun, sea, night, and the Go action in the active mode's colour.
-- Slab-serif display (Bitter) for headlines and place names only; system sans for everything else.
-- One signature device, the light ribbon, repeated as probability-filled discs on the map.
-- Soft, warm-tinted daylight shadows; 14 px sheets, 10 px controls, pills for map-floating chrome.
-- Mirrors fully in RTL: the sheet, ribbon, icons and map fit all follow the reading direction.
+- A real, computed sky as the only ground of every screen
+- The dotted sun arc, with the stay lit on it, as the signature
+- One light sans at large size, its key number bold
+- Navy or near-white pills for action and selection
+- Five mode colours used as light, never as decoration
+- Map, sky and 3D place joined by continuous movement
 
 ## Colors
 
-A warm, low-contrast paper world with three saturated "light" hues, each bound to one mode.
+A sky of three computed stops, two families of ink that stay readable on it, and five lights.
 
 ### Primary
-- **Sun Yellow** (#f2b90f): sunlight. Fills the Go button and the active Güneş segment, lights ribbon cells and sun discs on the map. Hover darkens to #e6ad06.
-- **Sun Deep** (#8f6600): sun-coloured text on cream where yellow itself would fail contrast: the bare percentage on alternative rows, rank numerals on site pages.
-- **Sun Soft** (#fbe7a6): quiet sun tint for chips ("Sisin üstünde") and text selection.
+- **Living Sky** (`--sky-1`, `--sky-2` at 55%, `--sky-3`): the page ground, a vertical gradient. The code interpolates day stops between -0.833 and 90 degrees of elevation and night stops between -0.833 and -30, then mixes in grey by up to 85% of the cloud cover. The morning, noon (50 degrees), dusk, deep night and overcast stops in the frontmatter are samples of that function, not separate themes. Morning is the resting value before the sky is known.
+- **Sun Glow** (`--glow`, `--glow-c`, `--sun-x`, `--sun-y`): a soft radial light where the sun stands on a south-facing screen, gold near the horizon and white when high. It fades with cloud and is off at night, and off where a screen draws its own sun.
+- **Stars** (`--stars`): appear from 3 degrees below the horizon and are full at 12, only under clear sky.
 
 ### Secondary
-- **Aegean Turquoise** (#12918c): sea clarity. Active Deniz segment, sea ribbon cells and climate bars.
-- **Sea Deep** (#0b6764): sea-mode Go button, links, the user's location dot, the focus ring, water labels on the map.
-- **Sea Soft** (#bfe6e2): soft sea tint.
+- **Sunlight Yellow** (#ffd53d): sun mode, sunny probability, the checked switch by day.
+- **Leaf Shade** (#8fdc7c): shade mode.
+- **Clear Cove** (#4fe0dc): sea mode.
+- **Warm Breeze** (#ffa873): wind mode.
+- **Moonlight** (#bac5ff): night mode.
 
 ### Tertiary
-- **Night Blue** (#1e2942): clear night sky. Active Gece segment, night Go button, night discs, with Night Ink (#f4efe2) as its text.
+- **Position Blue** (#1557e6): the user's dot on the map, with a white ring, and nothing else.
 
 ### Neutral
-- **Limestone Ground** (#f6f0e3): page background and the base under every screen.
-- **Ground 2** (#eee4cf): hover fill for round buttons and outline buttons.
-- **Card Cream** (#fffbf2): sheets, cards, pills, search field.
-- **Line** (#ded2b9): row dividers, field borders, the sheet grip.
-- **Track** (#e6dccb): unlit ribbon cells and empty bar tracks.
-- **Warm Ink** (#2a241c), **Ink 2** (#5c5344), **Ink 3** (#7a705f): text from primary to footnote.
-- **Sand** (#e9d7ae), **Olive** (#a7b386), **Cloud** (#b8afa0): land-use and low-probability tones; Cloud is the zero end of the sun disc ramp.
-- States: Danger (#a93c29), Warn (#a86509), OK (#2e7a4d); the stale-data note uses Warn Background (#f6e2bd) with Warn Ink (#6a4500).
+- **Deep Navy** (#0b1a35), with quieter steps (#22314d, #2a3954): day text, the day pill and the casing around lit strokes.
+- **Star White** (#f6f8ff), with quieter steps (#dbe3f5, #d2dbf0): night text and the night pill.
+- **Float** (#ffffff by day, #14204a by night; hover #e6eef8 and #22316a): opaque controls over the map or scene, and form fields.
+- **Veil** (white at 50% or 78% by day, navy-black at 32% or 56% by night): grouped content directly on the sky.
+- **Hairline and Track** (ink at 20% and 16% by day, 22% and 20% by night): list dividers; the unfilled part of bars and ribbons.
+
+The map has its own pale-blue day and navy night palettes in `map-style.ts`. The 3D scene has a separate limited ten-colour palette in `scene/palette.ts`; the sun, water depth, wind and weather do the rest.
 
 ### Named Rules
-**The Colour Is Data Rule.** Sun, sea and night hues appear only where they encode measured light or the Go that acts on it. A yellow that does not mean sunshine is a bug.
 
-**The Mode Owns the Accent Rule.** The active mode recolours the Go button, the ribbon and the discs together: Güneş is sun on ink, Deniz is sea-deep on white, Gece is night on night-ink. Never mix two mode hues in one sheet.
+**The Real Sky Rule.** The ground colour comes from `skyFor(elevation, cloud)`. Never hard-code a screen background, and never offer a manual theme override. Light becomes dark at -0.833 degrees, the moment of apparent sunset.
 
-**The Cream Map Rule.** The base map is the same paper as the UI (background #f3ecdc, water #bfe3df, wood #d9dcbd, parks #d5dcb4, roads near-white #fffaf0/#fffdf7, motorways #f7dd94). Labels are Ink 2 haloed in Ground; water names Sea Deep haloed in water. No grey or dark base layer.
+**The Light Only Rule.** Mode colours are light. They fill arcs, discs, ribbons, bars and the chosen mode; they never colour body text, backgrounds or decoration.
+
+**The Readable Sky Rule.** Any new sky stop or text ink must pass `sky.spec.ts`: 4.5:1 for every ink on every stop, from night to noon and clear to overcast.
 
 ## Typography
 
-**Display Font:** Bitter (bundled woff2, latin and latin-ext subsets, weights 400 to 700), falling back to Noto Serif and Georgia. A warm slab serif that sounds like a friend, not a forecast.
-**Body and Label Font:** the platform system sans, with Noto Sans Arabic, PingFang SC and Microsoft YaHei in the stack so Arabic and Chinese use native faces.
-**Map Labels:** bundled glyph stacks `cs-regular` and `cs-semibold` (Open Sans for Latin, Greek and Cyrillic plus Noto Sans Arabic, both OFL); CJK ideographs are drawn by the device font; Arabic shaping and bidi come from the bundled MapLibre RTL text plugin, loaded only when Arabic text appears.
+**Display and Body Font:** Geologica (with Noto Sans Arabic, then system-ui)
+**Map Labels:** bundled Open Sans and Noto Sans Arabic glyphs (`cs-regular`, `cs-semibold`)
 
-The ramp is a 1.2 ratio on a 1rem base: 0.75, 0.875, 1, 1.2, 1.44, 1.728rem.
+One variable sans, self-hosted in weights 300 to 700 with Latin, Latin Extended and Cyrillic subsets. It is open and slightly technical: airy when large and light, firm when bold. Noto Sans Arabic is self-hosted too. Chinese uses the device's own font.
 
 ### Hierarchy
-- **Display** (Bitter 700, 1.728rem, 1.15, -0.01em): the home headline ("Güneş 13 dk uzakta"), page titles, empty-state headlines.
-- **Site Hero** (Bitter 700, clamp(1.9rem, 5vw, 2.8rem)): the one headline on SEO pages.
-- **Title** (Bitter 600, 1.2rem): the recommended place name; card section titles use Bitter 700 at the same size.
-- **Body** (system sans 400, 1rem, 1.45): facts line, list names, inputs. Prose on legal and site pages runs at 1.6 line height, max 68ch.
-- **Label** (system sans 600, 0.875rem): mode segments, alternatives heading, chips, field labels; meta lines use the same size at 400 in Ink 2.
-- **Fine** (system sans 400, 0.75rem, Ink 3): the footer note and hour ticks only.
+- **Display** (300, clamp(2.1rem, 9.4vw, 2.75rem), 1.08, -0.035em): the answer or page title. On the home column from 900px it is 2.5rem.
+- **Display Site** (300, clamp(2.5rem, 4.1vw, 4.5rem) from 900px): landing headlines, at most 13ch wide. Smaller screens use clamp(2.1rem, 5.6vw, 5rem).
+- **Headline** (300, 1.625rem): section headings on place and reading pages.
+- **Title** (600, 1.25rem, 1.25): the recommended place. List names use the same size at 400.
+- **Body** (400, 1rem, 1.5): facts and prose. Landing copy is limited to 36ch, site leads to 52ch.
+- **Action** (700, 1.125rem): Go and the site's main button.
+- **Label** (600, 0.9063rem): modes and field labels. Supporting lines use the same size at 400.
+- **Caption** (400, 0.8125rem): time ticks and the footer note.
 
 ### Named Rules
-**The Serif Speaks, the Sans Measures Rule.** Bitter is for headlines and place names; every number, time, percentage and control is system sans with tabular numerals (`.num`, `time`).
 
-**The Native Script Rule.** Arabic and Chinese headings drop negative tracking (letter-spacing 0); no script is ever forced through a Latin face.
+**The Bold Number Rule.** Display text is light; only the number that answers the question is bold (700). Two bold numbers in a headline means the headline is wrong.
+
+**The Script Rule.** Arabic and Chinese headings drop negative tracking and use weight 400 with 1.25 line height. Times and figures use tabular numerals.
 
 ## Layout
 
-The home screen is a fixed full-bleed map with floating chrome.
+The layout is one sky with content standing in it. The main breakpoint is 900px.
 
-- **Header (all widths):** one row, [search pill][saved][settings], with the Güneş / Deniz / Gece segmented control on its own row below, aligned to the reading start. This fits 360 px in ru, de, tr and ar. Inset 12 px from the sides and safe-area top; gap 8 px.
-- **Phone sheet:** bottom sheet, card cream, top radius 14 px, up to 52dvh tall (deliberately more than the contract's ~42 % so Git stays above the fold), scrolling internally with contained overscroll. Padding 8px 20px plus safe-area bottom; 4 × 40 px grip.
-- **Desktop (≥ 900 px):** the sheet becomes a 400 px floating panel, 16 px from the top and from the reading-start edge (left in LTR, right in RTL), full radius, max height 100dvh minus 32 px. The header moves beside it (starts at 432 px, width min(560 px, 100vw − 460 px)).
-- **Map fit:** fits the user and the top three places. Phones: padding top 130, bottom 52 % of viewport height + 32 px, sides 40. Desktop: top 90, bottom 60, 460 on the sheet side and 60 on the other. Max zoom 13.5.
-- **Secondary screens** (saved, settings, search, place, legal): `.page` on Ground with a 640 px centred column, 24 px gaps, round back button plus Display title.
-- **Site pages:** a 760 px reading column, brand in Bitter on the left of a slim bar, a sun-pill "open map" link, language list and the estimate note in the footer.
-- **Spacing:** 4, 8, 12, 16, 24, 32 px. Touch targets are at least 44 px (search and Go 48 px, round buttons 46 px, mode segments 40 px inside a 46 px pill).
+- **Home, phone:** the map fills the top and fades out under the answer panel, which is 57dvh high, or 66dvh when the screen is 800px high or less. Search and two round buttons sit 14px from the edges; the mode dock sits in the thumb zone.
+- **Home, wide:** a 440px sky column at the reading start and the map to the far edge, joined by a 170px fade. Search moves to the far top corner and the dock is centred over the map.
+- **Place:** the 3D scene is 52dvh on a phone, at least 330px. On wide screens it is sticky and full height beside a 400 to 500px text column.
+- **Landing:** a sticky full-height stage. On a phone the scene is above the words; on wide screens the words take 41vw at the reading start. Each part is one screen and owns one hour of 21 June over Ölüdeniz.
+- **Reading pages:** a 680px column in the app, 860px on the site.
+
+Spacing steps are 8, 12, 16, 24 and 40px. Phone gutters are 20 to 24px, and safe-area insets are always added at the top and bottom. Lists are open rows divided by a hairline.
+
+**The Melt Rule.** The map has no frame. Its edge is a mask that dissolves into the sky, so the real gradient, glow and stars show through.
+
+**The Reading Direction Rule.** Use logical properties. In Arabic the column, map fade, back and Go icons mirror, and so does the interactive arc, because time reads from the right. The decorative arc over a 3D scene never mirrors, because it must agree with the sun in that scene.
 
 ## Elevation & Depth
 
-Flat cream surfaces lifted by warm, brown-tinted daylight shadows; nothing is glass, nothing is blurred.
+Depth comes from the sky, translucency and real 3D. Content on the sky has no shadow. Only controls that float over a map, scene or scrolling content are opaque and lifted.
 
-**Shadow Vocabulary:**
-- **Sheet** (`0 1px 2px rgb(60 40 10 / 0.1), 0 8px 28px rgb(60 40 10 / 0.14)`): the home sheet and hovered site city tiles.
-- **Small** (`0 1px 2px rgb(60 40 10 / 0.12), 0 3px 10px rgb(60 40 10 / 0.1)`): search pill, round buttons, mode switch, cards, back button.
-- **Go glow** (`0 1px 0 rgb(0 0 0 / 0.08), 0 4px 14px rgb(170 120 0 / 0.25)`, hover 0 6px 18px at 0.32): the sun Go button; sea and night variants tint the glow with their own hue.
+### Shadow Vocabulary
+- **Float, day** (`box-shadow: 0 1px 2px rgb(11 26 53 / 0.12), 0 10px 30px rgb(11 26 53 / 0.18)`): search, round buttons, mode dock, back button, sticky place actions.
+- **Float, night** (`box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 30px rgb(0 0 0 / 0.4)`): the same controls after sunset.
 
-**The Daylight Shadow Rule.** Shadows are warm-tinted (rgb 60 40 10 or the mode hue), soft and blurred. No neutral black drop shadows, no hard offsets.
+**The Float Rule.** A shadow means "this hovers over something that moves". If nothing passes beneath it, use a veil or nothing.
+
+### Motion
+- **The sky** changes over 1.4s, or 0.25s while a moment is being scrubbed or scrolled.
+- **The dive:** choosing the recommendation or a map disc tilts the map to 58 degrees and flies down in 900ms; the page then sinks (420ms) and rises (620ms) into the 3D place, whose camera settles over 1.9s.
+- **The day:** dragging the arc on a place, or scrolling the landing page, moves the real sun, the sky and the scene's light together.
+- **Controls** respond in 160 to 320ms and press to 0.98. The shared curve is `cubic-bezier(0.16, 1, 0.3, 1)`.
+- **Reduced motion:** the dive is skipped, the scene opens at rest without rotating, weather and water hold still, landing jumps are instant, and CSS transitions collapse. The arc still scrubs, because the user moves it.
 
 ## Shapes
 
-Gently rounded, never sharp: sheets and cards 14 px; buttons, fields and city tiles 10 px; notes 8 px; ribbon cells 4 px; everything floating over the map (search, round buttons, mode switch, chips) is a full pill or circle. Borders appear only as 1.5 px outlines on secondary buttons and fields, and 1 px Line dividers between list rows. Icons are a single 24 px stroke set (1.75 stroke, round caps) inlined as SVG; directional icons (back, navigation) mirror in RTL.
+The vocabulary comes from the sun and its path: discs, arcs and full pills. Actions, search, the dock and small buttons are pills (999px); icon buttons are circles. Grouped veils use broad corners (26px), fields use 16px. Bars and ribbon cells are rounded to half their height or 6px.
+
+Strokes have round caps. The sun's path is always a row of dots; a lit stretch is a thick solid stroke. By day, lit strokes and discs on the arc carry a navy casing so yellow stays visible on a bright sky; by night they need none. Icons are Lucide line drawings at one stroke weight (1.75).
+
+The app icon is the same form: the dotted day arc with the outlined yellow sun on it, over a morning sky.
 
 ## Components
 
-### Go Button
-The one action. Full-width block, 48 px tall, 10 px radius, Bitter-free bold system sans, navigation icon leading. Sun mode: Sun Yellow on Warm Ink with the Go glow; Deniz: Sea Deep on white; Gece: Night on Night Ink. Hover deepens the glow; active nudges 1 px down. Opens the device's navigation app.
+### Buttons
+Calm, full pills that press slightly.
+- **Go / Primary:** filled Deep Navy with white text by day, Star White with navy text by night. 60px high; full width on home. The navigation icon moves 3px on hover.
+- **Secondary:** a strong veil, 52px high, 22px side padding; it turns opaque on hover. Over a scene it is opaque and floats. When on, as with a saved place, it takes the primary fill.
+- **States:** press scales to 0.98, disabled is 50% opacity, focus is a 3px ink outline with a 3px offset.
 
-### Buttons (secondary screens)
-`.btn`: 44 px, 10 px radius, 1.5 px Warm Ink outline, transparent fill, semibold; hover Ground 2; disabled 50 % opacity. `.btn.primary` is Sun Yellow (hover #e6ad06); `.btn.on` (saved state) inverts to ink on cream.
+### Cards / Containers
+- **Home** has none: the answer stands in the sky.
+- **Settings, saved and prose** may group content in a veil (26px radius, 22px 20px padding), without border or shadow. Prose uses the stronger veil. Site pages remove the veil entirely.
+- **Lists** are hairline rows of at least 48px. Links in them indent 8px on hover or underline.
 
-### Search Pill and Round Buttons
-Card cream pill, 48 px, search icon plus a one-line placeholder in Ink 2 that ellipsises. Saved and settings are 46 px cream circles with Ink icons and the small shadow; hover Ground 2.
+### Inputs / Fields
+- **Search:** an opaque floating pill (52px on the map, 56px on its page) with a leading icon.
+- **Select and text fields:** opaque, borderless, 16px radius, 52px high, label above.
+- **Switch:** a 60 by 36px track whose knob is a small sun when on by day.
 
-### Mode Switch
-Segmented pill radiogroup on card cream with 3 px padding and 2 px gaps. Segments are icon plus label at 0.875rem semibold in Ink 2; the selected one fills with its mode colour (sun, sea, night). 180 ms colour transitions on the house ease.
+### Navigation
+- **Mode dock:** five modes in one floating pill. The chosen mode is a filled pill with its word; by day its icon and word glow in the mode colour, by night they are navy on Star White. On phones the others show only icons but keep their accessible names; from 900px all words show.
+- **Back:** a 48px floating circle at the reading start.
 
-### Bottom Sheet and Best Card
-The signature container. Order is fixed: optional feedback question, optional notes, Display headline with travel minutes, place name (Title) with kind · travel range · access meta, the light ribbon, the window text, the facts line (bold probability, comfort, optional sun-soft chip), Go, then up to two alternative rows, the accuracy badge and the footer note.
+### Sun Arc (signature)
+Today's true elevation curve at the place, drawn as dots: a low winter sun draws a low arc. The disc stands at arrival, or at the scrubbed moment, and the stay is lit in the mode colour with its two times below. After sunset it becomes the night from sunset to sunrise. On a place it is also a slider over the day, with a spoken time value. The bare version, a large sun with no times, belongs to the landing scene.
 
 ### Light Ribbon
-The signature move: the stay drawn as six 15-minute cells, 14 px tall, 3 px gaps, 4 px radius, each mixed in OKLab from Track toward the mode colour by its probability. The same encoding appears on the map as discs whose fill interpolates Cloud → pale → full hue by probability, with a blurred halo at 28 % of the value; top three discs are larger and named under the disc in `cs-semibold` 12 px. Runs in reading direction.
+The next five hours as 20 columns of 15 minutes. Each fills by its chance of light inside a full-height track. Use it instead of a table of percentages.
 
-### Alternative Rows
-Three-column grid: name (semibold, ellipsis), travel range (0.875rem Ink 2), and the value. The value is a bare percentage in Sun Deep (or the sea class line in Deniz), with no "ihtimal" word. Rows are at least 44 px and divided by 1 px Line.
+### Map Discs
+Places are discs from grey (weak) to the mode's saturated colour (strong), larger for the top three, whose names are shown. Over the map, sunlight pools, cloud shade, precipitation and wind come from live data.
 
-### Notes, Chips and Feedback
-Notes are 0.875rem Ink 2 on Ground at 8 px radius; the stale-data note uses the warn pair. Chips are sun-soft pills. The single feedback question sits in a Ground panel with two pill buttons bordered in Line (hover Ink).
+### 3D Place
+A round low-poly model about 500m around the place, cut from its real terrain, buildings, roads, coast and greenery, and lit by the real sun or moonlight. It has no background, so it floats in the page's sky. A loading sunrise precedes it, and a plain message replaces it when 3D is unavailable.
 
-### Cards, Rows and Fields (secondary screens and place view)
-Cream cards with the small shadow, 16 px padding, 12 px internal gap, Title-size Bitter heading. Fields are 44 px with a 1.5 px Line border that turns Sea Deep on focus. Bars on the place and climate views are 8 to 10 px Track tracks filled sun or sea.
-
-### Site Pages
-The app world in reading form: ranked lists with Bitter rank numerals in Sun Deep, monthly climate bars in sun and sea, city tiles as cream cards, the language list and estimate note in a Fine-size footer.
+### Android Surfaces
+The splash is the resting morning sky (#8fb6ea, #f6cfae, #ffbd7c), so opening never flashes white. The widget is a pale sky card (#f2f8fe) with an 18dp radius, a 2dp Sunlight Yellow edge, and navy text: a headline and a place.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep every surface on Limestone Ground (#f6f0e3) or Card Cream (#fffbf2) with Warm Ink (#2a241c) text.
-- **Do** reserve Sun Yellow (#f2b90f), Aegean Turquoise (#12918c) and Night Blue (#1e2942) for measured light and the Go button of the active mode.
-- **Do** use Sun Deep (#8f6600) when sun-coloured text sits on cream.
-- **Do** set headlines and place names in Bitter, and every number in system sans with tabular numerals.
-- **Do** keep the header as one row [search][saved][settings] with the mode switch below it, and the phone sheet capped at 52dvh so Go stays above the fold.
-- **Do** place the desktop sheet on the reading-start side and give the map fit 460 px padding on that side.
-- **Do** render map labels with the bundled `cs-regular` / `cs-semibold` stacks and the bundled RTL plugin; let the device draw CJK.
-- **Do** show confidence as a bare percentage; keep "Bilgiler tahminidir" in the footer only.
-- **Do** mirror layout, ribbon and directional icons in RTL.
+- **Do** take every screen's ground from the computed sky, and check new screens at noon, dusk, night and overcast.
+- **Do** answer with one place, one time window and one Go before showing alternatives.
+- **Do** keep one primary action per screen; the filled pill otherwise marks only a selected state.
+- **Do** draw time on the sun arc or the ribbon before reaching for figures.
+- **Do** keep text at WCAG AA (4.5:1) and touch targets at 44px or more.
+- **Do** give every movement a reduced-motion result that still shows the same information.
+- **Do** test Arabic for mirrored layout and longer languages for wrapping.
+- **Do** build scene geometry only from the real place.
 
 ### Don't:
-- **Don't** build number walls, icon grids or charts on the home screen; one place, one window, one Go.
-- **Don't** use photo cards, campaign language or crowded tiles on site pages; they reuse the app world in a reading layout.
-- **Don't** introduce grey or cold neutrals, glass or backdrop blur, gradient text, or neutral-black drop shadows.
-- **Don't** use Sun Yellow as text on cream or as decoration that does not mean sunshine.
-- **Don't** add eyebrow labels or kickers above the headline; the headline opens the sheet.
-- **Don't** add labels like "measured" or "forecast", confidence warnings or explainer boxes to screens.
-- **Don't** load web map fonts from a remote glyph server or force Arabic and Chinese through a Latin face.
+- **Don't** add a light/dark switch or a fixed page background.
+- **Don't** add "measured" or "forecast" labels, confidence warnings or explainer boxes. The estimate note belongs to the footer and terms.
+- **Don't** build number walls: home has one line of facts and one line of weather.
+- **Don't** invent figures, ratings, testimonials or user counts. Leave missing data out or show a dash.
+- **Don't** put the home answer in a card or draw a border around the map.
+- **Don't** use mode colours for text on the sky or as decoration.
+- **Don't** use photo cards, campaign language, neon effects or grey table-heavy screens.
+- **Don't** load fonts from another server.

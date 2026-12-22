@@ -16,22 +16,17 @@ import { IconComponent } from '../../shared/icon.component';
     }
   </div>`,
   styles: `
-    :host { display: block; inline-size: 100%; container-type: inline-size; }
-    .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--cs-r-pill); background: var(--cs-card); box-shadow: var(--cs-shadow-sm); max-inline-size: 100%; }
-    button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; padding: 8px 12px; border-radius: var(--cs-r-pill); white-space: nowrap;
-      font-size: var(--cs-t-sm); font-weight: 600; color: var(--cs-ink-2); cursor: pointer; transition: background-color 180ms var(--cs-ease), color 180ms var(--cs-ease); min-height: 40px; }
-    button:hover { color: var(--cs-ink); background: var(--cs-ground-2); }
-    button.on.sun { background: var(--cs-sun); color: #2a241c; }
-    button.on.shade { background: var(--cs-shade); color: #fff; }
-    button.on.wind { background: var(--cs-wind); color: #fff; }
-    /* Five modes on a phone: the chosen one keeps its word, the rest stay as icons (each still announced by name). */
-    @container (max-width: 520px) {
-      .seg { display: flex; inline-size: 100%; justify-content: space-between; }
-      button { padding: 8px 10px; flex: none; }
-      button:not(.on) .lbl { display: none; }
-    }
-    button.on.sea { background: var(--cs-sea); color: #fff; }
-    button.on.night { background: var(--cs-night); color: #f4efe2; }
+    :host { display: block; inline-size: 100%; }
+    .seg { display: flex; gap: 2px; padding: 5px; border-radius: var(--cs-r-pill); background: var(--cs-solid); box-shadow: var(--cs-float); }
+    button { flex: 1 1 52px; min-inline-size: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 10px; border: 0; border-radius: var(--cs-r-pill);
+      background: transparent; color: var(--cs-ink-2); font-size: var(--cs-t-sm); font-weight: 600; white-space: nowrap; cursor: pointer; transition: flex-grow 320ms var(--cs-ease), background-color 200ms, color 200ms; }
+    button:hover { background: var(--cs-solid-2); color: var(--cs-ink); }
+    button.on { flex: 1 0 auto; padding-inline: 18px; background: var(--cs-pill); --a: var(--cs-sun); color: var(--a); }
+    button.on.shade { --a: var(--cs-shade); } button.on.sea { --a: var(--cs-sea); } button.on.wind { --a: var(--cs-wind); } button.on.night { --a: var(--cs-night); }
+    :host-context([data-theme='dark']) button.on { color: var(--cs-on-pill); }
+    /* the chosen mode keeps its word; on a phone the rest stay icons (each still announced by name) */
+    @media (max-width: 899px) { button:not(.on) .lbl { display: none; } }
+    @media (min-width: 900px) { button { padding-inline: 18px; } }
   `,
 })
 export class ModeSwitchComponent {

@@ -41,7 +41,7 @@ export function precipParticles(rateX10: number, type: number, q: Exclude<Qualit
 
 /** Wind streaks between buildings: none in calm air. */
 export function windStreaks(windMs: number, q: Exclude<Quality, '2d'>): number {
-  return windMs < 2 ? 0 : Math.round(Math.min(220, 25 * windMs) * Q[q]);
+  return windMs < 2 ? 0 : Math.round(Math.min(48, 6 * windMs) * Q[q]);
 }
 
 /** Soft cloud shadows drifting over the plate: more when sun is unlikely. */

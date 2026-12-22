@@ -45,7 +45,7 @@ Opened on demand on a phone outdoors or at a desk: grey winter days, weekend pla
 
 ## Brand Commitments
 
-- Visual direction pinned by the user: "Sıcak ve sakin — krem zemin, güneş sarısı + deniz turkuazı vurgu, serif başlıklar; 'keyifli vakit' hissi."
+- Visual direction pinned by the user (2026-12-22, replaces the cream + serif look): "Canlı gökyüzü" — the interface takes its colour from the real sky at the user's place and time; cinematic motion that lightens on slow phones; modern, striking, slightly futuristic; readable outdoors.
 - 3D scene pinned by the user: default low-poly with a low/limited color scale, but geometry must look exactly like the real place (real terrain, buildings, roads, coastline, water, green areas, real sun).
 - Voice: cheerful, witty, informal "you" (sen / du / tu / tú / ты / 你; gender-neutral in Arabic). Short.
 - Must not feel like: a weather app (number/chart/icon overload), a tourism/booking site (crowded photo cards, campaign language), or a cold technical tool (grey, table-heavy).

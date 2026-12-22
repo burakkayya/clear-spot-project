@@ -37,19 +37,19 @@ const VERT = `
 attribute vec2 aPos; attribute vec2 aUv;
 uniform mat4 uMatrix;
 varying vec2 vUv; varying vec2 vMerc;
-void main() { vUv = aUv; vMerc = aPos; gl_Position = uMatrix * vec4(aPos, 0.0, 1.0); }`;
+void main() { vUv = aUv; vMerc = aPos - vec2(0.59, 0.377); /* counted from Türkiye, to keep the noise coordinates small */ gl_Position = uMatrix * vec4(aPos, 0.0, 1.0); }`;
 
 const FRAG = `
-precision mediump float;
+precision highp float; // the noise needs it: with less, its cells show as straight edges
 uniform sampler2D uTex; uniform float uTime; uniform vec2 uWind; uniform float uWindSpeed; uniform float uScale; uniform float uDark;
-uniform vec4 uOpen; // edges with no neighbouring tile (S, E, N, W): feathered out
+uniform vec2 uSize; uniform vec4 uOpen; // edges with no neighbouring tile (S, E, N, W): feathered out
 varying vec2 vUv; varying vec2 vMerc;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y); }
 float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; } return v; }
 void main() {
-  vec4 w = texture2D(uTex, vUv);
+  vec4 w = texture2D(uTex, (vUv * uSize + 1.0) / (uSize + 2.0)); // one-cell border copied from the neighbours: no seam
   float sun = w.r, cloud = w.g, wet = w.b, kind = w.a;
   vec2 p = vMerc * uScale;
   vec2 drift = uWind * uTime * (0.015 + uWindSpeed * 0.004);
@@ -69,7 +69,7 @@ void main() {
   // cloud shadows: soft islands drifting downwind
   float cl = fbm(p * 0.32 - drift);
   float sh = cloud * smoothstep(0.40, 0.74, cl) * (1.0 - 0.6 * glow);
-  vec3 shadeCol = uDark > 0.5 ? vec3(0.02, 0.02, 0.03) : vec3(0.30, 0.24, 0.17);
+  vec3 shadeCol = uDark > 0.5 ? vec3(0.01, 0.02, 0.07) : vec3(0.20, 0.29, 0.44);
   float sa = sh * (uDark > 0.5 ? 0.35 : 0.26) * edge;
   col = col * (1.0 - sa) + shadeCol * sa; a = a + sa * (1.0 - a);
   // rain: fine slanted streaks falling with the wind
@@ -100,6 +100,21 @@ void main() {
   gl_FragColor = vec4(col, a);
 }`;
 
+/** The tile's texels with a one-cell border from the neighbouring tiles (its own edge where there is none). */
+export function padded(t: WeatherTexture, all: WeatherTexture[]): Uint8Array {
+  const W = t.width + 2, H = t.height + 2, out = new Uint8Array(W * H * 4);
+  const at = (dLon: number, dLat: number) => all.find((o) => o.width === t.width && o.height === t.height && Math.abs(o.bounds[0] - t.bounds[0] - dLon) < 1e-6 && Math.abs(o.bounds[1] - t.bounds[1] - dLat) < 1e-6);
+  const near = new Map<string, WeatherTexture | undefined>();
+  for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) near.set(`${x},${y}`, at(x, y));
+  for (let i = 0; i < H; i++) for (let j = 0; j < W; j++) {
+    const ox = j === 0 ? -1 : j === W - 1 ? 1 : 0, oy = i === 0 ? -1 : i === H - 1 ? 1 : 0;
+    const o = near.get(`${ox},${oy}`), src = o ?? t;
+    const x = o ? (j - 1 + t.width) % t.width : Math.max(0, Math.min(t.width - 1, j - 1)), y = o ? (i - 1 + t.height) % t.height : Math.max(0, Math.min(t.height - 1, i - 1));
+    out.set(src.data.subarray((y * t.width + x) * 4, (y * t.width + x) * 4 + 4), (i * W + j) * 4);
+  }
+  return out;
+}
+
 const merc = (lon: number, lat: number): [number, number] => {
   const s = Math.sin((lat * Math.PI) / 180);
   return [(lon + 180) / 360, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)];
@@ -110,7 +125,7 @@ export interface WeatherLayerHandle { layer: CustomLayerInterface; update(textur
 /** Build the custom layer; `update` swaps in fresh textures, wind and theme. */
 export function createWeatherLayer(id = 'cs-weather'): WeatherLayerHandle {
   let gl: WebGLRenderingContext | null = null, map: MlMap | null = null, prog: WebGLProgram | null = null;
-  let quads: { tex: WebGLTexture; buf: WebGLBuffer; open: [number, number, number, number] }[] = [];
+  let quads: { tex: WebGLTexture; buf: WebGLBuffer; open: [number, number, number, number]; size: [number, number] }[] = [];
   let pending: WeatherTexture[] = [], wind: WeatherWind = { toX: 1, toY: 0, speed: 0 }, dark = false, raf = 0;
   const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const t0 = performance.now();
@@ -121,7 +136,7 @@ export function createWeatherLayer(id = 'cs-weather'): WeatherLayerHandle {
     quads = pending.map((t) => {
       const tex = gl!.createTexture()!;
       gl!.bindTexture(gl!.TEXTURE_2D, tex);
-      gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, t.width, t.height, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, t.data);
+      gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, t.width + 2, t.height + 2, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, padded(t, pending));
       gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.LINEAR);
       gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MAG_FILTER, gl!.LINEAR);
       gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE);
@@ -135,7 +150,7 @@ export function createWeatherLayer(id = 'cs-weather'): WeatherLayerHandle {
       gl!.bufferData(gl!.ARRAY_BUFFER, v, gl!.STATIC_DRAW);
       const has = (dLat: number, dLon: number) => pending.some((o) => o.bounds[0] === w + dLon && o.bounds[1] === s + dLat);
       const open: [number, number, number, number] = [has(-1, 0) ? 0 : 1, has(0, 1) ? 0 : 1, has(1, 0) ? 0 : 1, has(0, -1) ? 0 : 1];
-      return { tex, buf, open };
+      return { tex, buf, open, size: [t.width, t.height] as [number, number] };
     });
     map?.triggerRepaint();
   };
@@ -175,6 +190,7 @@ export function createWeatherLayer(id = 'cs-weather'): WeatherLayerHandle {
         c.activeTexture(c.TEXTURE0); c.bindTexture(c.TEXTURE_2D, q.tex);
         c.uniform1i(c.getUniformLocation(prog, 'uTex'), 0);
         c.uniform4f(c.getUniformLocation(prog, 'uOpen'), ...q.open);
+        c.uniform2f(c.getUniformLocation(prog, 'uSize'), ...q.size);
         c.drawArrays(c.TRIANGLES, 0, 6);
       }
     },

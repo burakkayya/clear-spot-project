@@ -14,7 +14,7 @@ export interface MapPoint { id: string; lat: number; lon: number; name: string; 
   selector: 'cs-map',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<div #el class="map" role="region" [attr.aria-label]="label()"></div>',
-  styles: ':host{display:block;position:absolute;inset:0} .map{position:absolute;inset:0;background:var(--cs-ground)}',
+  styles: ':host{display:block;position:absolute;inset:0} .map{position:absolute;inset:0;background:var(--sky-2)}',
 })
 export class MapComponent {
   readonly tilesUrl = input.required<string>();
@@ -49,28 +49,34 @@ export class MapComponent {
       const c = this.center() ?? { lat: 39.92, lon: 32.85 };
       const map = new maplibregl.Map({
         container: this.el().nativeElement, style: mapStyle(this.tilesUrl(), this.lang(), new URL('fonts', document.baseURI).href.replace(/\/$/, ''), this.themes.theme()), center: [c.lon, c.lat], zoom: 10.5,
-        attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false,
+        attributionControl: false, dragRotate: false, pitchWithRotate: false,
       });
       this.map = map;
+      // clear of the sky fade: under the search row on phones, in the free bottom corner on wide screens
+      map.addControl(new maplibregl.AttributionControl({ compact: true }), innerWidth < 900 ? 'top-right' : document.documentElement.dir === 'rtl' ? 'bottom-left' : 'bottom-right');
       destroy.onDestroy(() => map.remove());
+      // on phones the credit is read first, then folds into its (i) so it never sits on a place
+      if (innerWidth < 900) { const fold = setTimeout(() => this.el().nativeElement.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 6000); destroy.onDestroy(() => clearTimeout(fold)); }
       map.on('load', () => {
         map.addSource('spots', { type: 'geojson', data: this.geojson() });
         map.addSource('me', { type: 'geojson', data: this.meGeojson() });
         map.addLayer({ id: 'spot-halo', type: 'circle', source: 'spots', paint: {
           'circle-radius': ['case', ['get', 'sel'], 22, ['<=', ['get', 'rank'], 3], 15, 10],
-          'circle-color': ['match', ['get', 'kind'], 'sea', '#12918c', 'night', '#1e2942', 'shade', '#56702e', 'wind', '#b4582c', '#f2b90f'],
+          'circle-color': ['match', ['get', 'kind'], 'sea', '#00a5ad', 'night', '#8b9cff', 'shade', '#3fae4e', 'wind', '#ff7a3d', '#ffc400'],
           'circle-opacity': ['*', ['get', 'value'], 0.28], 'circle-blur': 0.6 } });
         map.addLayer({ id: 'spot-dot', type: 'circle', source: 'spots', paint: {
           'circle-radius': ['case', ['get', 'sel'], 10, ['<=', ['get', 'rank'], 3], 8, 5.5],
           'circle-color': ['match', ['get', 'kind'],
-            'sea', ['interpolate', ['linear'], ['get', 'value'], 0, '#c9c0ae', 0.5, '#8fd0c8', 1, '#0b6764'],
-            'night', ['interpolate', ['linear'], ['get', 'value'], 0, '#c9c4d6', 0.5, '#6f7bab', 1, '#1e2942'],
-            'shade', ['interpolate', ['linear'], ['get', 'value'], 0, '#cfd1bd', 0.5, '#9cae6e', 1, '#56702e'],
-            'wind', ['interpolate', ['linear'], ['get', 'value'], 0, '#d8c8bb', 0.5, '#e09a6f', 1, '#b4582c'],
-            ['interpolate', ['linear'], ['get', 'value'], 0, '#b8afa0', 0.45, '#f6dc8a', 1, '#f2b90f']],
+            'sea', ['interpolate', ['linear'], ['get', 'value'], 0, '#a9b8cc', 0.5, '#4cc3c9', 1, '#00838f'],
+            'night', ['interpolate', ['linear'], ['get', 'value'], 0, '#56648f', 0.5, '#7f8fe6', 1, '#c3ccff'],
+            'shade', ['interpolate', ['linear'], ['get', 'value'], 0, '#a9b8cc', 0.5, '#79c783', 1, '#2b9440'],
+            'wind', ['interpolate', ['linear'], ['get', 'value'], 0, '#a9b8cc', 0.5, '#ffa77d', 1, '#f2622a'],
+            ['interpolate', ['linear'], ['get', 'value'], 0, '#a9b8cc', 0.45, '#ffe28a', 1, '#ffc400']],
           'circle-stroke-color': discRing(this.themes.theme()), 'circle-stroke-width': ['case', ['get', 'sel'], 2.5, 1.75] } });
         map.addLayer(spotLabelLayer(this.themes.theme()));
-        map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 7, 'circle-color': '#0b6764', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
+        map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 7, 'circle-color': '#1557e6', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
+        // invisible, but keeps place names from running under the user's dot
+        map.addLayer({ id: 'me-space', type: 'symbol', source: 'me', layout: { 'text-field': 'O', 'text-font': ['cs-semibold'], 'text-size': 20, 'text-allow-overlap': true }, paint: { 'text-opacity': 0 } });
         map.on('click', 'spot-dot', (e) => { const id = e.features?.[0]?.properties?.['id']; if (id) this.pick.emit(String(id)); });
         map.on('mouseenter', 'spot-dot', () => (map.getCanvas().style.cursor = 'pointer'));
         map.on('mouseleave', 'spot-dot', () => (map.getCanvas().style.cursor = ''));
@@ -132,12 +138,21 @@ export class MapComponent {
     }
   }
 
+  /** Tilt and fly down to a place; resolves when the camera is close enough for its 3D scene to take over. */
+  async dive(p: { lat: number; lon: number }): Promise<void> {
+    const map = this.map;
+    if (!map || !this.ready || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ms = 900;
+    map.easeTo({ center: [p.lon, p.lat], zoom: 15.6, pitch: 58, bearing: -18, duration: ms, easing: (t) => 1 - Math.pow(1 - t, 4), padding: { top: 0, bottom: 0, left: 0, right: 0 } });
+    await new Promise((r) => setTimeout(r, ms * 0.72));
+  }
+
   private fit(): void {
     const c = this.center();
     const top = this.points().filter((p) => p.rank <= 3);
     if (!this.map || !c) return;
     if (!top.length) { this.map.jumpTo({ center: [c.lon, c.lat], zoom: 11 }); return; }
-    const padding = fitPadding(window.innerWidth >= 900, document.documentElement.dir === 'rtl', window.innerHeight);
+    const padding = fitPadding(window.innerWidth >= 900, document.documentElement.dir === 'rtl', this.map.getContainer().clientHeight);
     this.map.fitBounds(centredBounds(c, top), { padding, maxZoom: 13.5, duration: 0 });
   }
 }

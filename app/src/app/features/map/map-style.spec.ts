@@ -16,11 +16,11 @@ describe('map style', () => {
     expect(JSON.stringify(calls[0][2])).toContain('name:de');
   });
 
-  it('leaves room for the sheet on the side it sits on', () => {
-    expect(fitPadding(true, false, 800).left).toBe(460);
-    expect(fitPadding(true, true, 800).right).toBe(460);
-    expect(fitPadding(true, true, 800).left).toBe(60);
-    expect(fitPadding(false, true, 800).bottom).toBe(448); // sheet up to 52 % + margin
+  it('leaves room for the sky fading over the map on the side the panel sits on', () => {
+    expect(fitPadding(true, false, 800).left).toBe(180);
+    expect(fitPadding(true, true, 800).right).toBe(180);
+    expect(fitPadding(true, true, 800).left).toBe(70);
+    expect(fitPadding(false, true, 800).bottom).toBe(150);
   });
 });
 
@@ -36,10 +36,10 @@ describe('map theme', () => {
     const calls: Record<string, unknown> = {};
     const fake = { getLayer: () => ({}), setPaintProperty: (id: string, k: string, v: unknown) => (calls[`${id}.${k}`] = v) };
     recolor(fake as any, 'dark');
-    expect(calls['bg.background-color']).toBe('#1f1c17');
-    expect(calls['water.fill-color']).toBe('#173338');
+    expect(calls['bg.background-color']).toBe('#0d1536');
+    expect(calls['water.fill-color']).toBe('#071030');
     recolor(fake as any, 'light');
-    expect(calls['bg.background-color']).toBe('#f3ecdc');
+    expect(calls['bg.background-color']).toBe('#e2ecf6');
   });
 });
 

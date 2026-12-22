@@ -13,8 +13,8 @@ import { IconComponent } from '../../shared/icon.component';
     <main class="page"><div class="inner">
       <div class="page-head"><a class="back" routerLink="/" [attr.aria-label]="i18n.t('nav.back')"><cs-icon name="back" /></a><h1>{{ i18n.t('saved.title') }}</h1></div>
       @if (store.places().length) {
-        <section class="card">
-          <ul class="rows">
+        <section>
+          <ul class="rows places">
             @for (p of store.places(); track p.id) {
               <li class="item">
                 <a [routerLink]="link(p)" [queryParams]="query(p)"><cs-icon name="pin" />{{ p.name }}</a>
@@ -42,16 +42,18 @@ import { IconComponent } from '../../shared/icon.component';
           }
         </section>
       } @else {
-        <section class="card"><h2>{{ i18n.t('saved.emptyTitle') }}</h2><p class="muted">{{ i18n.t('saved.empty') }}</p>
-          <a class="btn" routerLink="/search"><cs-icon name="search" [size]="18" />{{ i18n.t('saved.find') }}</a></section>
+        <section class="none"><h2>{{ i18n.t('saved.emptyTitle') }}</h2><p>{{ i18n.t('saved.empty') }}</p>
+          <a class="btn primary" routerLink="/search"><cs-icon name="search" [size]="18" />{{ i18n.t('saved.find') }}</a></section>
       }
     </div></main>
   `,
   styles: `
     .item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 8px; }
-    .item a { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 600; min-height: 44px; }
+    .item a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; text-decoration: none; min-height: 56px; }
+    .places a { font-size: var(--cs-t-lg); letter-spacing: -0.02em; }
+    .none { display: grid; gap: var(--cs-gap-4); justify-items: start; font-size: var(--cs-t-lg); line-height: 1.45; } .none .btn { font-size: var(--cs-t-md); }
     .item a:hover { text-decoration: underline; text-underline-offset: 3px; }
-    .item .btn { min-width: 44px; padding: 0; border-color: var(--cs-line); }
+    .item .btn { min-width: 48px; min-height: 48px; padding: 0; }
     .plan-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--cs-gap-3); align-items: end; }
     @media (max-width: 520px) { .plan-form { grid-template-columns: 1fr; } }
   `,

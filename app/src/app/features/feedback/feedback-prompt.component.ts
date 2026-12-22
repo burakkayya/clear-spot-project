@@ -15,10 +15,10 @@ import { IconComponent } from '../../shared/icon.component';
     </div>
   }`,
   styles: `
-    .fb { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: var(--cs-r-ctl); background: var(--cs-ground); }
+    .fb { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 8px 8px 18px; border-radius: var(--cs-r-card); background: var(--cs-veil-2); }
     p { flex: 1; font-weight: 600; font-size: var(--cs-t-sm); }
-    button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding-inline: 12px; border-radius: var(--cs-r-pill); border: 1.5px solid var(--cs-line); background: var(--cs-card); cursor: pointer; font-weight: 600; font-size: var(--cs-t-sm); }
-    button:hover { border-color: var(--cs-ink); }
+    button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-inline: 12px; border-radius: var(--cs-r-pill); border: 0; background: var(--cs-solid); cursor: pointer; font-weight: 600; font-size: var(--cs-t-sm); }
+    button:hover { background: var(--cs-solid-2); }
   `,
 })
 export class FeedbackPromptComponent implements OnInit {

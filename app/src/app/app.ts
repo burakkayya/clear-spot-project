@@ -10,7 +10,7 @@ import { ShareHandler } from './features/share/share-handler';
   selector: 'app-root',
   imports: [RouterOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: '<router-outlet />',
+  template: '<div class="sky" aria-hidden="true"></div><router-outlet />',
 })
 export class App {
   // instantiating the service applies <html lang/dir> for the chosen language

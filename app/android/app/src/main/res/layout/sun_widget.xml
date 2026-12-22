@@ -3,7 +3,7 @@
     android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
     android:padding="14dp" android:background="@drawable/widget_bg" android:gravity="center_vertical">
     <TextView android:id="@+id/widget_headline" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:textColor="#2A241C" android:textSize="18sp" android:textStyle="bold" android:text="ClearSpot" />
+        android:textColor="#0B1A35" android:textSize="18sp" android:textStyle="bold" android:text="ClearSpot" />
     <TextView android:id="@+id/widget_place" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:textColor="#5C5344" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" />
+        android:textColor="#22314D" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" />
 </LinearLayout>

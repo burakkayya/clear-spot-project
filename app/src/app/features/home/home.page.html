@@ -7,11 +7,10 @@
     <a class="round" routerLink="/saved" [attr.aria-label]="t('nav.saved')"><cs-icon name="bookmark" /></a>
     <a class="round" routerLink="/settings" [attr.aria-label]="t('nav.settings')"><cs-icon name="settings" /></a>
   </div>
-  <cs-mode-switch [mode]="reco.mode()" (modeChange)="reco.setMode($event)" />
 </header>
 
+<div class="panel">
 <section class="sheet" [attr.aria-busy]="reco.state() === 'loading'">
-  <span class="grip" aria-hidden="true"></span>
   <cs-feedback-prompt />
   @if (staleTime(); as time) {
     <p class="note warn" data-testid="stale-banner">{{ t('stale', { time }) }}</p>
@@ -24,9 +23,9 @@
       @if (reco.expired()) {
         <div class="empty" data-testid="expired"><h1 class="headline">{{ t('home.expired') }}</h1></div>
       } @else if (reco.best(); as best) {
-        <cs-best-card data-testid="best-card" [rec]="best" [mode]="reco.mode()" [live]="reco.live()" />
+        <cs-best-card data-testid="best-card" [rec]="best" [mode]="reco.mode()" [live]="reco.live()" (openPlace)="dive($event)" />
         @if (reco.alternatives().length) {
-          <h3 class="alt-title">{{ t('home.alternatives') }}</h3>
+          <h2 class="alt-title">{{ t('home.alternatives') }}</h2>
           <ul class="alts">
             @for (r of reco.alternatives(); track r.spot.id) {
               <li><a [routerLink]="['/place', r.spot.id]">
@@ -43,7 +42,7 @@
             <h1 class="headline">{{ t('home.sunDown') }}</h1>
             @if (reco.hasNight()) {
               <p>{{ t('home.sunDownHint') }}</p>
-              <button type="button" class="ghost" (click)="reco.setMode('night')">{{ t('home.toNight') }}</button>
+              <button type="button" class="btn primary" (click)="reco.setMode('night')">{{ t('home.toNight') }}</button>
             }
           } @else if (reco.mode() === 'night') {
             <h1 class="headline">{{ t(reco.hasNight() ? 'home.noStars' : 'home.noNight') }}</h1>
@@ -64,14 +63,14 @@
       <div class="empty">
         <h1 class="headline">{{ t('error.title') }}</h1>
         <p>{{ t('error.body') }}</p>
-        <button type="button" class="ghost" (click)="reco.start()">{{ t('retry') }}</button>
+        <button type="button" class="btn primary" (click)="reco.start()">{{ t('retry') }}</button>
       </div>
     }
     @case ('outside') {
       <div class="empty"><h1 class="headline">{{ t('outside') }}</h1><p>{{ t('outside.hint') }}</p></div>
     }
     @default {
-      <div class="skeleton" aria-hidden="true"><span class="l1"></span><span class="l2"></span><span class="l3"></span><span class="l4"></span></div>
+      <div class="skeleton" aria-hidden="true"><span class="l1"></span><span class="l2"></span><span class="l3"></span></div>
       <p class="visually-hidden">{{ t('loading') }}</p>
     }
   }
@@ -80,3 +79,6 @@
   }
   <cs-footer-note />
 </section>
+</div>
+
+<nav class="modes"><cs-mode-switch [mode]="reco.mode()" (modeChange)="reco.setMode($event)" /></nav>

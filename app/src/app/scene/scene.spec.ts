@@ -123,3 +123,15 @@ describe('scene without a terrain tile', () => {
     expect(built.group.children.filter((o) => o.name === 'water')).toHaveLength(0);
   });
 });
+
+describe('shoreline', () => {
+  it('crosses sea level on the mapped coast, not on grid cells', async () => {
+    const { shapeShore } = await import('./scene-builder');
+    const { terrainGrid } = await import('./builders');
+    const g = terrainGrid(21, 100, (x) => (x > 0 ? 2 : -5)); // coarse 10 m cells; the mapped shore runs at x = 3
+    shapeShore(g.positions, 21, 100, 0, [[[[-300, -300], [3, -300], [3, 300], [-300, 300]]]]);
+    const y = (j: number) => g.positions[(10 * 21 + j) * 3 + 1] - 0.4;
+    const t = y(10) / (y(10) - y(11)); // zero crossing between x = 0 and x = 10
+    expect(t * 10).toBeCloseTo(3, 1);
+  });
+});

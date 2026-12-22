@@ -3,7 +3,7 @@ import type * as THREE_NS from 'three';
 import { sunPosition } from '@clearspot/engine';
 import { buildingHeight, pointInPolygon, terrainGrid, treePositions } from './builders';
 import { fromLocal, tilesAround, toLocal, type LatLon } from './geo';
-import { PALETTE, SKY } from './palette';
+import { PALETTE } from './palette';
 import { PROFILES, type QualityProfile } from './quality';
 import { TerrainSampler, type TerrainTile } from './terrain';
 import { decodeTile, type Feat, type Ring } from './vector';
@@ -22,6 +22,8 @@ export interface BuiltScene {
   group: THREE_NS.Group; sun: THREE_NS.DirectionalLight; hemi: THREE_NS.HemisphereLight; groundAt: (x: number, z: number) => number; waterLevel: number | null; feats: Feat[];
   /** Building boxes for the wind flow; the sun's direction (unit, towards the sun) and elevation in degrees. */
   obstacles: Obstacle[]; sunDir: [number, number, number]; sunElevation: number;
+  /** Move the real sun (or the moonlight) to another moment. */
+  setTime: (at: Date) => void;
 }
 
 const ROAD_W: Record<string, number> = { motorway: 12, trunk: 11, primary: 9, secondary: 7.5, tertiary: 6.5, minor: 5, service: 3.5, track: 3, path: 1.8 };
@@ -71,6 +73,36 @@ export function sinkSeabed(P: Float32Array, n: number, r: number, h0: number, de
   }
 }
 
+/**
+ * Bend the ground near sea level to the mapped coastline: heights become the distance to the real shore, so the sea's edge
+ * runs where the map has it instead of along the grid's cells.
+ */
+export function shapeShore(P: Float32Array, n: number, r: number, h0: number, water: Ring[][]): void {
+  const cell = (2 * r) / (n - 1), sea = -h0 + 0.4, reach = cell * 1.6;
+  const wet = (x: number, z: number, skip = -1) => water.some((w, i) => i !== skip && pointInPolygon(x, z, w));
+  const shore: number[][] = [];
+  water.forEach((rings, i) => { for (const ring of rings) for (let k = 0; k < ring.length; k++) {
+    const a = ring[k], b = ring[(k + 1) % ring.length];
+    if (Math.min(a[0], b[0]) > r + reach || Math.max(a[0], b[0]) < -r - reach || Math.min(a[1], b[1]) > r + reach || Math.max(a[1], b[1]) < -r - reach) continue;
+    // where tiles meet, a cut edge lies inside the neighbour's water: not a shore
+    if (!wet((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, i)) shore.push([a[0], a[1], b[0], b[1]]);
+  } });
+  if (!shore.length) return;
+  for (let k = 0; k < n * n; k++) {
+    const x = P[k * 3], y = P[k * 3 + 1], z = P[k * 3 + 2];
+    if (y + h0 > 5 || x * x + z * z > (r + cell * 2) ** 2) continue;
+    let d = Infinity;
+    for (const [ax, az, bx, bz] of shore) {
+      const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+      d = Math.min(d, Math.hypot(x - ax - t * dx, z - az - t * dz));
+    }
+    const inside = wet(x, z);
+    if (d < reach) P[k * 3 + 1] = sea + (inside ? -d : d) * 0.14;
+    else if (inside && y > sea) P[k * 3 + 1] = sea - reach * 0.14;
+    else if (!inside && y < sea) P[k * 3 + 1] = sea + reach * 0.14;
+  }
+}
+
 function classAt(x: number, z: number, polys: { cls: string; rings: Ring[] }[]): string {
   for (const p of polys) if (pointInPolygon(x, z, p.rings)) return p.cls;
   return 'ground';
@@ -110,19 +142,23 @@ export function buildScene(THREE: typeof THREE_NS, c: LatLon, data: { feats: Fea
   // --- terrain: round diorama plate, flat-shaded, coloured by land cover
   const grid = terrainGrid(profile.grid, RADIUS, groundAt);
   sinkSeabed(grid.positions, grid.n, RADIUS, h0, depthM);
+  shapeShore(grid.positions, grid.n, RADIUS, h0, polys.filter((p) => p.cls === 'water').map((p) => p.rings));
   const geo = new THREE.BufferGeometry();
   const pos: number[] = [], col: number[] = [];
   const n = grid.n, P = grid.positions;
   const v = (i: number, j: number) => [P[(i * n + j) * 3], P[(i * n + j) * 3 + 1], P[(i * n + j) * 3 + 2]];
+  // vertices past the edge are pulled onto the circle, so the plate has a clean round cut
+  const cut = (p: number[]) => { const d = Math.hypot(p[0], p[2]); return d <= RADIUS ? p : [(p[0] * RADIUS) / d, p[1], (p[2] * RADIUS) / d]; };
   let waterLevel: number | null = null;
   for (let i = 0; i < n - 1; i++) {
     for (let j = 0; j < n - 1; j++) {
-      for (const tri of [[v(i, j), v(i + 1, j), v(i, j + 1)], [v(i + 1, j), v(i + 1, j + 1), v(i, j + 1)]]) {
+      for (const raw of [[v(i, j), v(i + 1, j), v(i, j + 1)], [v(i + 1, j), v(i + 1, j + 1), v(i, j + 1)]]) {
+        if (raw.every((p) => p[0] * p[0] + p[2] * p[2] > RADIUS * RADIUS)) continue;
+        const tri = raw.map(cut);
         const cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3, cz = (tri[0][2] + tri[1][2] + tri[2][2]) / 3;
-        if (cx * cx + cz * cz > RADIUS * RADIUS) continue;
         const cls = classAt(cx, cz, polys);
-        if (cls === 'water') waterLevel = waterLevel === null ? Math.min(...tri.map((p) => p[1])) : Math.min(waterLevel, ...tri.map((p) => p[1]));
-        const below = tri.every((p) => p[1] + h0 < 0);
+        const below = tri.some((p) => p[1] + h0 < 0.4); // under the sea surface: seabed, not a painted lake
+        if (cls === 'water' && !below) waterLevel = waterLevel === null ? Math.min(...tri.map((p) => p[1])) : Math.min(waterLevel, ...tri.map((p) => p[1]));
         const c3 = color(below ? 'sand' : cls);
         for (const p of tri) { pos.push(p[0], p[1], p[2]); col.push(c3.r, c3.g, c3.b); }
       }
@@ -135,10 +171,21 @@ export function buildScene(THREE: typeof THREE_NS, c: LatLon, data: { feats: Fea
   terrain.receiveShadow = profile.shadows;
   group.add(terrain);
 
-  // plate rim so the scene reads as a model
+  // the cut side of the land: follows the terrain's edge down to a level foot
   const minH = Math.min(...Array.from({ length: 36 }, (_, k) => groundAt(RADIUS * Math.cos(k / 5.73), RADIUS * Math.sin(k / 5.73))));
-  const rim = new THREE.Mesh(new THREE.CylinderGeometry(RADIUS, RADIUS, 14, 72, 1, true), new THREE.MeshLambertMaterial({ color: PALETTE.base, side: THREE.DoubleSide }));
-  rim.position.y = minH - 7;
+  const foot = Math.max(minH, -h0 - depthM) - 30, SEG = 180, side: number[] = [], shade: number[] = [];
+  const topC = new THREE.Color(PALETTE.base), footC = topC.clone().multiplyScalar(0.55);
+  const edge = (k: number) => { const a = (k / SEG) * Math.PI * 2, x = RADIUS * Math.cos(a), z = RADIUS * Math.sin(a); return [x, Math.max(groundAt(x, z), -h0), z]; };
+  for (let k = 0; k < SEG; k++) {
+    const a = edge(k), b = edge(k + 1);
+    side.push(...a, ...b, a[0], foot, a[2], ...b, b[0], foot, b[2], a[0], foot, a[2]);
+    for (const c3 of [topC, topC, footC, topC, footC, footC]) shade.push(c3.r, c3.g, c3.b);
+  }
+  const rimGeo = new THREE.BufferGeometry();
+  rimGeo.setAttribute('position', new THREE.Float32BufferAttribute(side, 3));
+  rimGeo.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3));
+  rimGeo.computeVertexNormals();
+  const rim = new THREE.Mesh(rimGeo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   group.add(rim);
 
   // --- sea: a disc at sea level inside the plate; land rises above it, lakes are coloured into the terrain
@@ -229,12 +276,8 @@ export function buildScene(THREE: typeof THREE_NS, c: LatLon, data: { feats: Fea
     group.add(inst);
   }
 
-  // --- real sun
-  const { elevation, azimuth } = sunPosition(now, c.lat, c.lon);
-  const el = (Math.max(elevation, -2) * Math.PI) / 180, az = (azimuth * Math.PI) / 180;
-  const day = elevation > 0;
-  const sun = new THREE.DirectionalLight(day ? 0xffecc8 : 0xb9c7ff, day ? 3.0 : 0.7); // the moon stands in at night
-  sun.position.set(Math.sin(az) * Math.cos(el) * 600, Math.max(Math.sin(el), 0.05) * 600, -Math.cos(az) * Math.cos(el) * 600);
+  // --- real sun: warm and low at the ends of the day, white and high at noon; moonlight and lit walls at night
+  const sun = new THREE.DirectionalLight(0xffffff, 3);
   sun.castShadow = profile.shadows;
   if (profile.shadows) {
     sun.shadow.mapSize.set(profile.shadowMap, profile.shadowMap);
@@ -242,11 +285,27 @@ export function buildScene(THREE: typeof THREE_NS, c: LatLon, data: { feats: Fea
     cam.left = cam.bottom = -RADIUS - 20; cam.right = cam.top = RADIUS + 20; cam.near = 10; cam.far = 1600;
     sun.shadow.bias = -0.0006;
   }
-  // softer sky fill so real shadows from buildings, trees and hills read clearly
-  const hemi = new THREE.HemisphereLight(day ? 0xf3ecdf : 0x6f7fb3, day ? 0x9c8f73 : 0x5d5648, day ? 0.7 : 1.0);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
   group.add(sun, sun.target, hemi);
-  group.userData['sky'] = day ? SKY : 0x1e2942;
-  group.userData['light'] = day ? 1 : 0.55;
-  const sunDir: [number, number, number] = [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];
-  return { group, sun, hemi, groundAt, waterLevel, feats: data.feats, obstacles, sunDir, sunElevation: elevation };
+  const low = new THREE.Color(0xffa866), high = new THREE.Color(0xfff6e4);
+  const built: BuiltScene = { group, sun, hemi, groundAt, waterLevel, feats: data.feats, obstacles, sunDir: [0, 1, 0], sunElevation: 0, setTime };
+  function setTime(at: Date): void {
+    const { elevation, azimuth } = sunPosition(at, c.lat, c.lon);
+    const day = elevation > 0, az = (azimuth * Math.PI) / 180;
+    const el = ((day ? Math.max(elevation, 3) : 38) * Math.PI) / 180;
+    const k = Math.max(0, Math.min(1, elevation / 28));
+    sun.color.copy(day ? low.clone().lerp(high, k) : new THREE.Color(0xa9b9ff));
+    sun.intensity = day ? 0.9 + Math.min(1, elevation / 6) * (1.7 + k * 0.7) : 0.9;
+    sun.position.set(Math.sin(az) * Math.cos(el) * 600, Math.sin(el) * 600, -Math.cos(az) * Math.cos(el) * 600);
+    hemi.color.set(day ? 0xc4e0ff : 0x5b6dc4);
+    hemi.groundColor.set(day ? 0xe6d3a8 : 0x262d5c);
+    hemi.intensity = day ? 1.2 + (1 - k) * 0.5 : 1.25;
+    wallMat.emissive.set(0xffb95e);
+    wallMat.emissiveIntensity = day ? 0 : 0.3;
+    group.userData['light'] = day ? 0.8 + k * 0.25 : 0.14;
+    built.sunDir[0] = Math.sin(az) * Math.cos(el); built.sunDir[1] = Math.sin(el); built.sunDir[2] = -Math.cos(az) * Math.cos(el);
+    built.sunElevation = elevation;
+  }
+  setTime(now);
+  return built;
 }

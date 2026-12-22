@@ -1,0 +1,45 @@
+:host { display: block; }
+.day { display: grid; }
+.day > * { grid-area: 1 / 1; min-width: 0; }
+.stage { position: sticky; top: 0; height: 100svh; }
+.stage cs-sun-arc { position: absolute; inset: 62px 0 auto; }
+.where { position: absolute; z-index: 2; inset-inline: 24px; bottom: calc(44svh + 2px); font-size: var(--cs-t-sm); font-weight: 600; }
+.stage cs-scene { position: absolute; inset: 76px 0 44svh; }
+.dock { position: absolute; z-index: 3; inset-inline: 14px; bottom: calc(env(safe-area-inset-bottom) + 14px); opacity: 0; visibility: hidden; translate: 0 24px; transition: opacity 400ms, translate 500ms var(--cs-ease), visibility 400ms; }
+.dock.shown { opacity: 1; visibility: visible; translate: 0 0; }
+
+.story { position: relative; z-index: 2; pointer-events: none; }
+.part { min-height: 100svh; display: grid; align-content: start; justify-items: start; gap: var(--cs-gap-4); padding: calc(56svh + 8px) 24px 110px; scroll-margin-top: 0; }
+.part > * { pointer-events: auto; }
+h1, .part h2, .how h2, .towns h2, .end h2 { font-size: clamp(2.1rem, 5.6vw, 5rem); max-width: 13ch; }
+.part p { font-size: clamp(1.05rem, 1.5vw, 1.375rem); line-height: 1.5; max-width: 36ch; color: var(--cs-ink-2); }
+.btn { min-height: 60px; padding-inline: 30px; font-size: 1.125rem; font-weight: 700; }
+/* on a phone the words hand over before they reach the scene */
+@supports (animation-timeline: view()) {
+  @media (max-width: 899px) {
+    .part > * { animation: leave linear both; animation-timeline: view(); animation-range: exit-crossing -50svh exit-crossing -36svh; }
+    @keyframes leave { to { opacity: 0; } }
+  }
+}
+
+.how, .towns, .end { max-width: 1240px; margin-inline: auto; padding: clamp(80px, 14vh, 160px) 24px; display: grid; gap: var(--cs-gap-6); justify-items: start; }
+.how ol { margin: 0; padding: 0; list-style: none; display: grid; width: 100%; counter-reset: s; }
+.how li { counter-increment: s; display: grid; grid-template-columns: 2.2ch 1fr; gap: 20px; padding-block: 26px; border-block-start: 1px solid var(--cs-line); font-size: clamp(1.25rem, 2.4vw, 2rem); font-weight: 300; line-height: 1.3; letter-spacing: -0.02em; }
+.how li::before { content: counter(s); font-weight: 600; font-variant-numeric: tabular-nums; }
+.towns { padding-block-start: 0; }
+.towns ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px clamp(18px, 3vw, 40px); }
+.towns a { display: inline-flex; align-items: center; min-height: 48px; font-size: clamp(1.25rem, 2.2vw, 1.75rem); font-weight: 300; letter-spacing: -0.02em; text-decoration: none; }
+.towns a:hover { text-decoration: underline; }
+.end cs-sun-arc { width: min(560px, 86vw); }
+.end { min-height: 70svh; align-content: center; justify-items: center; text-align: center; }
+
+@media (min-width: 900px) {
+  .stage cs-scene { inset: 8vh 0 0; inset-inline-start: 41vw; }
+  .stage cs-sun-arc { inset: 7vh 3vw auto; inset-inline-start: 44vw; }
+  .where { inset-inline: 41vw 0; bottom: 112px; text-align: center; }
+  h1, .part h2 { font-size: clamp(2.5rem, 4.1vw, 4.5rem); }
+  .dock { inset-inline: 41vw 0; bottom: 32px; display: grid; justify-items: center; }
+  .dock cs-mode-switch { width: auto; }
+  .part { align-content: center; padding: 96px 24px 96px max(48px, calc((100vw - 1400px) / 2)); max-width: none; width: 41vw; }
+  :host-context([dir='rtl']) .part { padding: 96px max(48px, calc((100vw - 1400px) / 2)) 96px 24px; }
+}
