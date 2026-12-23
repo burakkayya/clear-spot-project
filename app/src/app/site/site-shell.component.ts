@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BRAND_NAME } from '../core/brand';
 import { I18nService, LANG_NAMES, LANGS } from '../core/i18n.service';
+import { LogoComponent } from '../shared/logo.component';
 
 /** Header/footer for the public site pages (same world as the app, reading layout). */
 @Component({
   selector: 'cs-site-shell',
-  imports: [RouterLink],
+  imports: [RouterLink, LogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="bar" [class.wide]="wide()"><a class="brand" [routerLink]="['/', lang()]">{{ brand }}</a>
+    <header class="bar" [class.wide]="wide()"><a class="brand" [routerLink]="['/', lang()]"><cs-logo /></a>
       <a class="app" routerLink="/">{{ i18n.t('site.openMap') }}</a></header>
     <main class="site" [class.wide]="wide()"><ng-content /></main>
     <footer class="foot">
@@ -23,7 +23,7 @@ import { I18nService, LANG_NAMES, LANGS } from '../core/i18n.service';
     :host { display: block; min-height: 100dvh; }
     .bar { position: relative; z-index: 4; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: calc(env(safe-area-inset-top) + 16px) 24px 16px; max-width: 860px; margin-inline: auto; }
     .bar.wide { position: absolute; inset-inline: 0; top: 0; max-width: min(1400px, 100vw); }
-    .brand { display: inline-flex; align-items: center; min-height: 48px; font-weight: 700; font-size: var(--cs-t-lg); letter-spacing: -0.03em; text-decoration: none; }
+    .brand { display: inline-flex; align-items: center; min-height: 48px; font-size: 1.5rem; text-decoration: none; color: inherit; }
     .app { display: inline-flex; align-items: center; min-height: 48px; padding-inline: 20px; border-radius: var(--cs-r-pill); background: var(--cs-solid); color: var(--cs-ink); font-weight: 600; text-decoration: none; transition: background-color 160ms; }
     .app:hover { background: var(--cs-solid-2); }
     .site { max-width: 860px; margin-inline: auto; padding: 8px 24px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cs-gap-5); }
@@ -39,7 +39,6 @@ export class SiteShellComponent {
   readonly rest = input<string[]>([]);
   /** Full-bleed content that starts behind the header. */
   readonly wide = input(false);
-  protected readonly brand = BRAND_NAME;
   protected readonly langs = LANGS;
   protected readonly names = LANG_NAMES;
 }

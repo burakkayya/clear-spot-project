@@ -4,13 +4,14 @@ import { I18nService, LANG_NAMES, LANGS, type Lang } from '../../core/i18n.servi
 import { NotifyService } from '../../core/notify.service';
 import { FooterNoteComponent } from '../../shared/footer-note.component';
 import { IconComponent } from '../../shared/icon.component';
+import { LogoComponent } from '../../shared/logo.component';
 
 const read = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 
 @Component({
   selector: 'cs-settings',
-  imports: [RouterLink, IconComponent, FooterNoteComponent],
+  imports: [RouterLink, IconComponent, FooterNoteComponent, LogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="page"><div class="inner">
@@ -36,10 +37,12 @@ const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } ca
           <li><a routerLink="/legal/privacy">{{ i18n.t('legal.privacy') }}</a></li>
         </ul>
       </section>
+      <cs-logo class="brand" />
       <cs-footer-note />
     </div></main>
   `,
   styles: `
+    .brand { font-size: 1.75rem; }
     .toggle { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 14px; min-height: 48px; font-weight: 600; }
     .toggle input { appearance: none; flex: none; position: relative; width: 60px; height: 36px; margin: 0; border-radius: 18px; background: var(--cs-track); cursor: pointer; transition: background-color 200ms; }
     .toggle input::after { content: ''; position: absolute; top: 5px; inset-inline-start: 5px; width: 26px; height: 26px; border-radius: 50%; background: var(--cs-ink); transition: inset-inline-start 260ms var(--cs-ease), background-color 200ms; }
