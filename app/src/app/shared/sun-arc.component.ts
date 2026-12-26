@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { formatLocal, sunPosition, type Mode } from '@clearspot/engine';
+import { formatLocal, type Mode } from '@clearspot/engine';
 import { I18nService } from '../core/i18n.service';
-import { sunDay } from '../core/sky';
+import { arcPoint, arcRange } from './arc';
 
 const W = 340, H = 118, PAD = 14, BASE = 84, TOP = 16;
 
@@ -66,22 +66,10 @@ export class SunArcComponent {
   readonly atChange = output<Date>();
 
   protected readonly rtl = computed(() => this.i18n.dir() === 'rtl' && !this.bare());
-  private readonly range = computed(() => {
-    const p = this.place(), d = this.day() ?? this.at();
-    let s = sunDay(d, p.lat, p.lon);
-    if (d < s.rise) { const y = sunDay(new Date(d.getTime() - 86_400_000), p.lat, p.lon); return { from: y.set, to: y.next, night: true }; }
-    return d <= s.set ? { from: s.rise, to: s.set, night: false } : { from: s.set, to: s.next, night: true };
-  });
-  private readonly peak = computed(() => {
-    const r = this.range(), p = this.place();
-    return Math.max(8, sunPosition(new Date((r.from.getTime() + r.to.getTime()) / 2), p.lat, p.lon).elevation);
-  });
+  private readonly range = computed(() => arcRange(this.day() ?? this.at(), this.place()));
+  private readonly along = computed(() => arcPoint(this.range(), this.place()));
   private readonly point = (ms: number) => {
-    const r = this.range(), p = this.place(), a = r.from.getTime(), b = r.to.getTime();
-    const f = Math.max(0, Math.min(1, (ms - a) / (b - a)));
-    // the arc is as tall as the season: a low winter sun draws a low arc
-    const rise = r.night ? Math.sin(f * Math.PI) * 0.62 : Math.max(0, sunPosition(new Date(a + f * (b - a)), p.lat, p.lon).elevation / this.peak()) * (0.6 + 0.4 * Math.min(1, this.peak() / 72));
-    const x = PAD + f * (W - 2 * PAD);
+    const { f, rise } = this.along()(ms), x = PAD + f * (W - 2 * PAD);
     return { x: +(this.rtl() ? W - x : x).toFixed(1), y: +(BASE - rise * (BASE - TOP)).toFixed(1) };
   };
   private line(a: number, b: number, n: number): string {

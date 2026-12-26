@@ -3,11 +3,17 @@
 
 <header class="top">
   <div class="row">
-    <a class="search" routerLink="/search"><cs-icon name="search" /><span>{{ t('search.placeholder') }}</span></a>
-    <a class="round" routerLink="/saved" [attr.aria-label]="t('nav.saved')"><cs-icon name="bookmark" /></a>
+    @if (reco.state() !== 'ask') {
+      <a class="search" routerLink="/search"><cs-icon name="search" /><span>{{ t('search.placeholder') }}</span></a>
+      <a class="round" routerLink="/saved" [attr.aria-label]="t('nav.saved')"><cs-icon name="bookmark" /></a>
+    }
     <a class="round" routerLink="/settings" [attr.aria-label]="t('nav.settings')"><cs-icon name="settings" /></a>
   </div>
 </header>
+
+@if (reco.state() !== 'ask') {
+  <button type="button" class="round locate" [class.on]="reco.located()" [disabled]="locating()" (click)="locate()" [attr.aria-label]="t('nav.locate')"><cs-icon name="locate" /></button>
+}
 
 <div class="panel">
 <section class="sheet" [attr.aria-busy]="reco.state() === 'loading'">
@@ -16,9 +22,11 @@
     <p class="note warn" data-testid="stale-banner">{{ t('stale', { time }) }}</p>
   }
   @if (reco.usingDefault() && reco.state() === 'ready') {
-    <p class="note">{{ t('loc.default') }}</p>
+    <p class="note">{{ t(denied() ? 'loc.default' : 'loc.ankara') }}</p>
   }
+  @if (reco.state() === 'ready' && today.next().length) { <cs-today /> }
   @switch (reco.state()) {
+    @case ('ask') { <cs-start /> }
     @case ('ready') {
       @if (reco.expired()) {
         <div class="empty" data-testid="expired"><h1 class="headline">{{ t('home.expired') }}</h1></div>
@@ -74,6 +82,13 @@
       <p class="visually-hidden">{{ t('loading') }}</p>
     }
   }
+  @if (reco.state() === 'ready') {
+    @if (event(); as e) {
+      <a class="sky-line" routerLink="/sky" data-testid="sky-line"><cs-icon name="moon" /><span><b>{{ e.name }}</b><span class="num">{{ e.when }}</span></span></a>
+    } @else if (reco.mode() === 'night') {
+      <a class="sky-line" routerLink="/sky"><cs-icon name="moon" /><span><b>{{ t('sky.title') }}</b></span></a>
+    }
+  }
   @if (reco.accuracy(); as acc) {
     <p class="badge" data-testid="verify-badge">{{ t('verify.badge', { p: pct(acc) }) }}</p>
   }
@@ -81,4 +96,4 @@
 </section>
 </div>
 
-<nav class="modes"><cs-mode-switch [mode]="reco.mode()" (modeChange)="reco.setMode($event)" /></nav>
+@if (reco.state() !== 'ask') { <nav class="modes"><cs-mode-switch [mode]="reco.mode()" (modeChange)="reco.setMode($event)" /></nav> }

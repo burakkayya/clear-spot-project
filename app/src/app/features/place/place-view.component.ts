@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { faintestStar, formatLocal, liveExpired, roundTo15, seaSummary, stepProbability, starsInView, sunPosition, weatherAt, windClass, type Spot } from '@clearspot/engine';
 import { weatherIcon } from '../../core/weather-text';
-import { dayLabel, formatStamp, upcomingDays } from '../../core/days';
+import { dayLabel, formatStamp, longDay, upcomingDays } from '../../core/days';
 import { istanbulDate } from '../../core/istanbul';
 import { directionsUrl } from '../../core/deeplink';
 import { FeedbackService } from '../../core/feedback.service';
@@ -11,6 +11,8 @@ import { SavedStore } from '../../core/saved.store';
 import { IconComponent } from '../../shared/icon.component';
 import { LightRibbonComponent } from '../../shared/light-ribbon.component';
 import { SunArcComponent } from '../../shared/sun-arc.component';
+import type { SceneComponent } from '../../scene/scene.component';
+import { MeetService } from '../share/meet.service';
 
 export interface PlaceTarget { id: string; name: string; lat: number; lon: number; spot: Spot | null }
 
@@ -25,9 +27,12 @@ export interface PlaceTarget { id: string; name: string; lat: number; lon: numbe
       @if (p.spot) { <p class="muted">{{ i18n.t('kind.' + p.spot.kind) }}@if (p.spot.ele > 0) { · <span class="num">{{ i18n.t('place.ele', { m: p.spot.ele }) }}</span> }</p> }
     </div>
     <div class="day">
-      <p class="clock"><b class="num">{{ clock() }}</b>
+      @if (meet() && moment()) { <p class="invited" data-testid="invited"><cs-icon name="share" [size]="18" />{{ i18n.t('share.invited', { time: whenText(moment()!) }) }}</p> }
+      <p class="clock"><span>@if (otherDay(); as o) { <small>{{ o }}</small> }<b class="num">{{ clock() }}</b></span>
         @if (moment()) { <button type="button" class="btn small" (click)="momentChange.emit(null)">{{ i18n.t('scrub.now') }}</button> } @else { <span class="muted">{{ i18n.t('scrub.hint') }}</span> }</p>
-      <cs-sun-arc [place]="p" [at]="moment() ?? now()" [day]="now()" [scrub]="true" (atChange)="momentChange.emit($event)" [mode]="arcMode()" [label]="i18n.t('scrub.label')" />
+      <cs-sun-arc [place]="p" [at]="moment() ?? now()" [day]="day() ?? now()" [scrub]="true" (atChange)="momentChange.emit($event)" [mode]="arcMode()" [label]="i18n.t('scrub.label')" />
+      <button type="button" class="btn meet" [disabled]="sharing()" (click)="share()"><cs-icon name="share" [size]="18" />{{ i18n.t('share.meet') }} · <span class="num">{{ whenText(meetAt()) }}</span></button>
+      <p class="muted copied" role="status">{{ copied() ? i18n.t('share.copied') : '' }}</p>
     </div>
     <div class="actions">
       <a class="btn primary" [href]="go()" target="_blank" rel="noopener" (click)="feedback.remember(p.id, p.lat, p.lon)"><cs-icon name="navigation" [size]="18" />{{ i18n.t('home.go') }}</a>
@@ -104,6 +109,9 @@ export interface PlaceTarget { id: string; name: string; lat: number; lon: numbe
     .head h1 { font-size: var(--cs-t-2xl); }
     .day { display: grid; gap: 4px; }
     .clock { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+    .clock > span:first-child { display: grid; } .clock small { font-size: var(--cs-t-sm); font-weight: 600; }
+    .invited { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: var(--cs-t-lg); letter-spacing: -0.015em; }
+    .meet { justify-self: start; margin-block-start: var(--cs-gap-2); } .copied:empty { display: none; }
     .clock b { font-size: var(--cs-t-xl); font-weight: 300; letter-spacing: -0.03em; }
     .small { min-height: 44px; padding-inline: 18px; font-size: var(--cs-t-sm); }
     .actions { display: grid; grid-template-columns: 1fr auto; gap: var(--cs-gap-2); position: sticky; bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 3; }
@@ -137,6 +145,30 @@ export class PlaceViewComponent {
   readonly now = input<Date>(new Date());
   readonly moment = input<Date | null>(null);
   readonly momentChange = output<Date | null>();
+  /** The day of the arc when it is not today. */
+  readonly day = input<Date | null>(null);
+  readonly meet = input(false);
+  /** The 3D scene next to this text: it stands in the shared picture. */
+  readonly scene = input<SceneComponent | undefined>(undefined);
+  private readonly meeting = inject(MeetService);
+  protected readonly sharing = signal(false);
+  protected readonly copied = signal(false);
+  /** The dragged moment, else half an hour from now. */
+  protected readonly meetAt = computed(() => this.moment() ? roundTo15(this.moment()!, 'down') : roundTo15(new Date(this.now().getTime() + 30 * 60_000), 'up'));
+  private readonly dayName = (d: Date) => {
+    const date = istanbulDate(d), days = (Date.parse(date) - Date.parse(istanbulDate(this.now()))) / 86_400_000;
+    return days === 0 ? null : days < 7 ? dayLabel(date, this.now(), this.i18n.locale(), (k) => this.i18n.t(k)) : longDay(d, this.i18n.locale());
+  };
+  protected readonly otherDay = computed(() => { const m = this.moment(); return m ? this.dayName(m) : null; });
+  protected readonly whenText = (d: Date) => [this.dayName(d), formatLocal(d, this.i18n.locale())].filter(Boolean).join(' ');
+
+  protected async share(): Promise<void> {
+    this.sharing.set(true);
+    const p = this.target(), at = this.meetAt();
+    const how = await this.meeting.invite({ id: p.id, name: p.name, lat: p.lat, lon: p.lon, spot: !!p.spot, at, when: this.whenText(at), cityMag: this.data().cityMag, scene: this.scene() });
+    this.sharing.set(false);
+    if (how === 'copied') { this.copied.set(true); setTimeout(() => this.copied.set(false), 4000); }
+  }
   protected readonly clock = computed(() => formatLocal(this.moment() ?? this.now(), this.i18n.locale()));
   protected readonly arcMode = computed(() => (sunPosition(this.now(), this.target().lat, this.target().lon).elevation < -0.833 ? 'night' as const : 'sun' as const));
 

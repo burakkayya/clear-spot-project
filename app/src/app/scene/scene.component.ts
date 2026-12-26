@@ -40,6 +40,8 @@ export class SceneComponent {
   readonly zoom = input(true);
   /** Look due south and hold still, so the sun crosses from left to right as it does in the page's sky. */
   readonly south = input(false);
+  /** The scene as it is turned now, drawn at another size and moment (on a clear background); null while there is none. */
+  picture: (width: number, height: number, at: Date) => HTMLCanvasElement | null = () => null;
   private readonly built = signal<BuiltScene | null>(null);
   protected readonly state = signal<'loading' | 'ready' | 'error' | '2d'>('loading');
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
@@ -136,10 +138,23 @@ export class SceneComponent {
         renderer.render(scene, camera);
       };
       raf = requestAnimationFrame(tick);
+      this.picture = (w, h, at) => {
+        const size = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio(), cam = camera.clone();
+        cam.aspect = w / h; cam.updateProjectionMatrix();
+        renderer.setPixelRatio(1); renderer.setSize(w, h, false);
+        built.setTime(at); renderer.render(scene, cam);
+        const copy = document.createElement('canvas');
+        copy.width = w; copy.height = h;
+        copy.getContext('2d')!.drawImage(canvas, 0, 0);
+        renderer.setPixelRatio(ratio); renderer.setSize(size.x, size.y, false);
+        built.setTime(this.now()); renderer.render(scene, camera);
+        return copy;
+      };
       (canvas as any).__cs = { renderer, scene, camera, built };
       this.built.set(built);
       this.state.set('ready');
       destroyRef.onDestroy(() => {
+        this.picture = () => null;
         cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); controls.dispose();
         scene.traverse((o: any) => { o.geometry?.dispose?.(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((m: any) => m?.dispose?.()); });
         renderer.dispose();
