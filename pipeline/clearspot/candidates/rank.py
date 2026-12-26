@@ -10,6 +10,16 @@ MIN_UNNAMED_PARK_M2 = 5000
 MAX_COVE_M2 = 3_000_000  # larger "bays" are gulfs, not swimming coves
 
 
+CLOSED_ACCESS = {"no", "private", "permit", "students", "residents", "members"}
+
+
+def open_to_all(c: Candidate) -> bool:
+    """An embassy or a housing block has a garden too, but nobody can be sent there."""
+    t = c.tags
+    return (t.get("access") not in CLOSED_ACCESS and t.get("office") != "diplomatic" and "diplomatic" not in t
+            and t.get("garden:type") not in ("private", "residential"))
+
+
 def quality(c: Candidate) -> int:
     score = 20.0
     if c.name.get("default"):
@@ -25,7 +35,8 @@ def quality(c: Candidate) -> int:
 
 def select(cands: list[Candidate], cap: int = 400, terrace_cap: int = 300) -> list[Candidate]:
     """The best `cap` places plus, on their own quota, the terraces (they must not push parks out)."""
-    kept = [c for c in cands if c.name.get("default") or (c.kind in ("park", "garden") and c.area_m2 >= MIN_UNNAMED_PARK_M2)]
+    kept = [c for c in cands if open_to_all(c)]
+    kept = [c for c in kept if c.name.get("default") or (c.kind in ("park", "garden") and c.area_m2 >= MIN_UNNAMED_PARK_M2)]
     kept = [c for c in kept if c.name.get("default")]  # unnamed places cannot be shown to people
     kept = [c for c in kept if not (c.kind == "cove" and c.area_m2 > MAX_COVE_M2)]
     kept.sort(key=lambda c: (-quality(c), c.id))

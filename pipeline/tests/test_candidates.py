@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 
 from clearspot.candidates import coast
-from clearspot.candidates.osm_extract import buildings, extract, roads
+from clearspot.candidates.osm_extract import Candidate, buildings, extract, roads
 from clearspot.candidates.rank import select
 
 MINI = Path(__file__).parent / "data" / "mini.osm"
@@ -116,3 +116,10 @@ def test_terrace_moves_from_the_building_to_its_street_side():
     assert 2 <= south_of_wall <= 4 and abs(lon - 32.86012) < 1e-5
     # already in the open: stays where it is
     assert street_side(39.89990, 32.86012, blds, rds) == (39.89990, 32.86012)
+
+
+def test_gardens_nobody_can_enter_are_left_out():
+    def garden(i, **tags):
+        return Candidate(f"osm-w{i}", "garden", {"default": f"G{i}"}, 39.9, 32.8, 9000.0, {"leisure": "garden", **tags})
+    embassy, no, home, public = garden(1, office="diplomatic", diplomatic="embassy"), garden(2, access="no"), garden(3, **{"garden:type": "residential"}), garden(4, access="yes")
+    assert [c.id for c in select([embassy, no, home, public])] == ["osm-w4"]

@@ -249,3 +249,27 @@ def climate(args, now: datetime) -> None:
         pub.put_json_gz(f"v1/climate/{tid}.json.gz", build_climate_tile(tid, "era5", months, spot_flex or None))
         update_index(pub, {tid: {"climate": iso(now)}}, {"era5": "ok"}, now=now)
         log.info("%s climate written (%d coves)", tid, len(coves))
+
+
+def picture(args, now: datetime) -> None:
+    """Every morning: "Bugün Ankara'da güneş nerede?" as a picture and a caption in a folder. A person posts it, or not."""
+    import logging
+
+    from .config import PICTURES_DIR, Settings
+    from .picture.daily import make
+    from .publish import get_publisher
+
+    made = make(get_publisher(Settings.from_env()), PICTURES_DIR, now)
+    logging.getLogger("clearspot.picture").info("%s", made or "no sun within reach today: no picture")
+
+
+def usage(args, now: datetime) -> None:
+    """How many people opened the app, and how many of a day's newcomers came back."""
+    import os
+
+    from .api.store import FeedbackStore
+
+    pct = lambda v: "-" if v is None else f"%{v}"
+    print(f"{'gün':<12}{'kişi':>6}{'yeni':>6}{'1 gün':>8}{'7 gün':>8}{'30 gün':>8}")
+    for r in FeedbackStore(os.environ.get("CLEARSPOT_FEEDBACK_DB", "/data/feedback.sqlite")).usage():
+        print(f"{r['day']:<12}{r['people']:>6}{r['new']:>6}{pct(r['back1']):>8}{pct(r['back7']):>8}{pct(r['back30']):>8}")

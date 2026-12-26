@@ -1,9 +1,10 @@
-"""FastAPI app: POST /v1/feedback, GET /health. Never stores IP addresses."""
+"""FastAPI app: POST /v1/feedback, POST /v1/count, GET /health. Never stores IP addresses."""
 from __future__ import annotations
 
 import os
 import time
 from collections import defaultdict, deque
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
@@ -26,7 +27,19 @@ class Feedback(BaseModel):
     lang: Literal[LANGS]  # type: ignore[valid-type]
 
 
-def create_app(db_path: Path | str | None = None, clock=time.monotonic) -> FastAPI:
+class Opened(BaseModel):
+    """"The app was opened today, `age` days after its first time": all we ever learn about use."""
+    model_config = ConfigDict(extra="forbid")
+    day: date
+    age: int = Field(ge=0, le=365)
+    platform: Literal["web", "android", "ios"]
+
+
+def _today() -> date:
+    return datetime.now(timezone(timedelta(hours=3))).date()
+
+
+def create_app(db_path: Path | str | None = None, clock=time.monotonic, today=_today) -> FastAPI:
     store = FeedbackStore(db_path or os.environ.get("CLEARSPOT_FEEDBACK_DB", "/data/feedback.sqlite"))
     hits: dict[str, deque] = defaultdict(deque)
     trusted = {h.strip() for h in os.environ.get("CLEARSPOT_TRUSTED_PROXIES", "").split(",") if h.strip()}
@@ -51,8 +64,7 @@ def create_app(db_path: Path | str | None = None, clock=time.monotonic) -> FastA
     def health() -> dict:
         return {"ok": True}
 
-    @app.post("/v1/feedback", status_code=204)
-    def feedback(body: Feedback, request: Request) -> Response:
+    def limit(request: Request) -> None:
         now = clock()
         sweep(now)
         q = hits[client_key(request)]
@@ -61,7 +73,19 @@ def create_app(db_path: Path | str | None = None, clock=time.monotonic) -> FastA
         if len(q) >= RATE_LIMIT:
             raise HTTPException(status_code=429, detail="too many requests")
         q.append(now)
+
+    @app.post("/v1/feedback", status_code=204)
+    def feedback(body: Feedback, request: Request) -> Response:
+        limit(request)
         store.add(body.cell, body.spotId, body.verdict, body.date, body.lang)
+        return Response(status_code=204)
+
+    @app.post("/v1/count", status_code=204)
+    def count(body: Opened, request: Request) -> Response:
+        limit(request)
+        if abs((body.day - today()).days) > 1:
+            raise HTTPException(status_code=422, detail="not today")
+        store.opened(body.day.isoformat(), body.age, body.platform)
         return Response(status_code=204)
 
     return app

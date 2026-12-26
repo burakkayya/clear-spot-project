@@ -34,6 +34,7 @@ STEP_MINUTES = 15
 
 OUT_DIR = Path(os.environ.get("CLEARSPOT_OUT", "/data/out"))
 RAW_DIR = Path(os.environ.get("CLEARSPOT_RAW", "/data/raw"))
+PICTURES_DIR = Path(os.environ.get("CLEARSPOT_PICTURES", "/data/pictures"))  # one a day, posted by a person
 CONTRACTS_DIR = Path(os.environ.get("CLEARSPOT_CONTRACTS", "/contracts"))
 
 

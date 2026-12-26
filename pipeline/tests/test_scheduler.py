@@ -13,7 +13,7 @@ def test_monthly_jobs_do_not_block_live_updates(monkeypatch):
     monkeypatch.setattr(runs, "run_live", lambda now, tiles: live_calls.append(now))
     monkeypatch.setattr(runs, "run_model", lambda *a, **k: None)
     monkeypatch.setattr("clearspot.sources.ecmwf.latest_run", lambda *a, **k: datetime(2026, 12, 14, tzinfo=timezone.utc))
-    for name in ("sea", "verify"):
+    for name in ("sea", "verify", "picture"):
         monkeypatch.setattr(jobs, name, lambda a, now: None)
     for name in scheduler.MONTHLY_JOBS:
         monkeypatch.setattr(jobs, name, lambda a, now: gate.wait(5))
@@ -63,6 +63,7 @@ def test_a_failed_sea_run_is_retried_on_the_next_loop(monkeypatch):
             raise RuntimeError("SlowDown")
     monkeypatch.setattr(jobs, "sea", sea)
     monkeypatch.setattr(jobs, "verify", lambda a, now: None)
+    monkeypatch.setattr(jobs, "picture", lambda a, now: None)
     for name in scheduler.MONTHLY_JOBS:
         monkeypatch.setattr(jobs, name, lambda a, now: None)
     monkeypatch.setattr(scheduler, "prune_caches", lambda now: None)
