@@ -73,7 +73,7 @@ export function showerNight(id: ShowerId, after: Date, lat: number, lon: number,
 export type SkyEvent =
   | { id: string; kind: 'shower'; from: Date; peak: Date; to: Date; shower: Shower }
   | { id: string; kind: 'moonless'; from: Date; peak: Date; to: Date }
-  | { id: string; kind: 'eclipse'; from: Date; peak: Date; to: Date; covered: number };
+  | { id: string; kind: 'eclipse'; from: Date; peak: Date; to: Date; covered: number; magnitude: number };
 
 /** Friday or Saturday evenings without the moon until 01:00, the darkest weekend of each lunar month. */
 function moonlessWeekends(now: Date, days: number, lat: number, lon: number): SkyEvent[] {
@@ -102,6 +102,6 @@ export function skyEvents(now: Date, lat: number, lon: number, o: { days?: numbe
     if (shower) out.push({ id: `${id}-${new Date(shower.peak.getTime() + 3 * 3_600_000).getUTCFullYear()}`, kind: 'shower', from: shower.from, peak: shower.peak, to: shower.to, shower });
   }
   const e = eclipse2027(lat, lon);
-  if (e && e.to > now) out.push({ id: 'eclipse-2027-08-02', kind: 'eclipse', from: e.from, peak: e.peak, to: e.to, covered: e.covered });
+  if (e && e.to > now) out.push({ id: 'eclipse-2027-08-02', kind: 'eclipse', from: e.from, peak: e.peak, to: e.to, covered: e.covered, magnitude: e.magnitude });
   return out.filter((ev) => ev.from.getTime() < now.getTime() + days * DAY).sort((a, b) => a.from.getTime() - b.from.getTime());
 }

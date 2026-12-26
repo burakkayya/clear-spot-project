@@ -17,12 +17,13 @@ import { IconComponent } from '../../shared/icon.component';
 import { MapComponent, type MapPoint } from '../map/map.component';
 import { BestCardComponent } from './best-card.component';
 import { ModeSwitchComponent } from './mode-switch.component';
+import { OfferComponent } from '../offer/offer.component';
 import { StartComponent } from '../start/start.component';
 import { TodayComponent } from '../today/today.component';
 
 @Component({
   selector: 'cs-home',
-  imports: [RouterLink, MapComponent, ModeSwitchComponent, BestCardComponent, IconComponent, FooterNoteComponent, FeedbackPromptComponent, StartComponent, TodayComponent],
+  imports: [RouterLink, MapComponent, ModeSwitchComponent, BestCardComponent, IconComponent, FooterNoteComponent, FeedbackPromptComponent, StartComponent, TodayComponent, OfferComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',

@@ -1,5 +1,7 @@
 import UIKit
 import Capacitor
+import CapacitorBackgroundRunner
+import WidgetKit
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -7,8 +9,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        BackgroundRunnerPlugin.registerBackgroundTask()
+        BackgroundRunnerPlugin.handleApplicationDidFinishLaunching(launchOptions: launchOptions)
+        // the background check writes the widget's text into the app's own defaults; the widget reads the app group
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { _ in AppDelegate.passToWidget() }
+        AppDelegate.passToWidget()
         return true
+    }
+
+    private static func passToWidget() {
+        guard let shared = UserDefaults(suiteName: "group.app.clearspot"),
+              let text = UserDefaults.standard.string(forKey: "cs.widget"), shared.string(forKey: "cs.widget") != text else { return }
+        shared.set(text, forKey: "cs.widget")
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     func applicationWillResignActive(_ application: UIApplication) {

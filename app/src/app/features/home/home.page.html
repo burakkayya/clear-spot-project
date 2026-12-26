@@ -25,6 +25,7 @@
     <p class="note">{{ t(denied() ? 'loc.default' : 'loc.ankara') }}</p>
   }
   @if (reco.state() === 'ready' && today.next().length) { <cs-today /> }
+  @if (reco.state() === 'ready') { <cs-offer /> }
   @switch (reco.state()) {
     @case ('ask') { <cs-start /> }
     @case ('ready') {

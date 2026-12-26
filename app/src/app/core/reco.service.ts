@@ -10,7 +10,6 @@ const CALM_WIND_MS = 2.5;
 
 /** Apparent sunset: the sun's centre 0.833° below the horizon (refraction + radius). */
 const SUNSET_ELEVATION = -0.833;
-import { I18nService } from './i18n.service';
 import { LocationService, type LatLon } from './location.service';
 
 export type RecoState = 'idle' | 'ask' | 'loading' | 'ready' | 'outside' | 'error';
@@ -23,7 +22,6 @@ export interface Overlay { tile: string; bounds: [number, number, number, number
 export class RecoService {
   private readonly data = inject(DataService);
   private readonly location = inject(LocationService);
-  private readonly i18n = inject(I18nService);
   private readonly anchors = inject(AnchorStore);
 
   readonly state = signal<RecoState>('idle');
@@ -150,28 +148,11 @@ export class RecoService {
     return at;
   }
 
-  /** Android home-screen widget reads this from Capacitor Preferences (SharedPreferences "CapacitorStorage"). */
-  private async writeWidget(): Promise<void> {
-    if (this.mode() !== 'sun') return;
-    const best = this.best();
-    const min = this.nearestMinutes();
-    try {
-      const { Preferences } = await import('@capacitor/preferences');
-      const live = this.live();
-      // the widget falls back to staleText once the live data behind the headline runs out
-      const validUntilMs = live ? live.validFrom.getTime() + live.steps * live.stepMinutes * 60_000 : 0;
-      await Preferences.set({ key: 'widget', value: JSON.stringify({
-        headline: min !== null ? this.i18n.t('home.sunAway', { min }) : this.i18n.t(this.sunDown() ? 'home.sunDown' : 'home.noSun'),
-        place: best ? best.spot.name.default : '', updatedAt: new Date().toISOString(), validUntilMs, staleText: this.i18n.t('widget.stale') }) });
-    } catch { /* web without storage */ }
-  }
-
   rank(): void {
     const live = this.live();
     this.expired.set(!!live && liveExpired(live, new Date()));
     if (!live || this.expired()) { this.recs.set([]); return; }
     this.recs.set(recommend({ mode: this.mode(), user: this.origin(), now: new Date(), spots: this.spots(), live, sea: this.seaTiles(), travel: this.travel, light: this.light() ?? undefined }));
-    void this.writeWidget();
   }
 }
 

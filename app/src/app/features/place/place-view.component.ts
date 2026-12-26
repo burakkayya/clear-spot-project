@@ -27,7 +27,7 @@ export interface PlaceTarget { id: string; name: string; lat: number; lon: numbe
       @if (p.spot) { <p class="muted">{{ i18n.t('kind.' + p.spot.kind) }}@if (p.spot.ele > 0) { · <span class="num">{{ i18n.t('place.ele', { m: p.spot.ele }) }}</span> }</p> }
     </div>
     <div class="day">
-      @if (meet() && moment()) { <p class="invited" data-testid="invited"><cs-icon name="share" [size]="18" />{{ i18n.t('share.invited', { time: whenText(moment()!) }) }}</p> }
+      @if (meet() && day(); as d) { <p class="invited" data-testid="invited"><cs-icon name="share" [size]="18" />{{ i18n.t('share.invited', { time: whenText(d) }) }}</p> }
       <p class="clock"><span>@if (otherDay(); as o) { <small>{{ o }}</small> }<b class="num">{{ clock() }}</b></span>
         @if (moment()) { <button type="button" class="btn small" (click)="momentChange.emit(null)">{{ i18n.t('scrub.now') }}</button> } @else { <span class="muted">{{ i18n.t('scrub.hint') }}</span> }</p>
       <cs-sun-arc [place]="p" [at]="moment() ?? now()" [day]="day() ?? now()" [scrub]="true" (atChange)="momentChange.emit($event)" [mode]="arcMode()" [label]="i18n.t('scrub.label')" />
@@ -159,7 +159,7 @@ export class PlaceViewComponent {
     const date = istanbulDate(d), days = (Date.parse(date) - Date.parse(istanbulDate(this.now()))) / 86_400_000;
     return days === 0 ? null : days < 7 ? dayLabel(date, this.now(), this.i18n.locale(), (k) => this.i18n.t(k)) : longDay(d, this.i18n.locale());
   };
-  protected readonly otherDay = computed(() => { const m = this.moment(); return m ? this.dayName(m) : null; });
+  protected readonly otherDay = computed(() => { const m = this.moment(); return m && !this.meet() ? this.dayName(m) : null; });
   protected readonly whenText = (d: Date) => [this.dayName(d), formatLocal(d, this.i18n.locale())].filter(Boolean).join(' ');
 
   protected async share(): Promise<void> {
