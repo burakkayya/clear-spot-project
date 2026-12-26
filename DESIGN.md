@@ -179,7 +179,7 @@ A sky of three computed stops, two families of ink that stay readable on it, and
 ### Primary
 - **Living Sky** (`--sky-1`, `--sky-2` at 55%, `--sky-3`): the page ground, a vertical gradient. The code interpolates day stops between -0.833 and 90 degrees of elevation and night stops between -0.833 and -30, then mixes in grey by up to 85% of the cloud cover. The morning, noon (50 degrees), dusk, deep night and overcast stops in the frontmatter are samples of that function, not separate themes. Morning is the resting value before the sky is known.
 - **Sun Glow** (`--glow`, `--glow-c`, `--sun-x`, `--sun-y`): a soft radial light where the sun stands on a south-facing screen, gold near the horizon and white when high. It fades with cloud and is off at night, and off where a screen draws its own sun.
-- **Stars** (`--stars`): appear from 3 degrees below the horizon and are full at 12, only under clear sky.
+- **Stars** (`--stars`): appear from 3 degrees below the horizon and are full at 12, only under clear sky, and only as many as city light and the moon leave visible at the place.
 
 ### Secondary
 - **Sunlight Yellow** (#ffd53d): sun mode, sunny probability, the checked switch by day.

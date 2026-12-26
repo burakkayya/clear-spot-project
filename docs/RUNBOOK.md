@@ -19,6 +19,7 @@ docker compose --profile pipeline up -d pipeline   # long-running scheduler (liv
 | `model` | tomorrow blocks + 15-day ensemble | each ECMWF run |
 | `sea` | 72 h cove waves, clarity, foam | each ECMWF run |
 | `static` | candidate places, horizon, wind shelter, sea attributes | monthly |
+| `light` | city light: night-sky brightness from VIIRS night lights (64 MB download, once a year; all of Turkey in half a minute) | monthly |
 | `travel` | OSRM travel tables (needs `osrm`) | monthly |
 | `terrain` | terrain-RGB PMTiles for the 3D scene | monthly |
 | `climate` | ERA5 monthly sun/calm-sea + flexibility (`CLEARSPOT_CLIMATE_YEARS`) | monthly |
@@ -27,7 +28,7 @@ docker compose --profile pipeline up -d pipeline   # long-running scheduler (liv
 
 Map tiles: `infra/planetiler/build.sh` (Turkey, ~20 min, 6 GB RAM).
 
-The scheduler runs the monthly jobs (`static`, `travel`, `climate`, `terrain`) in a side thread so live updates keep their 10-minute rhythm, retries a failed `sea` run on the next loop, and prunes the ECMWF GRIB cache (48 h) and the forecast archive (365 days) every night. Nightly `verify` pools the last 7 verified days per tile (`data/verify/daily.json`) and adds the anonymous feedback counts to `metrics.json`.
+The scheduler runs the monthly jobs (`light`, `static`, `travel`, `climate`, `terrain`) in a side thread so live updates keep their 10-minute rhythm, retries a failed `sea` run on the next loop, and prunes the ECMWF GRIB cache (48 h) and the forecast archive (365 days) every night. Nightly `verify` pools the last 7 verified days per tile (`data/verify/daily.json`) and adds the anonymous feedback counts to `metrics.json`.
 
 Feedback API behind a reverse proxy: set `CLEARSPOT_TRUSTED_PROXIES` (comma-separated peer addresses) so the rate limit keys on `X-Forwarded-For`; the keys live in memory only.
 

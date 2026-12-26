@@ -1,4 +1,4 @@
-import type { LiveTile, Spot } from '../src/schema';
+import type { LightTile, LiveTile, Spot } from '../src/schema';
 const b64 = (arr: ArrayLike<number>, bytes: 1 | 2 = 1) => {
   const buf = Buffer.alloc(arr.length * bytes);
   for (let i = 0; i < arr.length; i++) bytes === 1 ? buf.writeUInt8(arr[i] & 255, i) : buf.writeUInt16LE(arr[i], i * 2);
@@ -25,6 +25,12 @@ export function makeLive(tile: string, validFrom: string, sun: (lat: number, lon
     sources: ['test'],
   };
 }
+/** City-light tile from a sky brightness in mag/arcsec² per place. */
+export const makeLight = (tile: string, mag: (lat: number, lon: number) => number): LightTile => {
+  const [lat0, lon0] = tile.slice(1).split('_').map(Number), v: number[] = [];
+  for (let i = 0; i < 50; i++) for (let j = 0; j < 50; j++) v.push(Math.round((mag(lat0 + (i + 0.5) * 0.02, lon0 + (j + 0.5) * 0.02) - 16) * 40));
+  return { schema: 1, tile, source: 'test', grid: { lat0, lon0, dLat: 0.02, dLon: 0.02, nLat: 50, nLon: 50 }, skyMag: b64(v) };
+};
 export const spot = (id: string, lat: number, lon: number, extra: Partial<Spot> = {}): Spot => ({
   id, kind: 'park', name: { default: id }, lat, lon, ele: 900, quality: 80, horizon: new Array(72).fill(0),
   shelter: new Array(12).fill(0), access: 'car', ...extra,

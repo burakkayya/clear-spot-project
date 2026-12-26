@@ -10,7 +10,7 @@ export interface Grid { lat0: number; lon0: number; dLat: number; dLon: number; 
 export interface IndexFile {
   schema: 1; generatedAt: string;
   layers: Record<'ecmwf' | 'fci' | 'hsaf' | 'cmems' | 's2' | 'sarah' | 'era5', LayerStatus>;
-  tiles: Record<string, Partial<Record<'live' | 'model' | 'sea' | 'static' | 'travel' | 'climate', string>>>;
+  tiles: Record<string, Partial<Record<'live' | 'model' | 'sea' | 'static' | 'light' | 'travel' | 'climate', string>>>;
   attribution: string[];
 }
 
@@ -37,13 +37,14 @@ export interface Spot {
   id: string; kind: SpotKind; name: { default: string } & Partial<Record<string, string>>;
   lat: number; lon: number; ele: number; quality: number; horizon: number[]; shelter: number[];
   access: Access; accessWalkMin?: number;
-  /** 0–100 built-up share around the place (night-sky light pollution proxy). */
-  urban?: number;
   /** 0–100 tree and building cover within 40 m (shade mode). */
   shade?: number;
   sea?: { normalDeg: number; exposure: number[]; substrate: 'sand' | 'pebble' | 'rock' | 'unknown'; riverMouthKm: number; depthM: number };
 }
 export interface SpotsTile { schema: 1; tile: string; builtAt: string; spots: Spot[] }
+
+/** City light: brightness of the clear, moonless sky overhead, byte = (mag/arcsec² − 16) × 40. */
+export interface LightTile { schema: 1; tile: string; source: string; grid: Grid; skyMag: string }
 
 export interface TravelHeader {
   schema: 1; tile: string; origins: { lat0: number; lon0: number; d: number; nLat: number; nLon: number };
@@ -73,6 +74,7 @@ export const isLiveTile = (v: unknown): v is LiveTile =>
 export const isModelTile = (v: unknown): v is ModelTile => obj(v) && v.schema === 1 && isGrid(v.grid) && obj(v.blocks) && obj(v.daily);
 export const isSeaTile = (v: unknown): v is SeaTile => obj(v) && v.schema === 1 && Array.isArray(v.hours) && obj(v.spots);
 export const isSpotsTile = (v: unknown): v is SpotsTile => obj(v) && v.schema === 1 && Array.isArray(v.spots);
+export const isLightTile = (v: unknown): v is LightTile => obj(v) && v.schema === 1 && isGrid(v.grid) && has(v, 'skyMag');
 export const isTravelHeader = (v: unknown): v is TravelHeader => obj(v) && v.schema === 1 && obj(v.origins) && Array.isArray(v.dests);
 export const isMetrics = (v: unknown): v is Metrics => obj(v) && v.schema === 1 && (v.status === 'ok' || v.status === 'pending');
 export const isClimateTile = (v: unknown): v is ClimateTile => obj(v) && v.schema === 1 && Array.isArray(v.months) && v.months.length === 12;

@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from .config import PILOT_TILES
 from .tiles import turkey_tiles
 
-COMMANDS = ("live", "model", "sea", "static", "travel", "climate", "terrain", "verify", "backtest", "serve-api", "schedule")
+COMMANDS = ("live", "model", "sea", "static", "light", "travel", "climate", "terrain", "verify", "backtest", "serve-api", "schedule")
 
 
 def resolve_tiles(spec: str) -> list[str]:

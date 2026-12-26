@@ -2,7 +2,8 @@ import { liveData } from '../src/live';
 import { liveExpired } from '../src/live';
 import { nearestSunnyMinutes, pickBest, recommend } from '../src/rank';
 import { sunWindow } from '../src/sun';
-import { makeLive, spot } from './make';
+import { lightData } from '../src/night';
+import { makeLight, makeLive, spot } from './make';
 import { TravelTable } from '../src/travel';
 import { PASS, worthIt } from '../src/rank';
 
@@ -71,7 +72,7 @@ test('a far sunny spot is the pick when the top score has too little sun', () =>
 test('night picks need a mostly clear sky', () => {
   const tile = makeLive('t39_32', '2026-12-14T19:00:00Z', () => 255);
   (tile.fields as any).clearProb = makeLive('t39_32', NOON, () => 10).fields.sunProb;
-  const recs = recommend({ mode: 'night', user, now: new Date('2026-12-14T19:00:00Z'), spots: [spot('A', 39.93, 32.77)], live: liveData([tile]) });
+  const recs = recommend({ mode: 'night', user, now: new Date('2026-12-14T19:00:00Z'), spots: [spot('A', 39.93, 32.77)], live: liveData([tile]), light: lightData([makeLight('t39_32', () => 21.5)]) });
   expect(recs.length).toBe(1);
   expect(pickBest(recs, 'night')).toEqual([]);
 });

@@ -45,7 +45,7 @@
               <button type="button" class="btn primary" (click)="reco.setMode('night')">{{ t('home.toNight') }}</button>
             }
           } @else if (reco.mode() === 'night') {
-            <h1 class="headline">{{ t(reco.hasNight() ? 'home.noStars' : 'home.noNight') }}</h1>
+            <h1 class="headline">{{ t(noStars()) }}</h1>
           } @else if (reco.mode() === 'sea') {
             <h1 class="headline">{{ t('home.noSea') }}</h1>
           } @else if (reco.mode() === 'shade') {

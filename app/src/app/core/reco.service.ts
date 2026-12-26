@@ -1,7 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import {
-  inTurkey, liveData, liveExpired, nearestSunnyMinutes, neighborTiles, pickBest, recommend, sunPosition, tileId, TravelTable,
-  type IndexFile, type LiveData, type LiveTile, type Mode, type Recommendation, type SeaTile, type Spot, weatherAt } from '@clearspot/engine';
+  inTurkey, lightData, liveData, liveExpired, nearestSunnyMinutes, neighborTiles, pickBest, recommend, sunPosition, tileId, TravelTable,
+  type IndexFile, type LiveData, type LiveTile, type Mode, type Recommendation, type SeaTile, type Spot, type TiledField, weatherAt } from '@clearspot/engine';
 import { DataService, freshness, type Freshness } from './data.service';
 
 /** 10 m wind (m/s) under which the wind mode says "calm everywhere". */
@@ -37,18 +37,20 @@ export class RecoService {
   readonly issuedAt = signal<Date | null>(null);
   readonly overlays = signal<Overlay[]>([]);
   readonly live = signal<LiveData | null>(null);
+  /** City light around the user: without it nobody can promise stars. */
+  readonly light = signal<TiledField | null>(null);
   readonly seaTiles = signal<SeaTile[]>([]);
   /** Data came from the saved copy (offline) — shown with its time like stale data. */
   readonly fromCache = signal(false);
   /** Live data is past its 5-hour horizon: no picks are drawn from it. */
   readonly expired = signal(false);
-  /** Only picks that keep the mode's promise (sun ≥ 30 min, clear water, a mostly clear sky). */
+  /** Only picks that keep the mode's promise (sun ≥ 60 min, clear water, a starry sky). */
   readonly picks = computed(() => (this.mode() === 'wind' && this.windCalm() ? [] : pickBest(this.recs(), this.mode())));
   readonly best = computed(() => this.picks()[0] ?? null);
   readonly alternatives = computed(() => this.picks().slice(1, 3));
   /** The sun is (nearly) down at the user's place: sun mode has nothing to offer until tomorrow. */
   readonly sunDown = signal(false);
-  readonly hasNight = computed(() => !!this.live()?.clear);
+  readonly hasNight = computed(() => !!this.live()?.clear && !!this.light());
   /** Shade is worth a trip only when somewhere nearby feels hot in the sun. */
   readonly anyHot = computed(() => this.recs().some((r) => r.hot));
   /** Weather where the user is, right now (for the calm-wind state and the map layer). */
@@ -90,11 +92,13 @@ export class RecoService {
       this.index = await this.data.index();
       const t0 = tileId(here.lat, here.lon);
       const tiles = [t0, ...neighborTiles(t0)].filter((t) => this.index!.tiles[t]);
-      const has = (t: string, k: 'live' | 'static' | 'sea' | 'travel') => !!this.index!.tiles[t]?.[k];
+      const has = (t: string, k: 'live' | 'static' | 'sea' | 'light' | 'travel') => !!this.index!.tiles[t]?.[k];
       const settle = async <T>(ps: Promise<T>[]) => (await Promise.allSettled(ps)).flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
       const lives = await settle(tiles.filter((t) => has(t, 'live')).map((t) => this.data.live(t)));
       const spotTiles = await settle(tiles.filter((t) => has(t, 'static')).map((t) => this.data.spots(t)));
       this.seaTiles.set(await settle(tiles.filter((t) => has(t, 'sea')).map((t) => this.data.sea(t))));
+      const lights = await settle(tiles.filter((t) => has(t, 'light')).map((t) => this.data.light(t)));
+      this.light.set(lights.length ? lightData(lights) : null);
       // Travel tables are optional: without them the engine estimates from distance.
       this.travel = has(t0, 'travel')
         ? await Promise.all([this.data.travelHeader(t0), this.data.travelBody(t0)]).then(([h, b]) => [new TravelTable(h, b)], () => [])
@@ -111,7 +115,7 @@ export class RecoService {
       this.fromCache.set(this.data.servedFromCache());
       // the map draws light and weather itself from the live tiles (weather-layer.ts)
       this.sunDown.set(sunPosition(new Date(), here.lat, here.lon).elevation < SUNSET_ELEVATION);
-      if (!this.modeTouched()) this.mode.set(this.sunDown() && this.live()?.clear ? 'night' : autoMode(new Date(), this.seaTiles().length > 0));
+      if (!this.modeTouched()) this.mode.set(this.sunDown() && this.hasNight() ? 'night' : autoMode(new Date(), this.seaTiles().length > 0));
       this.rank();
       this.state.set('ready');
     } catch {
@@ -139,7 +143,7 @@ export class RecoService {
     const live = this.live();
     this.expired.set(!!live && liveExpired(live, new Date()));
     if (!live || this.expired()) { this.recs.set([]); return; }
-    this.recs.set(recommend({ mode: this.mode(), user: this.origin(), now: new Date(), spots: this.spots(), live, sea: this.seaTiles(), travel: this.travel }));
+    this.recs.set(recommend({ mode: this.mode(), user: this.origin(), now: new Date(), spots: this.spots(), live, sea: this.seaTiles(), travel: this.travel, light: this.light() ?? undefined }));
     void this.writeWidget();
   }
 }

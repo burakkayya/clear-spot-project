@@ -71,18 +71,6 @@ def test_inland_places_walk_up_to_four_km_then_drop():
     assert coast.land_access(39.90, 32.90, rd) is None   # ≈ 8.5 km: no honest walk estimate
 
 
-def test_urban_share_tracks_built_up_area():
-    from shapely.geometry import box
-    from clearspot.candidates.osm_extract import Building
-    from clearspot.candidates.urban import urban_share
-    d = 0.0009  # ≈ 80 m
-    dense = [Building(box(32.85 + i * 0.0018, 39.9 + j * 0.0018, 32.85 + i * 0.0018 + d, 39.9 + j * 0.0018 + d), 10)
-             for i in range(-6, 7) for j in range(-6, 7)]
-    assert urban_share(39.9, 32.85, dense) >= 90
-    assert urban_share(39.9, 32.85, dense[:1]) <= 5
-    assert urban_share(39.9, 32.85, []) == 0
-
-
 def test_far_inland_places_are_kept_as_walk_only():
     from shapely.geometry import LineString
     from clearspot.candidates.osm_extract import Road

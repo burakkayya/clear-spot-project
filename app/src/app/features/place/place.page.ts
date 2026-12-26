@@ -73,7 +73,7 @@ export class PlacePage implements OnInit {
   protected look(at: Date | null): void {
     const t = this.target();
     this.moment.set(at);
-    this.themes.moment.set(at && t ? { at, place: { lat: t.lat, lon: t.lon } } : null);
+    this.themes.moment.set(at && t ? { at, place: { lat: t.lat, lon: t.lon }, cityMag: this.data()?.cityMag } : null);
   }
   /** Forecast values at the point right now, for the scene's animated layers. */
   protected readonly sceneLive = computed<SceneLive | null>(() => {

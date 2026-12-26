@@ -1,0 +1,61 @@
+{
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": 1
+  },
+  "tile": {
+   "type": "string",
+   "pattern": "^t\\d{2}_\\d{2}$"
+  },
+  "source": {
+   "type": "string"
+  },
+  "grid": {
+   "type": "object",
+   "properties": {
+    "lat0": {
+     "type": "number"
+    },
+    "lon0": {
+     "type": "number"
+    },
+    "dLat": {
+     "const": 0.02
+    },
+    "dLon": {
+     "const": 0.02
+    },
+    "nLat": {
+     "const": 50
+    },
+    "nLon": {
+     "const": 50
+    }
+   },
+   "required": [
+    "lat0",
+    "lon0",
+    "dLat",
+    "dLon",
+    "nLat",
+    "nLon"
+   ],
+   "additionalProperties": false
+  },
+  "skyMag": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+  }
+ },
+ "required": [
+  "schema",
+  "tile",
+  "source",
+  "grid",
+  "skyMag"
+ ],
+ "additionalProperties": false,
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "clearspot/v1/light.schema.json"
+}

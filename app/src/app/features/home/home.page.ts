@@ -1,7 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, PLATFORM_ID, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { formatLocal, type Mode, type Recommendation } from '@clearspot/engine';
+import { formatLocal, nightBlocker, starWorth, type Mode, type Recommendation } from '@clearspot/engine';
 import { formatStamp } from '../../core/days';
 import { istanbulDate } from '../../core/istanbul';
 import { DataService } from '../../core/data.service';
@@ -51,15 +51,21 @@ export class HomePage implements OnInit {
     if (mode === 'sea' && r.sea) return this.t(r.sea.lineKeys[0]);
     if (mode === 'wind') return `${r.windLocal.toFixed(1)} m/s`;
     if (mode === 'shade') return this.t('pct', { p: r.spot.shade ?? 0 });
+    if (r.night) return this.t('home.stars', { n: r.night.stars });
     return this.t('pct', { p: this.pct(r.prob) });
   };
   protected readonly spotLabel = (r: Recommendation) =>
     (r.spot.name as Record<string, string | undefined>)[this.i18n.lang() === 'zh-Hans' ? 'zh' : this.i18n.lang()] ?? r.spot.name.default;
 
+  /** What stands between everyone around and the stars tonight. */
+  protected readonly noStars = computed(() => !this.reco.hasNight() ? 'home.noNight'
+    : { cloud: 'home.noStars', moon: 'home.noStarsMoon', city: 'home.noStarsCity', daylight: 'home.noStarsDay' }[nightBlocker(this.reco.recs().map((r) => r.night))]);
+
   constructor() {
-    // the sky over the interface carries the real cloud cover at the user's place
+    // the sky over the interface carries the real cloud cover and city light at the user's place
     const themes = inject(ThemeService);
     effect(() => { const w = this.reco.here(); themes.cloud.set(!w ? 0 : w.precip !== 'none' || w.sky === 'cloudy' ? 1 : w.sky === 'partly' ? 0.4 : 0); });
+    effect(() => themes.light.set(this.reco.light()));
   }
 
   ngOnInit(): void {
@@ -95,7 +101,7 @@ export class HomePage implements OnInit {
 export function pointValue(r: Recommendation, mode: Mode): number {
   switch (mode) {
     case 'sea': return r.sea ? r.sea.clarity / 100 : 0;
-    case 'night': return r.prob;
+    case 'night': return r.night ? starWorth(r.night) : 0;
     case 'shade': return (r.spot.shade ?? 0) / 100;
     case 'wind': return r.windRegime === 'shelter' ? Math.max(0, 1 - r.windLocal / 6) : Math.max(0, 1 - Math.abs(r.windLocal - 4) / 4);
     default: return Math.min(1, r.sunnyMinutes / 90);

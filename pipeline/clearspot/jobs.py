@@ -55,6 +55,29 @@ def terrain(args, now: datetime) -> None:
     logging.getLogger("clearspot.terrain").info("terrain: %d tiles for %d areas", n, len(tiles))
 
 
+def light(args, now: datetime) -> None:
+    """Monthly (the source is yearly): night-sky brightness per tile, from satellite night lights."""
+    from .cli import resolve_tiles
+    from .config import Settings
+    from .export.encode import iso
+    from .export.index import update_index
+    from .export.light import build_light_tile
+    from .publish import get_publisher
+    from .scoring.skyglow import SkyGlow
+    from .sources import viirs
+    from .tiles import tile_bounds
+
+    tiles = resolve_tiles(args.tiles)
+    boxes = [tile_bounds(t) for t in tiles]
+    w, s, e, n = min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)
+    rad, transform, crs = viirs.radiance(viirs.ensure(), (w - 5, s - 4, e + 5, n + 4))  # lights abroad count too
+    glow = SkyGlow(rad, transform, crs, (w, s, e, n))
+    pub = get_publisher(Settings.from_env())
+    for tid in tiles:
+        pub.put_json_gz(f"v1/light/{tid}.json.gz", build_light_tile(tid, glow, f"viirs-{viirs.YEAR}"))
+    update_index(pub, {tid: {"light": iso(now)} for tid in tiles}, {}, now=now)
+
+
 def sea(args, now: datetime) -> None:
     from .cli import resolve_tiles
     from .runs import run_sea
