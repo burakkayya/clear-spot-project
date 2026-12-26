@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { formatLocal, liveExpired, roundTo15, seaSummary, stepProbability, sunPosition, weatherAt, windClass, type Spot } from '@clearspot/engine';
+import { faintestStar, formatLocal, liveExpired, roundTo15, seaSummary, stepProbability, starsInView, sunPosition, weatherAt, windClass, type Spot } from '@clearspot/engine';
 import { weatherIcon } from '../../core/weather-text';
 import { dayLabel, formatStamp, upcomingDays } from '../../core/days';
 import { istanbulDate } from '../../core/istanbul';
@@ -64,6 +64,13 @@ export interface PlaceTarget { id: string; name: string; lat: number; lon: numbe
       <section class="part">
         <h2>{{ i18n.t('place.sea') }}</h2>
         <p>{{ s }}</p>
+      </section>
+    }
+
+    @if (stars(); as n) {
+      <section class="part" data-testid="night-sky">
+        <h2>{{ i18n.t('place.night') }}</h2>
+        <p>{{ i18n.t('place.stars', { n }) }}</p>
       </section>
     }
 
@@ -200,6 +207,9 @@ export class PlaceViewComponent {
     const sum = seaSummary(spotSea, s.hours, this.now());
     return [this.i18n.t(sum.lineKeys[0]), this.i18n.t('sea.waveH', { h: sum.hs.toFixed(1) }) + ` (${this.i18n.t(sum.lineKeys[1])})`, this.i18n.t(sum.lineKeys[2])].join(' · ');
   });
+
+  /** What the place's own sky can show at best: city light is the part that never changes. */
+  protected readonly stars = computed(() => { const m = this.data().cityMag; return m == null || Number.isNaN(m) ? 0 : starsInView(faintestStar(m)); });
 
   protected save(): void {
     const p = this.target();

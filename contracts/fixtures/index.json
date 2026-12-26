@@ -15,7 +15,8 @@
    "live": "2026-12-14T09:00:00Z",
    "model": "2026-12-14T07:40:00Z",
    "static": "2026-12-01T00:00:00Z",
-   "travel": "2026-12-01T00:00:00Z"
+   "travel": "2026-12-01T00:00:00Z",
+   "light": "2026-12-01T00:00:00Z"
   },
   "t39_33": {
    "live": "2026-12-14T09:00:00Z"
@@ -34,6 +35,7 @@
   "Contains modified Copernicus Sentinel data",
   "EMODnet Bathymetry Consortium",
   "Contains modified Copernicus Climate Change Service information (ERA5)",
+  "Night lights: Earth Observation Group VNL V2 (Elvidge et al. 2021), OpenGeoHub, CC BY 4.0",
   "© OpenStreetMap contributors"
  ]
 }

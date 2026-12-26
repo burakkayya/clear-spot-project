@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatLocal, moonIllumination, sunPosition, weatherAt, type LiveData, type Mode, type Recommendation } from '@clearspot/engine';
+import { formatLocal, starWorth, sunPosition, weatherAt, type LiveData, type Mode, type Recommendation } from '@clearspot/engine';
 import { weatherIcon, weatherLine } from '../../core/weather-text';
 import { directionsUrl } from '../../core/deeplink';
 import { FeedbackService } from '../../core/feedback.service';
@@ -23,7 +23,7 @@ import { SunArcComponent } from '../../shared/sun-arc.component';
     </a>
     <cs-sun-arc [place]="r.spot" [at]="r.arrival" [span]="stay()" [mode]="mode()" [strength]="strength()" [label]="windowText()" />
     <p class="facts">
-      @if (mode() === 'night') { <span class="num prob">{{ i18n.t('home.nightClear', { p: pct() }) }}</span> · {{ i18n.t('home.moon', { m: moon() }) }} }
+      @if (mode() === 'night' && r.night; as n) { <span class="num prob">{{ i18n.t('home.stars', { n: n.stars }) }}</span> · {{ skyExtra() }} · <span class="num">{{ i18n.t('home.nightClear', { p: pct() }) }}</span> }
       @else if (mode() === 'sea' && r.sea) { {{ seaLine() }} }
       @else if (mode() === 'shade') { <span class="num prob">{{ i18n.t('shade.cover', { p: r.spot.shade ?? 0 }) }}</span> · {{ i18n.t('comfort.label', { c: i18n.t('comfort.' + r.comfortClass) }) }} }
       @else if (mode() === 'wind') { <span class="num prob">{{ windText() }}</span> } @else {
@@ -87,8 +87,8 @@ export class BestCardComponent {
   protected readonly pct = computed(() => Math.round(this.rec().prob * 100));
   /** The lit part of the arc: the sunny window, or the whole 90-minute stay in the other modes. */
   protected readonly stay = computed<[Date, Date]>(() => {
-    const r = this.rec();
-    return this.mode() === 'sun' && r.window ? [r.window[0], r.window[1]] : [r.arrival, new Date(r.arrival.getTime() + 90 * 60_000)];
+    const r = this.rec(), from = r.night?.from ?? r.arrival;
+    return this.mode() === 'sun' && r.window ? [r.window[0], r.window[1]] : [from, new Date(from.getTime() + 90 * 60_000)];
   });
   protected readonly strength = computed(() => {
     const r = this.rec();
@@ -96,6 +96,7 @@ export class BestCardComponent {
       case 'sea': return r.sea ? r.sea.clarity / 100 : 0;
       case 'shade': return (r.spot.shade ?? 0) / 100;
       case 'wind': return r.windRegime === 'shelter' ? Math.max(0, 1 - r.windLocal / 6) : Math.max(0, 1 - Math.abs(r.windLocal - 4) / 4);
+      case 'night': return r.night ? starWorth(r.night) : 0;
       default: return r.prob;
     }
   });
@@ -110,6 +111,7 @@ export class BestCardComponent {
   protected readonly windowText = computed(() => {
     const r = this.rec();
     const loc = this.i18n.locale();
+    if (r.night && r.night.from > r.arrival) return this.i18n.t('home.starsFrom', { time: formatLocal(r.night.from, loc) });
     if (this.mode() !== 'sun') return this.i18n.t('home.arrive', { time: formatLocal(r.arrival, loc) });
     return r.window ? this.i18n.t('home.window', { span: this.i18n.range(formatLocal(r.window[0], loc), formatLocal(r.window[1], loc)) }) : this.i18n.t('home.noWindow');
   });
@@ -117,7 +119,11 @@ export class BestCardComponent {
     const s = this.rec().sea!;
     return [this.i18n.t(s.lineKeys[0]), this.i18n.t('sea.waveH', { h: s.hs.toFixed(1) }) + ' (' + this.i18n.t(s.lineKeys[1]) + ')', this.i18n.t(s.lineKeys[2])].join(' · ');
   });
-  protected readonly moon = computed(() => Math.round(moonIllumination(this.rec().arrival) * 100));
+  /** The Milky Way when it shows, else what the moon is up to. */
+  protected readonly skyExtra = computed(() => {
+    const n = this.rec().night!;
+    return n.milkyWay ? this.i18n.t('home.milkyWay') : n.moonUp ? this.i18n.t('home.moon', { m: Math.round(n.moonLit * 100) }) : this.i18n.t('home.moonDown');
+  });
   /** A plain click flies down on the map first; modified clicks keep the browser's own behaviour. */
   protected enter(e: MouseEvent): void {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;

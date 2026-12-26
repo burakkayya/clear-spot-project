@@ -1,9 +1,10 @@
 import { inject, Injectable } from '@angular/core';
-import { neighborTiles, tileId, type Spot } from '@clearspot/engine';
-import { loadPlace, type PlaceData } from './notify.core';
+import { cityMagAt, lightData, neighborTiles, tileId, type Spot } from '@clearspot/engine';
+import { loadPlace, type PlaceData as PlaceFiles } from './notify.core';
 import { DataService } from './data.service';
 
-export type { PlaceData } from './notify.core';
+/** `cityMag`: brightness of the clear, moonless sky there (mag/arcsec²), null without data. */
+export interface PlaceData extends PlaceFiles { cityMag: number | null }
 export { modelValue } from './notify.core';
 
 /** Loads the files needed for one place (its tile and neighbours) — independent of where the user is. */
@@ -11,8 +12,12 @@ export { modelValue } from './notify.core';
 export class PlaceDataService {
   private readonly data = inject(DataService);
 
-  load(lat: number, lon: number, spotId?: string): Promise<PlaceData> {
-    return loadPlace((path) => this.data.json(path, path === 'v1/index.json' || path.startsWith('v1/live/')), lat, lon, spotId);
+  async load(lat: number, lon: number, spotId?: string): Promise<PlaceData> {
+    const [files, cityMag] = await Promise.all([
+      loadPlace((path) => this.data.json(path, path === 'v1/index.json' || path.startsWith('v1/live/')), lat, lon, spotId),
+      this.data.light(tileId(lat, lon)).then((t) => cityMagAt(lightData([t]), lat, lon), () => null),
+    ]);
+    return { ...files, cityMag };
   }
 
   /** Locate a spot by id among the tiles listed in the index (used for deep links). */

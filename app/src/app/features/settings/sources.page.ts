@@ -8,7 +8,7 @@ const FALLBACK = [
   'Contains modified EUMETSAT Meteosat data 2027', 'ECMWF open data, CC BY 4.0', 'Generated using E.U. Copernicus Marine Service Information',
   'Copernicus DEM © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA',
   'Contains modified Copernicus Sentinel data', 'EMODnet Bathymetry Consortium', 'Contains modified Copernicus Climate Change Service information (ERA5)',
-  '© OpenStreetMap contributors',
+  'Night lights: Earth Observation Group VNL V2 (Elvidge et al. 2021), OpenGeoHub, CC BY 4.0', '© OpenStreetMap contributors',
 ];
 
 @Component({

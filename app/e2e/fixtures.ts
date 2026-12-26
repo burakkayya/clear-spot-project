@@ -12,7 +12,7 @@ export async function serveFixtures(page: Page, overrides: Record<string, unknow
     'v1/index.json': 'index.json', 'v1/live/t39_32.json.gz': 'live.t39_32.json', 'v1/live/t39_33.json.gz': 'live.t39_33.json',
     'v1/model/t39_32.json.gz': 'model.t39_32.json', 'v1/static/t39_32/spots.json.gz': 'spots.t39_32.json',
     'v1/static/t36_27/spots.json.gz': 'spots.t36_27.json', 'v1/sea/t36_27.json.gz': 'sea.t36_27.json',
-    'v1/travel/t39_32.json': 'travel.t39_32.json', 'v1/verify/metrics.json': 'metrics.json',
+    'v1/travel/t39_32.json': 'travel.t39_32.json', 'v1/verify/metrics.json': 'metrics.json', 'v1/light/t39_32.json.gz': 'light.t39_32.json',
   };
   await page.route('http://localhost:8787/**', async (route) => {
     const path = new URL(route.request().url()).pathname.slice(1);
@@ -44,4 +44,7 @@ export function liveWith(name: string, o: { sun?: number; clear?: number; at?: s
   if (o.at) { t.issuedAt = o.at; t.validFrom = o.at; }
   return t;
 }
+/** A light tile with the same night-sky brightness everywhere (mag/arcsec²; 22 is a natural sky, 17.5 a city centre). */
+export const lightWith = (mag: number) => ({ ...fixture('light.t39_32.json'), skyMag: Buffer.alloc(2500, Math.round((mag - 16) * 40)).toString('base64') });
+export const LIGHT_PATH = 'v1/light/t39_32.json.gz';
 export const LIVE_PATHS = { a: 'v1/live/t39_32.json.gz', b: 'v1/live/t39_33.json.gz' } as const;

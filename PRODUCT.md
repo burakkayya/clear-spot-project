@@ -40,7 +40,7 @@ Opened on demand on a phone outdoors or at a desk: grey winter days, weekend pla
 - No health claims (no "treats depression", no "safe/clean sea"), no bacteria/hygiene content, no swim-safety language.
 - No ads for now (deferred). No subscriptions, no paid tier.
 - Hail is not shown. Rain/snow are regional, not per-terrace.
-- Mandatory attributions screen (EUMETSAT, ECMWF, Copernicus Marine, Copernicus DEM, Sentinel, EMODnet, ERA5, © OpenStreetMap contributors).
+- Mandatory attributions screen (EUMETSAT, ECMWF, Copernicus Marine, Copernicus DEM, Sentinel, EMODnet, ERA5, VIIRS night lights, © OpenStreetMap contributors).
 - Product name is a code name ("ClearSpot") and must be changeable from one constant.
 
 ## Brand Commitments

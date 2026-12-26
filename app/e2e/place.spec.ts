@@ -65,3 +65,8 @@ test('place page shows a short hourly weather strip', async ({ page }) => {
   await expect(strip).toHaveCount(6);
   await expect(strip.first()).toContainText('°');
 });
+
+test('a place tells how many stars its own sky can show', async ({ page }) => {
+  await page.goto('/place/osm-n1002');
+  await expect(page.getByTestId('night-sky')).toContainText(/Bulutsuz, aysız bir gecede yaklaşık \d+ yıldız/);
+});

@@ -93,11 +93,6 @@
       "minimum": 0,
       "maximum": 100
      },
-     "urban": {
-      "type": "number",
-      "minimum": 0,
-      "maximum": 100
-     },
      "sea": {
       "type": "object",
       "properties": {

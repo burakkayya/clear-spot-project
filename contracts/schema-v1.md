@@ -21,6 +21,7 @@ Every file the pipeline publishes and the app reads. The pipeline (`pipeline/cle
 | `v1/model/{tile}.json.gz` | each ECMWF run |
 | `v1/sea/{tile}.json.gz` | each ECMWF run (wave) |
 | `v1/static/{tile}/spots.json.gz` | monthly |
+| `v1/light/{tile}.json.gz` | monthly (yearly source) |
 | `v1/travel/{tile}.json` + `v1/travel/{tile}.bin.gz` | monthly |
 | `v1/climate/{tile}.json.gz` | monthly |
 | `v1/verify/metrics.json` | nightly |
@@ -33,7 +34,7 @@ Every file the pipeline publishes and the app reads. The pipeline (`pipeline/cle
 | schema | 1 | |
 | generatedAt | iso | |
 | layers | `{ecmwf, fci, hsaf, cmems, s2, sarah, era5}` each `"ok"\|"disabled"\|"stale"` | |
-| tiles | `{[tile]: {live?, model?, sea?, static?, travel?, climate?: iso}}` | issue time of each file |
+| tiles | `{[tile]: {live?, model?, sea?, static?, light?, travel?, climate?: iso}}` | issue time of each file |
 | attribution | string[] | attribution lines for the sources screen |
 
 ## live tile
@@ -84,8 +85,11 @@ Every file the pipeline publishes and the app reads. The pipeline (`pipeline/cle
 | access | `car\|walk\|boat` | |
 | accessWalkMin | number? | walk minutes from the car access point |
 | shade | number? | 0–100 share of a 40 m circle under mapped trees, woods or buildings (shade mode) |
-| urban | number? | 0–100 built-up share within 1 km (building footprint vs a dense town centre); night mode's light-pollution proxy |
 | sea | `{normalDeg, exposure: number[8], substrate: sand\|pebble\|rock\|unknown, riverMouthKm, depthM}`? | exposure sector s = wave FROM 45s−22.5..45s+22.5, 0–100 % |
+
+## light tile
+
+`{schema, tile, source: "viirs-YYYY", grid (as live), skyMag: b64u8 [nLat][nLon]}` — brightness of the clear, moonless sky overhead as `(mag/arcsec² − 16) × 40`; higher is darker (natural dark sky ≈ 22). From satellite night lights within 300 km (`pipeline/clearspot/scoring/skyglow.py`). The engine adds the moon and twilight on top.
 
 ## travel
 

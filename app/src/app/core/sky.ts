@@ -1,5 +1,5 @@
 /** The interface's sky: three gradient stops from the sun's real elevation and the cloud cover, with text inks that stay readable on all of them. */
-import { sunPosition } from '@clearspot/engine';
+import { faintestStar, skyLight, sunPosition } from '@clearspot/engine';
 
 export interface Sky { stops: [string, string, string]; dark: boolean; stars: number; glow: number }
 type Rgb = [number, number, number];
@@ -39,7 +39,13 @@ export function contrast(a: string, b: string): number {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-export function skyFor(elevation: number, cloud = 0): Sky {
+/** Share of a natural sky's stars (0–1) that city light and the moon leave visible. */
+export function starShare(at: Date, p: { lat: number; lon: number }, cityMag: number | null | undefined): number {
+  if (cityMag == null || Number.isNaN(cityMag)) return 1;
+  return clamp((faintestStar(cityMag, { sun: 0, moon: skyLight(at, p.lat, p.lon).moon }) - 2.5) / 4.1);
+}
+
+export function skyFor(elevation: number, cloud = 0, share = 1): Sky {
   const dark = elevation <= HORIZON;
   const keys = dark ? NIGHT : DAY;
   const e = clamp(elevation, keys[0][0], keys[keys.length - 1][0]);
@@ -47,7 +53,7 @@ export function skyFor(elevation: number, cloud = 0): Sky {
   const a = keys[i - 1], b = keys[i], t = (e - a[0]) / (b[0] - a[0]);
   const grey = GREY[dark ? 'night' : 'day'], c = clamp(cloud) * 0.85;
   const stops = [1, 2, 3].map((k) => mix(mix(a[k] as string, b[k] as string, t), grey[k - 1], c)) as Sky['stops'];
-  return { stops, dark, stars: clamp((-elevation - 3) / 9) * clamp(1 - cloud * 1.4), glow: dark ? 0 : 1 - clamp(cloud) * 0.8 };
+  return { stops, dark, stars: clamp((-elevation - 3) / 9) * clamp(1 - cloud * 1.4) * share, glow: dark ? 0 : 1 - clamp(cloud) * 0.8 };
 }
 
 const DAY_MS = 86_400_000, TRT = 3 * 3_600_000; // Turkey keeps UTC+3 all year

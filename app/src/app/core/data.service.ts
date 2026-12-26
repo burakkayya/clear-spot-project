@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import type { IndexFile, LiveTile, Metrics, ModelTile, SeaTile, SpotsTile, TravelHeader } from '@clearspot/engine';
+import type { IndexFile, LightTile, LiveTile, Metrics, ModelTile, SeaTile, SpotsTile, TravelHeader } from '@clearspot/engine';
 import { appConfig } from './config';
 
 export type Freshness = 'fresh' | 'stale' | 'missing';
@@ -91,6 +91,7 @@ export class DataService {
   model = (t: string) => this.json<ModelTile>(`v1/model/${t}.json.gz`);
   sea = (t: string) => this.json<SeaTile>(`v1/sea/${t}.json.gz`);
   spots = (t: string) => this.json<SpotsTile>(`v1/static/${t}/spots.json.gz`);
+  light = (t: string) => this.json<LightTile>(`v1/light/${t}.json.gz`);
   travelHeader = (t: string) => this.json<TravelHeader>(`v1/travel/${t}.json`);
   travelBody = (t: string) => this.bytes(`v1/travel/${t}.bin.gz`);
   metrics = () => this.json<Metrics>('v1/verify/metrics.json', true);

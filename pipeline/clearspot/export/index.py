@@ -16,6 +16,7 @@ ATTRIBUTION = [
     "Contains modified Copernicus Sentinel data",
     "EMODnet Bathymetry Consortium",
     "Contains modified Copernicus Climate Change Service information (ERA5)",
+    "Night lights: Earth Observation Group VNL V2 (Elvidge et al. 2021), OpenGeoHub, CC BY 4.0",
     "© OpenStreetMap contributors",
 ]
 

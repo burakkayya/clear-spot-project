@@ -203,7 +203,7 @@ def index() -> dict:
                    "s2": "disabled", "sarah": "disabled", "era5": "ok"},
         "tiles": {
             "t39_32": {"live": ISSUED, "model": "2026-12-14T07:40:00Z", "static": "2026-12-01T00:00:00Z",
-                       "travel": "2026-12-01T00:00:00Z"},
+                       "travel": "2026-12-01T00:00:00Z", "light": "2026-12-01T00:00:00Z"},
             "t39_33": {"live": ISSUED},
             "t36_27": {"sea": ISSUED, "static": "2026-12-01T00:00:00Z", "climate": "2026-12-01T00:00:00Z"},
         },
@@ -215,9 +215,22 @@ def index() -> dict:
             "Contains modified Copernicus Sentinel data",
             "EMODnet Bathymetry Consortium",
             "Contains modified Copernicus Climate Change Service information (ERA5)",
+            "Night lights: Earth Observation Group VNL V2 (Elvidge et al. 2021), OpenGeoHub, CC BY 4.0",
             "© OpenStreetMap contributors",
         ],
     }
+
+
+def light_ankara() -> dict:
+    """City glow over Ankara fading to a dark sky in the west (byte = (mag/arcsec² - 16) x 40)."""
+    n = 50
+    mag = []
+    for i in range(n):
+        for j in range(n):
+            km = math.hypot((39.0 + (i + 0.5) * 0.02 - 39.93) * 111.0, (32.0 + (j + 0.5) * 0.02 - 32.85) * 85.0)
+            mag.append(round((22.0 - 2.5 * math.log10(1 + 40 / (1 + (km / 6) ** 2)) - 16.0) * 40))
+    return {"schema": 1, "tile": "t39_32", "source": "viirs-2024",
+            "grid": {"lat0": 39.0, "lon0": 32.0, "dLat": 0.02, "dLon": 0.02, "nLat": n, "nLon": n}, "skyMag": b64(mag, "B")}
 
 
 def metrics() -> dict:
@@ -244,6 +257,7 @@ def main() -> None:
         "spots.t36_27.json": spots_datca(),
         "sea.t36_27.json": sea_datca(),
         "metrics.json": metrics(),
+        "light.t39_32.json": light_ankara(),
         "climate.t36_27.json": climate_datca(),
     }
     header, body = travel_ankara()

@@ -36,7 +36,7 @@ def test_b64_roundtrip_dtypes():
 
 
 def test_fixtures_are_valid():
-    for kind in ("index", "live", "model", "sea", "spots", "travel", "metrics", "climate"):
+    for kind in ("index", "live", "model", "sea", "spots", "travel", "metrics", "climate", "light"):
         name = {"index": "index.json", "metrics": "metrics.json", "sea": "sea.t36_27.json", "climate": "climate.t36_27.json"}.get(kind, f"{kind}.t39_32.json")
         validate(kind, json.loads((CONTRACTS_DIR / "fixtures" / name).read_text(encoding="utf-8")))
 

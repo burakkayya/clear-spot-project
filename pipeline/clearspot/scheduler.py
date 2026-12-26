@@ -10,7 +10,7 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 LIVE_EVERY_S = 600
-MONTHLY_JOBS = ("static", "travel", "climate", "terrain")
+MONTHLY_JOBS = ("light", "static", "travel", "climate", "terrain")
 KEEP_RUNS_H = 48  # ECMWF GRIB cache: ~1.5 GB per day of runs
 KEEP_ARCHIVE_DAYS = 365  # forecast archive: a full year so winter and summer can be compared
 monthly_thread: threading.Thread | None = None

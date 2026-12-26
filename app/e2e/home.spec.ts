@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { liveData, pickBest, recommend, TravelTable } from '../../packages/engine/src';
-import { fixture, LIVE_PATHS, liveWith, serveFixtures } from './fixtures';
+import { fixture, LIGHT_PATH, lightWith, LIVE_PATHS, liveWith, serveFixtures } from './fixtures';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -72,6 +72,33 @@ test('sun mode after sunset offers night mode', async ({ page }) => {
   await page.getByRole('button', { name: 'Gece moduna geç' }).click();
   await expect(page.getByRole('radio', { name: 'Gece' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('best-card')).toBeVisible();
+});
+
+test('night mode counts the stars and leaves bright places out', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-09T18:00:00Z')); // 21:00, new moon
+  await serveFixtures(page, { ...both({ sun: 255, clear: 90, at: '2026-12-09T18:00:00Z' }), [LIGHT_PATH]: lightWith(21.6) });
+  await page.goto('/');
+  const card = page.getByTestId('best-card');
+  await expect(card).toContainText(/Yaklaşık [23]\.\d00 yıldız/);
+  await expect(card).toContainText('Açık gökyüzü ihtimali %90');
+});
+
+test('a cloudless city sky is no starry sky, and the app says why', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-09T18:00:00Z'));
+  await serveFixtures(page, { ...both({ sun: 255, clear: 95, at: '2026-12-09T18:00:00Z' }), [LIGHT_PATH]: lightWith(17.6) });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Şehrin ışıkları yıldızları bastırıyor');
+  await expect(page.getByTestId('best-card')).toHaveCount(0);
+  const stars = () => page.evaluate(() => Number(getComputedStyle(document.documentElement).getPropertyValue('--stars')));
+  await expect.poll(stars).toBeLessThan(0.35); // the sky behind the app thins out too
+  expect(await stars()).toBeGreaterThan(0);
+});
+
+test('a full moon takes the blame when it is the one hiding the stars', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-23T19:00:00Z'));
+  await serveFixtures(page, { ...both({ sun: 255, clear: 95, at: '2026-12-23T19:00:00Z' }), [LIGHT_PATH]: lightWith(21.6) });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ay bu gece sahneyi yıldızlardan kapmış');
 });
 
 test('data past its five hours is not used for picks', async ({ page }) => {

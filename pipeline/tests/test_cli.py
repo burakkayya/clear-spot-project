@@ -16,7 +16,7 @@ def test_all_tiles():
 
 def test_parser_has_commands():
     p = build_parser()
-    for cmd in ("live", "model", "sea", "static", "travel", "climate", "verify", "backtest", "serve-api", "schedule"):
+    for cmd in ("live", "model", "sea", "static", "light", "travel", "climate", "verify", "backtest", "serve-api", "schedule"):
         assert p.parse_args([cmd] + (["--from", "2026-01-01", "--to", "2026-01-02"] if cmd == "backtest" else [])).cmd == cmd
 
 
