@@ -6,7 +6,7 @@ import { I18nService } from '../../core/i18n.service';
 import { istanbulStamp } from '../../core/istanbul';
 import { native, onAndroid } from '../../core/native';
 import type { SceneComponent } from '../../scene/scene.component';
-import { meetPicture, PICTURE } from './meet-picture';
+import { meetPicture, SCENE } from './meet-picture';
 
 export interface Meeting { id: string; name: string; lat: number; lon: number; /** A place of ours (else any point). */ spot: boolean; at: Date; when: string; cityMag: number | null; scene?: SceneComponent }
 
@@ -25,7 +25,7 @@ export class MeetService {
     const time = formatLocal(m.at, this.i18n.locale()), day = m.when.endsWith(time) ? m.when.slice(0, -time.length).trim() : '';
     const text = this.i18n.t('share.text', { place: m.name, time: m.when }), url = meetLink(m, appConfig().siteUrl), full = `${text}\n${url}`;
     const picture = await meetPicture({ place: m.name, day: day || null, time, at: m.at, lat: m.lat, lon: m.lon, cityMag: m.cityMag, rtl: this.i18n.dir() === 'rtl',
-      scene: m.scene?.picture(PICTURE.width, 700, m.at) ?? null }).catch(() => null);
+      scene: m.scene?.picture(SCENE.width, SCENE.height, m.at) ?? null }).catch(() => null);
     try {
       if (onAndroid() && picture) { await native.shareMeeting({ text: full, picture: await base64(picture) }); return 'shared'; }
       const files = picture ? [new File([picture], 'clearspot.jpg', { type: 'image/jpeg' })] : [];

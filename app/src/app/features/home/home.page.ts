@@ -17,7 +17,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { MapComponent, type MapPoint } from '../map/map.component';
 import { BestCardComponent } from './best-card.component';
 import { ModeSwitchComponent } from './mode-switch.component';
-import { OfferComponent } from '../offer/offer.component';
+import { OfferComponent, OfferState } from '../offer/offer.component';
 import { StartComponent } from '../start/start.component';
 import { TodayComponent } from '../today/today.component';
 
@@ -27,12 +27,13 @@ import { TodayComponent } from '../today/today.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
-  host: { '[class.day]': "reco.state() === 'ready' && today.next().length > 0" },
+  host: { '[class.day]': "reco.state() === 'ready' && today.next().length > 0", '[class.offering]': "reco.state() === 'ready' && offer.open()" },
 })
 export class HomePage implements OnInit {
   protected readonly i18n = inject(I18nService);
   protected readonly reco = inject(RecoService);
   protected readonly today = inject(TodayService);
+  protected readonly offer = inject(OfferState);
   private readonly location = inject(LocationService);
   protected readonly denied = this.location.denied;
   protected readonly locating = signal(false);

@@ -7,7 +7,7 @@ import { appConfig } from './config';
 import { I18nService } from './i18n.service';
 import { native, onAndroid } from './native';
 import { SavedStore } from './saved.store';
-import { RUNNER_LABEL, runnerState } from '../../runner/runner-lib';
+import { RUNNER_LABEL, runnerState, STATE_KEY } from '../../runner/runner-lib';
 
 const MORNING_KEY = 'cs.morning', CLOCK_KEY = 'cs.morningAt';
 const isClock = (v: string | null): v is string => !!v && /^\d{2}:\d{2}$/.test(v);
@@ -29,12 +29,13 @@ export class NotifyService {
   readonly morning = signal<string | null>(readMorning());
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private installed = false;
+  private timer?: ReturnType<typeof setTimeout>;
 
   constructor() {
     // Keep the runner's copy current whenever places, plans or the language change.
     effect(() => { this.saved.places(); this.saved.plans(); this.i18n.lang(); if (this.installed) void this.sync(); });
     // a new home, work or time: rewrite the morning message and the widget at once
-    effect(() => { this.anchors.list(); this.morning(); this.i18n.lang(); if (this.installed) void this.run(); });
+    effect(() => { this.anchors.list(); this.morning(); this.i18n.lang(); if (this.installed) this.soon(); });
   }
 
   install(): void {
@@ -48,19 +49,22 @@ export class NotifyService {
     try { return localStorage.getItem('cs.notify') !== '0'; } catch { return true; }
   }
 
-  async sync(): Promise<void> {
+  /** Give the background check its state and, with `run`, check now. */
+  async sync(run = false): Promise<void> {
     if (!this.installed) return;
     await Promise.all([this.saved.load(), this.anchors.load()]);
-    const { BackgroundRunner } = await import('@capacitor/background-runner');
     const { dict, en } = this.i18n.dicts();
-    await BackgroundRunner.dispatchEvent({ label: RUNNER_LABEL, event: 'syncState', details: runnerState({
+    const state = runnerState({
       baseUrl: appConfig().dataBaseUrl, enabled: this.enabled(), locale: this.i18n.locale(), lang: this.i18n.lang(), platform: Capacitor.getPlatform(),
       anchors: this.anchors.list(), morning: this.morning(),
-      places: this.saved.places(), plans: this.saved.plans(), dict, en }) as any });
+      places: this.saved.places(), plans: this.saved.plans(), dict, en });
+    if (onAndroid()) return native.check({ label: RUNNER_LABEL, key: STATE_KEY, state: JSON.stringify(state), src: 'runners/background.js', event: 'checkSaved', run });
+    const { BackgroundRunner } = await import('@capacitor/background-runner');
+    await BackgroundRunner.dispatchEvent({ label: RUNNER_LABEL, event: 'syncState', details: state as any });
+    if (run) await BackgroundRunner.dispatchEvent({ label: RUNNER_LABEL, event: 'checkSaved', details: {} });
   }
 
-  /** Sync the runner and run one check now; returns how many notifications were raised. */
-  async check(): Promise<number> {
+  async check(): Promise<void> {
     await Promise.all([this.saved.load(), this.anchors.load()]);
     if (this.enabled() && this.saved.places().length) await this.permit();
     return this.run();
@@ -80,11 +84,14 @@ export class NotifyService {
     return true;
   }
 
-  private async run(): Promise<number> {
-    await this.sync();
-    const { BackgroundRunner } = await import('@capacitor/background-runner');
-    const res = await BackgroundRunner.dispatchEvent<{ count: number }>({ label: RUNNER_LABEL, event: 'checkSaved', details: {} });
-    if (onAndroid()) void native.refreshWidget().catch(() => undefined);
-    return res?.count ?? 0;
+  /** One run for several changes in a row (the app's start brings three). */
+  private soon(): void {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => void this.run(), 1500);
+  }
+
+  private run(): Promise<void> {
+    clearTimeout(this.timer);
+    return this.sync(true);
   }
 }

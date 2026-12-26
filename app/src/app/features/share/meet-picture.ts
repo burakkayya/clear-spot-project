@@ -5,7 +5,9 @@ import { INK, skyFor, starShare } from '../../core/sky';
 import { arcPoint, arcRange } from '../../shared/arc';
 
 export const PICTURE = { width: 1080, height: 1350 };
-const SCENE = { y: 560, height: 700 }, M = 84;
+/** Wider than the picture: the camera leaves air around the place, which would only make it small here. */
+export const SCENE = { width: 1400, height: 908, y: 478 };
+const M = 84;
 const FONT = "Geologica, 'Noto Sans Arabic', system-ui, sans-serif";
 const PIN = 'M0 0C-3.6-13-23-27-23-48A23 23 0 1 1 23-48C23-27 3.6-13 0 0Z';
 
@@ -55,7 +57,7 @@ export async function meetPicture(o: MeetPicture): Promise<Blob | null> {
   for (let k = 0; k <= 60; k++) { const p = xy(range.from.getTime() + ((range.to.getTime() - range.from.getTime()) * k) / 60); if (k) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); }
   g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
   g.fillStyle = light; g.beginPath(); g.arc(sun.x, sun.y, 44, 0, 7); g.fill();
-  if (o.scene) g.drawImage(o.scene, 0, SCENE.y, W, SCENE.height);
+  if (o.scene) g.drawImage(o.scene, (W - SCENE.width) / 2, SCENE.y, SCENE.width, SCENE.height);
 
   g.fillStyle = ink; g.textBaseline = 'alphabetic'; g.direction = o.rtl ? 'rtl' : 'ltr'; g.textAlign = 'start';
   const x = o.rtl ? W - M : M;

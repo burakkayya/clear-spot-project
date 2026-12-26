@@ -122,4 +122,5 @@ def test_gardens_nobody_can_enter_are_left_out():
     def garden(i, **tags):
         return Candidate(f"osm-w{i}", "garden", {"default": f"G{i}"}, 39.9, 32.8, 9000.0, {"leisure": "garden", **tags})
     embassy, no, home, public = garden(1, office="diplomatic", diplomatic="embassy"), garden(2, access="no"), garden(3, **{"garden:type": "residential"}), garden(4, access="yes")
-    assert [c.id for c in select([embassy, no, home, public])] == ["osm-w4"]
+    office = Candidate("osm-w5", "park", {"default": "Harita Dairesi Başkanlığı"}, 39.9, 32.8, 9000.0, {"leisure": "park"})
+    assert [c.id for c in select([embassy, no, home, public, office])] == ["osm-w4"]

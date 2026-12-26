@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import re
 
 from .osm_extract import Candidate
 from .terrace import TERRACE_KINDS
@@ -10,6 +11,8 @@ MIN_UNNAMED_PARK_M2 = 5000
 MAX_COVE_M2 = 3_000_000  # larger "bays" are gulfs, not swimming coves
 
 
+# "… Müdürlüğü" as the whole name is an office with a lawn; "… Müdürlüğü Parkı" is a park
+OFFICE_YARD = re.compile(r"(Müdürlüğü|Başkanlığı|Bakanlığı|Komutanlığı|Büyükelçiliği|Konsolosluğu|Valiliği|Kaymakamlığı|İkametgahı|Lojmanları)$")
 CLOSED_ACCESS = {"no", "private", "permit", "students", "residents", "members"}
 
 
@@ -17,7 +20,8 @@ def open_to_all(c: Candidate) -> bool:
     """An embassy or a housing block has a garden too, but nobody can be sent there."""
     t = c.tags
     return (t.get("access") not in CLOSED_ACCESS and t.get("office") != "diplomatic" and "diplomatic" not in t
-            and t.get("garden:type") not in ("private", "residential"))
+            and t.get("garden:type") not in ("private", "residential")
+            and not (c.kind in ("park", "garden") and OFFICE_YARD.search(c.name.get("default", ""))))
 
 
 def quality(c: Candidate) -> int:

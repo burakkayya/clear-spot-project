@@ -32,8 +32,8 @@ async function check(now: Date): Promise<number> {
   const get = once(async (path: string) => {
     const r = await fetch(`${st.baseUrl}/${path}`);
     if (!r.ok) throw new Error(`${r.status} ${path}`);
-    const body = await r.arrayBuffer();
-    console.log(`cs-runner: ${path} ${body.byteLength} B`);
+    const body = new Uint8Array(await r.arrayBuffer()).slice(); // the runner frees its own buffer after this turn
+    console.log(`cs-runner: ${path} ${body.length} B`);
     return body;
   });
   const parsed = once(async (path: string) => parseData(path, await get(path)));
@@ -46,7 +46,7 @@ async function check(now: Date): Promise<number> {
       const m = st.morning ? await morningNote(files, st.anchors, st.morning, now, tx, st.lang) : { id: MORNING_ID, title: '', body: '', at: NEVER };
       CapacitorNotifications.schedule([{ id: m.id, title: m.title, body: m.body, scheduleAt: when(m.at, st.platform), smallIcon: 'ic_stat_sun', autoCancel: true }]);
       console.log(`cs-runner: morning ${m.at.toISOString()} ${m.title}`);
-    } catch (e) { console.error(`cs-runner: day ${e}`); }
+    } catch (e) { console.error(`cs-runner: day ${e} ${(e as Error)?.stack ?? ''}`); }
   } else if (CapacitorKV.get(WIDGET_KEY)?.value) { // home and work were removed: nothing left to say
     CapacitorKV.set(WIDGET_KEY, '');
     CapacitorNotifications.schedule([{ id: MORNING_ID, title: '', body: '', scheduleAt: when(NEVER, st.platform), smallIcon: 'ic_stat_sun' }]);

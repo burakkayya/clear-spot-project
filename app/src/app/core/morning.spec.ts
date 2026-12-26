@@ -39,6 +39,11 @@ describe('the morning message', () => {
 });
 
 describe('the widget', () => {
+  it('is written without Intl, which the background runner lacks', async () => {
+    const picks = await planDays(files('2026-12-14T00:00:00Z', () => 90), home, new Date('2026-12-14T06:00:00Z')), full = widgetData(picks, tx, 'tr');
+    vi.stubGlobal('Intl', undefined);
+    try { expect(widgetData(picks, tx, 'tr')).toEqual(full); } finally { vi.unstubAllGlobals(); }
+  });
   it('holds one line per day, so it can turn to tomorrow by itself', async () => {
     const w = widgetData(await planDays(files('2026-12-14T00:00:00Z', () => 90), home, new Date('2026-12-14T06:00:00Z')), tx, 'en');
     expect(w.items.map((i) => i.date)).toEqual(['2026-12-14', '2026-12-15']);

@@ -6,8 +6,8 @@ export interface ClearSpotNative {
   shareMeeting(o: { text: string; picture: string }): Promise<void>;
   /** Ask the launcher to put the widget on the home screen; `asked` is false where launchers cannot. */
   pinWidget(): Promise<{ asked: boolean }>;
-  /** Draw the widget again with the newest text. */
-  refreshWidget(): Promise<void>;
+  /** Keep the background check's state; with `run`, also check now (outside the app's screen) and redraw the widget. */
+  check(o: { label: string; key: string; state: string; src: string; event: string; run: boolean }): Promise<void>;
 }
 export const native = registerPlugin<ClearSpotNative>('ClearSpot');
 export const onAndroid = () => Capacitor.getPlatform() === 'android';

@@ -47,11 +47,11 @@ export function when(at: Date, platform: string): Date | string {
   return platform === 'ios' ? at : new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString();
 }
 
-export function unpack(path: string, body: ArrayBuffer): Uint8Array {
-  const bytes = new Uint8Array(body);
+export function unpack(path: string, body: ArrayBuffer | Uint8Array): Uint8Array {
+  const bytes = body instanceof Uint8Array ? body : new Uint8Array(body);
   return path.endsWith('.gz') ? gunzipSync(bytes) : bytes;
 }
 
-export function parseData(path: string, body: ArrayBuffer): unknown {
+export function parseData(path: string, body: ArrayBuffer | Uint8Array): unknown {
   return JSON.parse(strFromU8(unpack(path, body)));
 }
