@@ -2,6 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import {
   inTurkey, lightData, liveData, liveExpired, nearestSunnyMinutes, neighborTiles, pickBest, recommend, sunPosition, tileId, TravelTable,
   type IndexFile, type LiveData, type LiveTile, type Mode, type Recommendation, type SeaTile, type Spot, type TiledField, weatherAt } from '@clearspot/engine';
+import { AnchorStore } from './anchors.store';
 import { DataService, freshness, type Freshness } from './data.service';
 
 /** 10 m wind (m/s) under which the wind mode says "calm everywhere". */
@@ -9,10 +10,9 @@ const CALM_WIND_MS = 2.5;
 
 /** Apparent sunset: the sun's centre 0.833° below the horizon (refraction + radius). */
 const SUNSET_ELEVATION = -0.833;
-import { I18nService } from './i18n.service';
 import { LocationService, type LatLon } from './location.service';
 
-export type RecoState = 'idle' | 'loading' | 'ready' | 'outside' | 'error';
+export type RecoState = 'idle' | 'ask' | 'loading' | 'ready' | 'outside' | 'error';
 export const DEFAULT_PLACE: LatLon = { lat: 39.925, lon: 32.837 }; // Kızılay, Ankara
 
 export interface Overlay { tile: string; bounds: [number, number, number, number]; url: string }
@@ -22,7 +22,7 @@ export interface Overlay { tile: string; bounds: [number, number, number, number
 export class RecoService {
   private readonly data = inject(DataService);
   private readonly location = inject(LocationService);
-  private readonly i18n = inject(I18nService);
+  private readonly anchors = inject(AnchorStore);
 
   readonly state = signal<RecoState>('idle');
   /** Last week's hit rate for the user's tile (0–1); null until verification has numbers. */
@@ -31,6 +31,8 @@ export class RecoService {
   readonly modeTouched = signal(false);
   readonly origin = signal<LatLon>(DEFAULT_PLACE);
   readonly usingDefault = signal(false);
+  /** The recommendations start from the phone's own position. */
+  readonly located = signal(false);
   readonly recs = signal<Recommendation[]>([]);
   readonly spots = signal<Spot[]>([]);
   readonly freshness = signal<Freshness>('missing');
@@ -80,7 +82,8 @@ export class RecoService {
   async start(origin?: LatLon, quiet = false): Promise<void> {
     if (!quiet || this.state() !== 'ready') this.state.set('loading');
     this.data.resetCacheFlag();
-    let here = origin ?? (await this.location.locate());
+    let here = origin ?? (await this.whereFrom());
+    if (here === 'ask') { this.origin.set(DEFAULT_PLACE); this.state.set('ask'); return; }
     this.usingDefault.set(!here);
     here ??= DEFAULT_PLACE;
     this.origin.set(here);
@@ -123,20 +126,26 @@ export class RecoService {
     }
   }
 
-  /** Android home-screen widget reads this from Capacitor Preferences (SharedPreferences "CapacitorStorage"). */
-  private async writeWidget(): Promise<void> {
-    if (this.mode() !== 'sun') return;
-    const best = this.best();
-    const min = this.nearestMinutes();
-    try {
-      const { Preferences } = await import('@capacitor/preferences');
-      const live = this.live();
-      // the widget falls back to staleText once the live data behind the headline runs out
-      const validUntilMs = live ? live.validFrom.getTime() + live.steps * live.stepMinutes * 60_000 : 0;
-      await Preferences.set({ key: 'widget', value: JSON.stringify({
-        headline: min !== null ? this.i18n.t('home.sunAway', { min }) : this.i18n.t(this.sunDown() ? 'home.sunDown' : 'home.noSun'),
-        place: best ? best.spot.name.default : '', updatedAt: new Date().toISOString(), validUntilMs, staleText: this.i18n.t('widget.stale') }) });
-    } catch { /* web without storage */ }
+  /** The phone's position once it is allowed, else home. Someone new is asked where they spend their days, before any permission. */
+  private async whereFrom(): Promise<LatLon | 'ask' | null> {
+    await this.anchors.load();
+    const at = (await this.location.allowed()) ? await this.location.locate() : null;
+    this.located.set(!!at);
+    const home = this.anchors.get('home') ?? this.anchors.get('work');
+    return at ?? (home ? { lat: home.lat, lon: home.lon } : this.anchors.started() || this.location.denied() ? null : 'ask');
+  }
+
+  /** Home was moved in the saved places: look from there, unless the phone's own position is in use. */
+  async follow(): Promise<void> {
+    const home = this.anchors.get('home') ?? this.anchors.get('work'), o = this.origin();
+    if (!this.located() && home && (home.lat !== o.lat || home.lon !== o.lon)) await this.start({ lat: home.lat, lon: home.lon }, true);
+  }
+
+  /** Someone tapped the position button: only now may the phone ask for permission. */
+  async locate(): Promise<LatLon | null> {
+    const at = await this.location.locate();
+    if (at) { this.located.set(true); await this.start(at, true); }
+    return at;
   }
 
   rank(): void {
@@ -144,7 +153,6 @@ export class RecoService {
     this.expired.set(!!live && liveExpired(live, new Date()));
     if (!live || this.expired()) { this.recs.set([]); return; }
     this.recs.set(recommend({ mode: this.mode(), user: this.origin(), now: new Date(), spots: this.spots(), live, sea: this.seaTiles(), travel: this.travel, light: this.light() ?? undefined }));
-    void this.writeWidget();
   }
 }
 

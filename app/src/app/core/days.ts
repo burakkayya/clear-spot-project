@@ -13,6 +13,11 @@ export function upcomingDays(dates: string[], now: Date): number[] {
   return dates.flatMap((d, i) => (d >= today ? [i] : []));
 }
 
+/** "Friday 13 August", for events days or months away. */
+export function longDay(d: Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' }).format(d);
+}
+
 /** Date + time in Istanbul, e.g. "14 Ara 12:00" — for data that may be days old. */
 export function formatStamp(d: Date, locale: string): string {
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Istanbul' }).format(d);

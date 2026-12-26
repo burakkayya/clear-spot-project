@@ -15,7 +15,7 @@ const each = (pick: (i: IndexFile | null) => City[]) => async () => {
 /** Site pages are prerendered (one static file each, rebuilt daily); app screens render in the browser. */
 export const serverRoutes: ServerRoute[] = [
   { path: '', renderMode: RenderMode.Prerender },
-  ...['place/:id', 'legal/:doc', 'point', 'search', 'saved', 'settings', 'sources'].map((path): ServerRoute => ({ path, renderMode: RenderMode.Client })),
+  ...['place/:id', 'legal/:doc', 'point', 'search', 'saved', 'sky', 'settings', 'sources'].map((path): ServerRoute => ({ path, renderMode: RenderMode.Client })),
   { path: ':lang', renderMode: RenderMode.Prerender, getPrerenderParams: async () => langs.map((lang) => ({ lang })) },
   { path: ':lang/iklim/:city', renderMode: RenderMode.Prerender, getPrerenderParams: each(citiesWithData) },
   { path: ':lang/:city/koylar', renderMode: RenderMode.Prerender, getPrerenderParams: each(coveCitiesWithData) },

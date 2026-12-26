@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 
 from clearspot.candidates import coast
-from clearspot.candidates.osm_extract import buildings, extract, roads
+from clearspot.candidates.osm_extract import Candidate, buildings, extract, roads
 from clearspot.candidates.rank import select
 
 MINI = Path(__file__).parent / "data" / "mini.osm"
@@ -92,3 +92,35 @@ def test_shade_cover_counts_trees_and_buildings_within_40_m():
     assert shade_cover(lat, lon, half_wood, tower) >= 90
     one_tree = [Point(lon, lat).buffer(4 / 111_000)]
     assert 0 < shade_cover(lat, lon, one_tree, []) < 5
+
+
+def test_only_places_mapped_with_outdoor_seating_become_terraces():
+    got = {c.name["default"]: c.kind for c in extract(MINI, ["t39_32"])["t39_32"] if c.kind in ("cafe", "restaurant", "bar")}
+    assert got == {"Güneşli Kahve": "cafe", "Bahçeli Pub": "bar"}
+
+
+def test_terraces_have_their_own_quota():
+    from clearspot.candidates.osm_extract import Candidate
+    parks = [Candidate(f"osm-w{i}", "park", {"default": f"Park {i}"}, 39.9, 32.8, 50_000.0, {}) for i in range(5)]
+    cafes = [Candidate(f"osm-n{i}", "cafe", {"default": f"Kahve {i}"}, 39.9, 32.8, 0.0, {}) for i in range(5)]
+    kept = select(parks + cafes, cap=3, terrace_cap=2)
+    assert [c.kind for c in kept].count("park") == 3 and [c.kind for c in kept].count("cafe") == 2
+
+
+def test_terrace_moves_from_the_building_to_its_street_side():
+    from clearspot.candidates.terrace import street_side
+    blds = buildings(MINI, [(39.9, 32.86)], radius_m=250)
+    rds = roads(MINI, [(39.9, 32.86)], radius_m=300)
+    lat, lon = street_side(39.90009, 32.86012, blds, rds)
+    south_of_wall = (39.90000 - lat) * 110_540
+    assert 2 <= south_of_wall <= 4 and abs(lon - 32.86012) < 1e-5
+    # already in the open: stays where it is
+    assert street_side(39.89990, 32.86012, blds, rds) == (39.89990, 32.86012)
+
+
+def test_gardens_nobody_can_enter_are_left_out():
+    def garden(i, **tags):
+        return Candidate(f"osm-w{i}", "garden", {"default": f"G{i}"}, 39.9, 32.8, 9000.0, {"leisure": "garden", **tags})
+    embassy, no, home, public = garden(1, office="diplomatic", diplomatic="embassy"), garden(2, access="no"), garden(3, **{"garden:type": "residential"}), garden(4, access="yes")
+    office = Candidate("osm-w5", "park", {"default": "Harita Dairesi Başkanlığı"}, 39.9, 32.8, 9000.0, {"leisure": "park"})
+    assert [c.id for c in select([embassy, no, home, public, office])] == ["osm-w4"]

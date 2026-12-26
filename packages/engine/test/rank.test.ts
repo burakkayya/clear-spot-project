@@ -129,3 +129,15 @@ test('newer neighbour tiles line up by their own start time', () => {
   expect(live.sun.nearest(39.5, 33.5, 0)).toBe(100);
   expect(live.sun.nearest(39.5, 32.5, 0)).toBe(77);
 });
+
+test('terraces are sun places only, and one of the first three at most', () => {
+  const live = liveData([makeLive('t39_32', NOON, () => 95)]);
+  const near = (id: string, k: number, kind: 'cafe' | 'park') => spot(id, 39.93 + k * 0.001, 32.85, { kind, shade: 80 });
+  const spots = [near('kahve1', 1, 'cafe'), near('kahve2', 2, 'cafe'), near('kahve3', 3, 'cafe'), near('park1', 4, 'park'), near('park2', 5, 'park')];
+  const top = pickBest(recommend({ mode: 'sun', user, now: new Date(NOON), live, spots }), 'sun');
+  expect(top.slice(0, 3).filter((r) => r.spot.kind === 'cafe')).toHaveLength(1);
+  expect(top).toHaveLength(5); // the others follow
+  const onlyCafes = pickBest(recommend({ mode: 'sun', user, now: new Date(NOON), live, spots: spots.slice(0, 3) }), 'sun');
+  expect(onlyCafes).toHaveLength(3);
+  expect(recommend({ mode: 'wind', user, now: new Date(NOON), live, spots }).every((r) => r.spot.kind === 'park')).toBe(true);
+});

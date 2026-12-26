@@ -32,6 +32,7 @@ log = logging.getLogger(__name__)
 ARCHIVE_DIR = __import__('pathlib').Path(__import__('os').environ.get('CLEARSPOT_ARCHIVE', '/data/archive'))
 OPER_SFC = ["tcc", "lcc", "mcc", "hcc", "2t", "10u", "10v", "tp", "ptype"]
 PL_LEVELS = [1000, 925, 850, 700]
+MODEL_HOURS = 48
 OPER_STEPS = list(range(0, 145, 3)) + list(range(150, 241, 6))
 LIVE_LAYERS: list[Callable] = []  # satellite nowcast hooks (active with EUMETSAT credentials)
 if Settings.from_env().has_eumetsat:
@@ -103,9 +104,8 @@ def _road_ice(sfc: xr.Dataset, times: pd.DatetimeIndex, lat, lon) -> np.ndarray:
     return icy(t_min, wet_mm).astype(np.uint8)
 
 
-def _hourly(sfc: xr.Dataset, start, tid: str) -> dict[str, np.ndarray]:
+def _hourly(sfc: xr.Dataset, hours: pd.DatetimeIndex, tid: str) -> dict[str, np.ndarray]:
     hl, hn = grid_coords(tid, MODEL_STEP)
-    hours = pd.DatetimeIndex([start + pd.Timedelta(hours=h) for h in range(6)])
     t2m = to_grid(to_times(sfc["2t"], hours), hl, hn).values - 273.15
     u = to_grid(to_times(sfc["10u"], hours), hl, hn).values
     v = to_grid(to_times(sfc["10v"], hours), hl, hn).values
@@ -134,7 +134,7 @@ def live_fields(tid: str, times: pd.DatetimeIndex, sfc: xr.Dataset, pl: xr.Datas
     fog = fog_top_m(tl, zl, lcc0, alt, t2m0)
     fields = {"sunProb": sun, "precipRate": rate_u8, "precipType": type_u8, "fogTopM": fog, "clearProb": clear,
               "sunProbAboveFog": sun_above, "roadIce": _road_ice(sfc, times, lat, lon)}
-    return fields, _hourly(sfc, times[0], tid)
+    return fields, _hourly(sfc, pd.DatetimeIndex([times[0] + pd.Timedelta(hours=h) for h in range(6)]), tid)
 
 
 def _layers(settings: Settings) -> dict[str, str]:
@@ -212,7 +212,11 @@ def run_model(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, 
     # tomorrow + day after: 05–14 UTC = 08–17 Istanbul, three parts of three hours
     block_dates = [d0 + timedelta(days=1), d0 + timedelta(days=2)]
     btimes = pd.DatetimeIndex([pd.Timestamp(d) + pd.Timedelta(hours=h, minutes=30) for d in block_dates for h in range(5, 14)])
-    sfc = source(run, steps_covering(run, btimes[0], btimes[-1]), ["tcc", "lcc", "mcc", "hcc", "2t"])
+    # the next two days hour by hour (values at half past), for "when is it sunny near me today?"
+    h0 = pd.Timestamp(_naive(now)).floor("h")
+    htimes = pd.DatetimeIndex([h0 + pd.Timedelta(hours=k, minutes=30) for k in range(MODEL_HOURS)])
+    # same fields as the live run, so both share the downloaded files
+    sfc = source(run, steps_covering(run, min(btimes[0], htimes[0]), max(btimes[-1], htimes[-1])), OPER_SFC)
     orog = _orography(source, run)
     days = [d0 + timedelta(days=k) for k in range(15)]
     ens = source(run, [12 + 24 * k for k in range(15)], ["tcc", "2t"], stream="enfo")
@@ -229,6 +233,10 @@ def run_model(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, 
         lat, lon = grid_coords(tid, MODEL_STEP)
         alt = _elevation(orog, lat, lon)
         blocks = _part_means(_sunprob_grid(sfc, btimes, lat, lon, alt)[0], per_part=3)
+        rain = to_grid(to_times(_precip_rate(sfc["tp"]), htimes, clamp=(0, None)), lat, lon).values
+        hours = {"start": h0.to_pydatetime().replace(tzinfo=timezone.utc), **_hourly(sfc, htimes, tid),
+                 "sunProb": _sunprob_grid(sfc, htimes, lat, lon, alt)[0],
+                 "rain": np.clip(np.rint(rain * 10), 0, 254).astype(np.uint8)}
         tcc = to_grid(_members_first(ens["tcc"]), lat, lon).values  # (number, 15, y, x) or (15, y, x)
         if tcc.ndim == 3:
             tcc = tcc[None]
@@ -251,19 +259,19 @@ def run_model(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, 
                 tmin[k] = ens_mean[k] - (np.mean(ranges, axis=0) if ranges else 8.0)
         precip = np.zeros((15, len(lat), len(lon)), np.uint8)
         if ep is not None:
-            hours = _step_hours(ep)
+            ends = _step_hours(ep)
             tp = to_grid(ep["tpg1"], lat, lon).values
             tp = tp if tp.ndim == 3 else tp[None]
             for k in range(15):
-                idx = int(np.argmin(np.abs(hours - 24 * (k + 1))))
-                if abs(hours[idx] - 24 * (k + 1)) <= 12:  # no window near this day: leave 0 rather than borrow another day
+                idx = int(np.argmin(np.abs(ends - 24 * (k + 1))))
+                if abs(ends[idx] - 24 * (k + 1)) <= 12:  # no window near this day: leave 0 rather than borrow another day
                     precip[k] = np.clip(np.rint(np.nan_to_num(tp[idx])), 0, 100).astype(np.uint8)
         tile = build_model_tile(
             tid, run, now,
             {"dates": [d.isoformat() for d in block_dates], "sunProb": blocks},
             {"dates": [d.isoformat() for d in days], "sunProb": sun_daily, "precipProb": precip,
              "tmax": np.clip(np.rint(tmax), -128, 127).astype(np.int8),
-             "tmin": np.clip(np.rint(tmin), -128, 127).astype(np.int8), "ensembleSpread": spread})
+             "tmin": np.clip(np.rint(tmin), -128, 127).astype(np.int8), "ensembleSpread": spread}, hours)
         publisher.put_json_gz(f"v1/model/{tid}.json.gz", validate("model", tile))
     update_index(publisher, {t: {"model": issued} for t in tiles}, {"ecmwf": "ok"}, now=now)
     return {t: issued for t in tiles}

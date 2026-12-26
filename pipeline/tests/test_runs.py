@@ -50,6 +50,21 @@ def test_run_model_writes_model_tile(tmp_path):
     assert decode(tile["daily"]["tmax"], np.int8).max() == 5
 
 
+def test_model_tile_carries_the_next_48_hours(tmp_path):
+    pub = LocalPublisher(tmp_path)
+    run_model(NOW, ["t39_32"], source=FakeSource(clear=True), run=RUN, publisher=pub)
+    h = read(tmp_path / "v1/model/t39_32.json.gz")["hours"]
+    assert h["start"] == "2026-12-14T09:00:00Z" and h["n"] == 48
+    sun = decode(h["sunProb"], np.uint8).reshape(48, 10, 10)
+    assert sun[0].min() >= 95  # 12:00–13:00 local
+    assert (sun[10] == 255).all()  # 22:00 local: night
+    assert sun[24].min() >= 95  # tomorrow, same hour
+    assert decode(h["t2m"], np.int8).max() == 5
+    assert decode(h["wind10"], np.uint8).max() == 12  # 3 m/s × 4
+    rain = decode(h["rain"], np.uint8)
+    assert rain.shape == (4800,) and rain.min() >= 1  # 0.5 mm per 3 h step
+
+
 def test_live_tile_carries_clear_sky_probability_for_night_mode(tmp_path):
     pub = LocalPublisher(tmp_path)
     night = datetime(2026, 12, 14, 19, 0, tzinfo=timezone.utc)

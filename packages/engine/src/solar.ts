@@ -1,4 +1,6 @@
 /** Solar position (NOAA approximation, < 0.3° error) and sunrise/sunset. */
+import { istanbulMidnight } from './time';
+
 const rad = Math.PI / 180;
 
 export function sunPosition(date: Date, lat: number, lon: number): { elevation: number; azimuth: number } {
@@ -19,14 +21,10 @@ export function sunPosition(date: Date, lat: number, lon: number): { elevation: 
 }
 
 const HORIZON = -0.833;
-const istanbulMidnightUtc = (d: Date) => {
-  const local = new Date(d.getTime() + 3 * 3_600_000);
-  return Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - 3 * 3_600_000;
-};
 
 /** Sunrise/sunset on the Istanbul calendar day containing `date` (null in polar night/day). */
 export function sunTimes(date: Date, lat: number, lon: number): { sunrise: Date | null; sunset: Date | null } {
-  const t0 = istanbulMidnightUtc(date);
+  const t0 = istanbulMidnight(date);
   const el = (t: number) => sunPosition(new Date(t), lat, lon).elevation - HORIZON;
   const find = (a: number, b: number) => {
     for (let k = 0; k < 40; k++) { const m = (a + b) / 2; if (Math.sign(el(m)) === Math.sign(el(a))) a = m; else b = m; }

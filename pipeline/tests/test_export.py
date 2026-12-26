@@ -61,7 +61,9 @@ def test_build_model_tile_matches_contract():
     blocks = {"dates": dates[:2], "sunProb": np.full((2, 3, 10, 10), 60, np.uint8)}
     daily = {"dates": dates, **{k: np.full((15, 10, 10), 50, np.uint8) for k in ("sunProb", "precipProb", "ensembleSpread")},
              "tmax": np.full((15, 10, 10), 8, np.int8), "tmin": np.full((15, 10, 10), -2, np.int8)}
-    validate("model", build_model_tile("t39_32", T0, T0, blocks, daily))
+    hours = {"start": T0, "t2m": np.full((48, 10, 10), 8, np.int8),
+             **{k: np.full((48, 10, 10), 50, np.uint8) for k in ("sunProb", "wind10", "windDir", "rain")}}
+    validate("model", build_model_tile("t39_32", T0, T0, blocks, daily, hours))
 
 
 def test_local_publisher_writes_gzip(tmp_path):

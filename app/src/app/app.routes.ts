@@ -11,6 +11,7 @@ export const routes: Routes = [
   { path: 'point', loadComponent: () => import('./features/place/place.page').then((m) => m.PlacePage) },
   { path: 'search', loadComponent: () => import('./features/search/search.page').then((m) => m.SearchPage) },
   { path: 'saved', loadComponent: () => import('./features/saved/saved.page').then((m) => m.SavedPage) },
+  { path: 'sky', loadComponent: () => import('./features/sky/sky.page').then((m) => m.SkyPage) },
   { path: 'settings', loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage) },
   { path: 'sources', loadComponent: () => import('./features/settings/sources.page').then((m) => m.SourcesPage) },
   { path: 'legal/:doc', loadComponent: () => import('./features/settings/legal.page').then((m) => m.LegalPage) },

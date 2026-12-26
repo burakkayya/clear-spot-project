@@ -1,12 +1,15 @@
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, PLATFORM_ID, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { formatLocal, nightBlocker, starWorth, type Mode, type Recommendation } from '@clearspot/engine';
+import { cityMagAt, formatLocal, nightBlocker, skyEvents, starWorth, type Mode, type Recommendation } from '@clearspot/engine';
 import { formatStamp } from '../../core/days';
 import { istanbulDate } from '../../core/istanbul';
 import { DataService } from '../../core/data.service';
 import { I18nService } from '../../core/i18n.service';
+import { LocationService } from '../../core/location.service';
 import { RecoService } from '../../core/reco.service';
+import { eventName, eventWhen, nearEvent } from '../../core/sky-events';
+import { TodayService } from '../../core/today.service';
 import { ThemeService } from '../../core/theme.service';
 import { FooterNoteComponent } from '../../shared/footer-note.component';
 import { FeedbackPromptComponent } from '../feedback/feedback-prompt.component';
@@ -14,17 +17,26 @@ import { IconComponent } from '../../shared/icon.component';
 import { MapComponent, type MapPoint } from '../map/map.component';
 import { BestCardComponent } from './best-card.component';
 import { ModeSwitchComponent } from './mode-switch.component';
+import { OfferComponent, OfferState } from '../offer/offer.component';
+import { StartComponent } from '../start/start.component';
+import { TodayComponent } from '../today/today.component';
 
 @Component({
   selector: 'cs-home',
-  imports: [RouterLink, MapComponent, ModeSwitchComponent, BestCardComponent, IconComponent, FooterNoteComponent, FeedbackPromptComponent],
+  imports: [RouterLink, MapComponent, ModeSwitchComponent, BestCardComponent, IconComponent, FooterNoteComponent, FeedbackPromptComponent, StartComponent, TodayComponent, OfferComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
+  host: { '[class.day]': "reco.state() === 'ready' && today.next().length > 0", '[class.offering]': "reco.state() === 'ready' && offer.open()" },
 })
 export class HomePage implements OnInit {
   protected readonly i18n = inject(I18nService);
   protected readonly reco = inject(RecoService);
+  protected readonly today = inject(TodayService);
+  protected readonly offer = inject(OfferState);
+  private readonly location = inject(LocationService);
+  protected readonly denied = this.location.denied;
+  protected readonly locating = signal(false);
   private readonly router = inject(Router);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   protected readonly tilesUrl = inject(DataService).url('tiles/turkey.pmtiles');
@@ -61,6 +73,16 @@ export class HomePage implements OnInit {
   protected readonly noStars = computed(() => !this.reco.hasNight() ? 'home.noNight'
     : { cloud: 'home.noStars', moon: 'home.noStarsMoon', city: 'home.noStarsCity', daylight: 'home.noStarsDay' }[nightBlocker(this.reco.recs().map((r) => r.night))]);
 
+  /** A shower, a moonless weekend or the eclipse, once it is days away. */
+  protected readonly event = computed(() => {
+    const o = this.reco.origin(), l = this.reco.light(), now = new Date();
+    this.reco.issuedAt(); // look again with every refresh
+    const mag = l ? cityMagAt(l, o.lat, o.lon) : null;
+    const e = nearEvent(skyEvents(now, o.lat, o.lon, { days: 30, cityMag: mag !== null && !Number.isNaN(mag) ? mag : undefined }), now);
+    const tx = { locale: this.i18n.locale(), t: this.t, range: (a: string | number, b: string | number) => this.i18n.range(a, b) };
+    return e && { name: this.t(eventName(e)), when: eventWhen(e, tx) };
+  });
+
   constructor() {
     // the sky over the interface carries the real cloud cover and city light at the user's place
     const themes = inject(ThemeService);
@@ -70,8 +92,15 @@ export class HomePage implements OnInit {
 
   ngOnInit(): void {
     if (!this.browser) return;
-    if (this.reco.state() === 'idle') void this.reco.start();
+    if (this.reco.state() === 'idle' || this.reco.state() === 'ask') void this.reco.start();
+    else void this.reco.follow();
     this.reco.listen();
+  }
+
+  protected async locate(): Promise<void> {
+    this.locating.set(true);
+    await this.reco.locate();
+    this.locating.set(false);
   }
 
   protected open(id: string): void {

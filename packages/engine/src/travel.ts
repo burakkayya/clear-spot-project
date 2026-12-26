@@ -24,6 +24,13 @@ export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: numb
   return 2 * 6371 * Math.asin(Math.sqrt(a));
 }
 
+const WALK_KMH = 4.5, DETOUR = 1.3;
+/** Up to this many minutes people walk instead of taking the car. */
+export const WALK_MAX_MIN = 20;
+/** On foot, from the straight line plus the usual detour of streets and paths. */
+export const walkMinutes = (lat1: number, lon1: number, lat2: number, lon2: number) =>
+  Math.round(((haversineKm(lat1, lon1, lat2, lon2) * DETOUR) / WALK_KMH) * 60);
+
 export const fallbackMinutes = (lat1: number, lon1: number, lat2: number, lon2: number) =>
   Math.round(((haversineKm(lat1, lon1, lat2, lon2) * 1.4) / 45) * 60);
 

@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from .config import PILOT_TILES
 from .tiles import turkey_tiles
 
-COMMANDS = ("live", "model", "sea", "static", "light", "travel", "climate", "terrain", "verify", "backtest", "serve-api", "schedule")
+COMMANDS = ("live", "model", "sea", "static", "light", "travel", "climate", "terrain", "verify", "backtest", "picture", "usage", "serve-api", "schedule")
 
 
 def resolve_tiles(spec: str) -> list[str]:
@@ -24,7 +24,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
     for cmd in COMMANDS:
         s = sub.add_parser(cmd)
-        if cmd not in ("serve-api", "schedule", "verify", "backtest"):
+        if cmd not in ("serve-api", "schedule", "verify", "backtest", "picture", "usage"):
             s.add_argument("--tiles", default="pilot")
         if cmd == "backtest":
             s.add_argument("--from", dest="date_from", required=True)

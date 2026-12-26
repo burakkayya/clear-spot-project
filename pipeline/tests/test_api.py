@@ -1,8 +1,10 @@
 import sqlite3
+from datetime import date
 
 from fastapi.testclient import TestClient
 
 from clearspot.api.app import create_app
+from clearspot.api.store import FeedbackStore
 
 GOOD = {"cell": "c3993_3285", "spotId": "osm-w1001", "verdict": "up", "date": "2026-12-13", "lang": "tr"}
 
@@ -60,3 +62,23 @@ def test_rate_limit_memory_forgets_quiet_clients(tmp_path, monkeypatch):
     t[0] += 61
     c.post("/v1/feedback", json=GOOD, headers={"X-Forwarded-For": "10.0.0.9"})
     assert len(app.state.rate_keys) == 1
+
+
+def test_opening_only_adds_to_a_total(tmp_path):
+    db = tmp_path / "fb.sqlite"
+    c = TestClient(create_app(db_path=db, today=lambda: date(2026, 12, 14)))
+    one = {"day": "2026-12-14", "age": 0, "platform": "android"}
+    assert [c.post("/v1/count", json=b).status_code for b in (one, one, {**one, "age": 7})] == [204] * 3
+    assert sqlite3.connect(db).execute("select * from opens order by age").fetchall() == [("2026-12-14", 0, "android", 2), ("2026-12-14", 7, "android", 1)]
+    for bad in ({**one, "day": "2026-12-01"}, {**one, "age": -1}, {**one, "platform": "tv"}, {**one, "id": "x"}, {**one, "lat": 39.9}):
+        assert c.post("/v1/count", json=bad).status_code == 422
+
+
+def test_usage_tells_who_came_back(tmp_path):
+    s = FeedbackStore(tmp_path / "fb.sqlite")
+    for day, age, n in (("2026-12-01", 0, 4), ("2026-12-02", 1, 2), ("2026-12-08", 7, 1), ("2026-12-08", 0, 3)):
+        for _ in range(n):
+            s.opened(day, age, "ios")
+    rows = {r["day"]: r for r in s.usage()}
+    assert rows["2026-12-01"] == {"day": "2026-12-01", "people": 4, "new": 4, "back1": 50, "back7": 25, "back30": None}
+    assert rows["2026-12-08"]["people"] == 4

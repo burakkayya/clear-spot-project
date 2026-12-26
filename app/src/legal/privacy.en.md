@@ -15,8 +15,14 @@
 ## One feedback question
 Your 👍/👎 answer to "Was yesterday's suggestion right?" is stored **anonymously** with the date, language and an approximately 1 km cell id. No account, name, e-mail, device id or IP address is kept. The purpose is measuring forecast accuracy (legitimate interest).
 
+## Usage count
+When the app is opened, at most once a day, our server receives three things only: the date, how many days have passed since the first opening, and the platform (web, Android, iPhone). With them the server adds one to that day's total; no name, account, device id, IP address or location is kept. The purpose is to see how many people use the app and come back. You can switch it off in Settings.
+
+## Home, work and the morning message
+The home and work places you keep stay on your phone. The best hour of the day, the morning message and the home-screen widget are computed on your phone. When you tap "Let's meet here", the place and time are inside the link you send yourself, through the app you choose; we keep no copy.
+
 ## Notifications
-Notifications are generated on your phone from the downloaded region files. While the app is closed, Android checks the region files of your saved places about once an hour; your location is not added to these requests either. No marketing notifications are sent.
+Notifications are generated on your phone from the downloaded region files. While the app is closed, Android checks the region files of your saved places, home and work about once an hour; your location is not added to these requests either. No marketing notifications are sent.
 
 ## Advertising
 There are no ads in the app at present. If ads are added this notice will be updated, and personalised ads will only be enabled with your separate consent.

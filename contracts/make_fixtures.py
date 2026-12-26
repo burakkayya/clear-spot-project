@@ -96,6 +96,16 @@ def model_ankara() -> dict:
         tmax += [8] * (n * n)
         tmin += [-3] * (n * n)
         spread += [min(100, 10 + 6 * d)] * (n * n)
+    # the next 48 hours from 09 UTC: cloudy until 10 UTC, then sunny; tomorrow sunny only 07–10 UTC
+    hs, ht, hw, hd, hr = [], [], [], [], []
+    for k in range(48):
+        day, utc = divmod(9 + k, 24)
+        sun = 255 if utc < 5 or utc > 14 else (90 if (day == 0 and utc >= 10) or (day == 1 and 7 <= utc < 10) else 15)
+        hs += [sun] * (n * n)
+        ht += [8 if 9 <= utc <= 13 else 3] * (n * n)
+        hw += [10] * (n * n)
+        hd += [22] * (n * n)
+        hr += [0] * (n * n)
     dates = [f"2026-12-{15 + d:02d}" if 15 + d <= 31 else f"2027-01-{15 + d - 31:02d}" for d in range(15)]
     return {
         "schema": 1, "tile": "t39_32", "run": "2026-12-14T00:00:00Z", "issuedAt": "2026-12-14T07:40:00Z",
@@ -105,6 +115,8 @@ def model_ankara() -> dict:
             "dates": dates, "sunProb": b64(daily_sun, "B"), "precipProb": b64(pp, "B"),
             "tmax": b64(tmax, "b"), "tmin": b64(tmin, "b"), "ensembleSpread": b64(spread, "B"),
         },
+        "hours": {"start": ISSUED, "n": 48, "sunProb": b64(hs, "B"), "t2m": b64(ht, "b"), "wind10": b64(hw, "B"),
+                  "windDir": b64(hd, "B"), "rain": b64(hr, "B")},
     }
 
 
@@ -263,7 +275,7 @@ def main() -> None:
     header, body = travel_ankara()
     files["travel.t39_32.json"] = header
     for name, obj in files.items():
-        (OUT / name).write_text(json.dumps(obj, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        (OUT / name).write_text(json.dumps(obj, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     (OUT / "travel.t39_32.bin").write_bytes(body)
     print(f"wrote {len(files) + 1} fixtures to {OUT}")
 

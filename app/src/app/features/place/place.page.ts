@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, signal, viewChild } from '@angular/core';
 import { seaSummary } from '@clearspot/engine';
 import type { SceneLive } from '../../scene/live-effects';
 import { RouterLink } from '@angular/router';
 import { I18nService } from '../../core/i18n.service';
+import { parseStamp } from '../../core/istanbul';
 import { PlaceDataService, type PlaceData } from '../../core/place-data.service';
 import { ThemeService } from '../../core/theme.service';
 import { RecoService } from '../../core/reco.service';
@@ -11,6 +12,9 @@ import { FooterNoteComponent } from '../../shared/footer-note.component';
 import { IconComponent } from '../../shared/icon.component';
 import { SceneComponent } from '../../scene/scene.component';
 import { PlaceViewComponent, type PlaceTarget } from './place-view.component';
+
+/** An hour and a half after the time in a link it is over: the page shows the present. */
+const LATE_MS = 90 * 60_000;
 
 /** /place/:id (a ranked spot) and /point?lat&lon&name (any point: search result, pin, shared link). */
 @Component({
@@ -25,7 +29,7 @@ import { PlaceViewComponent, type PlaceTarget } from './place-view.component';
       </div>
       <div class="body">
         @if (target(); as t) {
-          @if (data(); as d) { <cs-place-view [target]="t" [data]="d" [moment]="moment()" (momentChange)="look($event)" /> }
+          @if (data(); as d) { <cs-place-view [target]="t" [data]="d" [moment]="moment()" (momentChange)="look($event)" [day]="day()" [meet]="invited()" [scene]="scene()" /> }
           @else { <h1 class="name">{{ t.name }}</h1> }
         } @else if (missing()) {
           <h1 class="name">{{ i18n.t('place.notFound') }}</h1>
@@ -60,6 +64,13 @@ export class PlacePage implements OnInit {
   readonly lat = input<string>();
   readonly lon = input<string>();
   readonly name = input<string>();
+  /** `at=2026-12-27T12:40`: open the place as it will be then; with `meet=1` it is an invitation. */
+  readonly at = input<string>();
+  readonly meet = input<string>();
+  protected readonly scene = viewChild(SceneComponent);
+  /** The day the arc shows: today, or the day of the link. */
+  protected readonly day = signal<Date | null>(null);
+  protected readonly invited = signal(false);
   protected readonly target = signal<PlaceTarget | null>(null);
   protected readonly data = signal<PlaceData | null>(null);
   protected readonly missing = signal(false);
@@ -110,6 +121,9 @@ export class PlacePage implements OnInit {
     }
     if (!t) { this.missing.set(true); return; }
     this.target.set(t);
+    const at = parseStamp(this.at());
+    if (at && at.getTime() > Date.now() - LATE_MS) { this.day.set(at); this.invited.set(this.meet() === '1'); this.look(at); }
     this.data.set(await this.places.load(t.lat, t.lon, t.spot?.id));
+    if (this.moment()) this.look(this.moment()); // the sky again, now with the city's light
   }
 }

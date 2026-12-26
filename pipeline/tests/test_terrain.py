@@ -59,3 +59,26 @@ def test_dem_url():
 def test_real_dem_ankara_castle():
     s = dem.Sampler(dem.ensure_tiles(["t39_32"]))
     assert abs(float(s.height(np.array([39.9410]), np.array([32.8644]))[0]) - 980) < 40
+
+
+def test_a_tall_building_to_the_south_raises_the_horizon_there():
+    from shapely.geometry import box
+
+    from clearspot.candidates.osm_extract import Building
+    from clearspot.terrain.horizon import with_buildings
+    lat, lon = 39.9, 32.86
+    kx, ky = 111_320 * 0.7672, 110_540
+    south = Building(box(lon - 20 / kx, lat - 40 / ky, lon + 20 / kx, lat - 20 / ky), 21.2)  # 20 m away, 20 m above the eyes
+    hz = with_buildings([1.0] * 72, lat, lon, [south])
+    assert 43 <= hz[36] <= 46  # due south: 45 degrees
+    assert hz[0] == 1.0 and hz[18] == 1.0  # north and east stay open
+    assert with_buildings([1.0] * 72, lat, lon, []) == [1.0] * 72
+
+
+def test_the_building_a_place_stands_in_does_not_wall_it_up():
+    from shapely.geometry import box
+
+    from clearspot.candidates.osm_extract import Building
+    from clearspot.terrain.horizon import with_buildings
+    own = Building(box(32.8599, 39.8999, 32.8601, 39.9001), 10.0)
+    assert with_buildings([2.0] * 72, 39.9, 32.86, [own]) == [2.0] * 72

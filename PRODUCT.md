@@ -35,7 +35,11 @@ Opened on demand on a phone outdoors or at a desk: grey winter days, weekend pla
 - Coverage: all of Turkey, every feature at every point; Ankara and Muğla are the tuning/validation pilots.
 - First screen: map with nearby places colored by quality; bottom card with the best recommendation and "Go".
 - Location never leaves the phone; recommendations are computed on device from downloaded tile files.
-- Single feedback question only: "Was yesterday's suggestion right? 👍 👎". No other prompts.
+- Single feedback question only: "Was yesterday's suggestion right? 👍 👎". Besides it, two things are asked once each and never again: "Where do you spend most of your time?" at the first start, and whether to add the morning message or widget once a first place is kept.
+- Home and work (kept only on the phone) give "today's best hour" near them; at most one morning message a day at a chosen time, silent without sun unless a sky event is due.
+- Café, restaurant and bar terraces are suggested only when OpenStreetMap says they have outdoor seating, at most one among the first three places.
+- Places nobody can enter (embassies, private gardens) are never suggested.
+- Usage is known only as daily totals (opened today, days since the first start, platform); it can be switched off.
 - "Information is a forecast" appears only in the footer and terms; no measured/forecast labels, confidence warnings, or explainer boxes on screens. Confidence is shown as a plain percentage.
 - No health claims (no "treats depression", no "safe/clean sea"), no bacteria/hygiene content, no swim-safety language.
 - No ads for now (deferred). No subscriptions, no paid tier.

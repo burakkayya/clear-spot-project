@@ -289,7 +289,7 @@ Calm, full pills that press slightly.
 - **States:** press scales to 0.98, disabled is 50% opacity, focus is a 3px ink outline with a 3px offset.
 
 ### Cards / Containers
-- **Home** has none: the answer stands in the sky.
+- **Home** keeps the answer itself in the sky. Only today's best hour near home and work sits in small veils above it, at most two side by side, each a link: day and hours, place, way there.
 - **Settings, saved and prose** may group content in a veil (26px radius, 22px 20px padding), without border or shadow. Prose uses the stronger veil. Site pages remove the veil entirely.
 - **Lists** are hairline rows of at least 48px. Links in them indent 8px on hover or underline.
 
@@ -308,6 +308,15 @@ Today's true elevation curve at the place, drawn as dots: a low winter sun draws
 ### Light Ribbon
 The next five hours as 20 columns of 15 minutes. Each fills by its chance of light inside a full-height track. Use it instead of a table of percentages.
 
+### First Question
+A new user sees one question over the map, no dock and no permission box: a filled search pill, their position as the second way, and an underlined "not now". It never returns.
+
+### Sky Calendar
+Hairline rows on the live sky, each with a 44px drawing of its own event (streaks, a bitten sun, a moonless ring), the name, the night or hours in bold, and one or two plain facts. Home shows a single line only when an event is days away.
+
+### Shared Pictures
+A meeting is 1080 by 1350: day, a very large hour, the place, the arc of that day with the sun where it will stand, and the 3D place floating in that hour's sky. The daily Ankara picture uses the same sky and arc, with up to three sunny stretches and their places. Both end with the small pin and name.
+
 ### Map Discs
 Places are discs from grey (weak) to the mode's saturated colour (strong), larger for the top three, whose names are shown. Over the map, sunlight pools, cloud shade, precipitation and wind come from live data.
 
@@ -315,7 +324,7 @@ Places are discs from grey (weak) to the mode's saturated colour (strong), large
 A round low-poly model about 500m around the place, cut from its real terrain, buildings, roads, coast and greenery, and lit by the real sun or moonlight. It has no background, so it floats in the page's sky. A loading sunrise precedes it, and a plain message replaces it when 3D is unavailable.
 
 ### Android Surfaces
-The splash is the resting morning sky (#8fb6ea, #f6cfae, #ffbd7c), so opening never flashes white. The widget is a pale sky card (#f2f8fe) with an 18dp radius, a 2dp Sunlight Yellow edge, and navy text: a headline and a place.
+The splash is the resting morning sky (#8fb6ea, #f6cfae, #ffbd7c), so opening never flashes white. The widget is one row high: the noon sky gradient with a 22dp radius, a small outlined sun, and navy text: the day with its hours and a place. The iPhone widget uses the morning sky gradient with a small sun.
 
 ## Do's and Don'ts
 

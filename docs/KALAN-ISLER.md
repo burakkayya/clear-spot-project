@@ -24,6 +24,8 @@ Kod tarafında planın tüm modülleri çalışır durumda (bkz. `docs/RUNBOOK.m
 
 9. **Google Play Console** hesabı (25 $ tek sefer) ve **imza anahtarı** (`keystore`; parolası sende kalmalı). Kapalı test kanalına `app-release.aab` yükleme.
 10. **Apple Developer Program** (99 $/yıl). **iOS derlemesi Mac gerektirir**: Mac'te `cd app && npm ci && npx cap sync ios && npx cap open ios`, Xcode'da imza ve TestFlight.
+10b. **iPhone widget'ı** (Mac'te ilk derlemede): kod ve Xcode hedefi hazır (`app/ios/App/SunWidget`), ama bu bilgisayarda Mac olmadığı için hiç derlenmedi. Xcode'da `App` ve `SunWidget` hedeflerinin ikisinde de ekibini seç; `group.app.clearspot` App Group'u otomatik oluşmazsa Signing & Capabilities'ten ekle. Uygulamayı bir kez aç, ev ya da iş yeri kaydet, sonra widget'ı ana ekrana koy.
+10c. **"Burada buluşalım" bağlantıları**: alan adı alınınca `app/src/app/core/config.ts` → `siteUrl` gerçek adres olmalı (şu an telefonda `https://clearspot.example`). Bağlantının uygulama yüklü telefonda doğrudan uygulamada açılması için ayrıca Android App Links (`assetlinks.json`) ve iOS Associated Domains gerekir; onlar olmadan web'de açılır.
 11. **Firebase projesi** (isteğe bağlı): Android artık uygulama kapalıyken saatte bir kayıtlı yerleri kendisi kontrol ediyor (Background Runner). FCM yalnızca "yeni veri geldi" anında uyandırma için gerekir; `google-services.json` ister.
 12. **Gerçek cihazda test**: bildirim izni, Android widget'ı ana ekrana ekleme, başka harita uygulamasından "paylaş/aç" ile konum gönderme, uygulama kapalıyken saatlik kontrol (pil tasarrufu modunda Android bunu geciktirebilir). Yayın derlemesini `CS_DEV` olmadan al: `npx cap sync android` (geliştirme/emülatör derlemesi `CS_DEV=1 npx cap sync android`).
 
@@ -34,6 +36,9 @@ Kod tarafında planın tüm modülleri çalışır durumda (bkz. `docs/RUNBOOK.m
 15. **Şirket ve vergi** (reklam geliri başlayınca): şahıs şirketi, mali müşavir; 18–29 yaş genç girişimci istisnası uygunluğunu kontrol et.
 
 ## 5. Sonra (karar senin)
+
+15b. **Günlük Ankara görseli**: veri hattı sürekli çalışırken her sabah 06:00'dan sonra `data/pictures/` klasörüne `ankara-<tarih>.jpg` ve paylaşım metni `.txt` bırakır (elle: `scripts/cs.sh picture`). Paylaşmak sende; hiçbir hesaba bağlı değil. 120 km içinde güneş yoksa o gün görsel çıkmaz.
+15c. **Kaç kişi kullanıyor**: `scripts/cs.sh usage` gün gün kişi sayısını ve 1, 7, 30 gün sonra dönenlerin yüzdesini yazar.
 
 16. **Reklam** (senin kararınla ertelendi): AdMob/AdSense hesapları, kişiselleştirilmemiş reklam varsayılanı, rıza akışı.
 17. **Pilot kullanıcılar**: Ankara'da 100–300 beta kullanıcısı (Şubat 2027), Muğla kıyısında yaz betası.

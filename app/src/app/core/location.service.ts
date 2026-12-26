@@ -9,11 +9,17 @@ export class LocationService {
   readonly current = signal<LatLon | null>(null);
   readonly denied = signal(false);
 
+  /** Already allowed, so asking for the position raises no question. */
+  async allowed(): Promise<boolean> {
+    try { const p = await Geolocation.checkPermissions(); return p.location === 'granted' || p.coarseLocation === 'granted'; } catch { return false; }
+  }
+
   async locate(): Promise<LatLon | null> {
     try {
       const pos = await Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 });
       const p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
       this.current.set(p);
+      this.denied.set(false);
       return p;
     } catch {
       this.denied.set(true);

@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Capacitor } from '@capacitor/core';
 import { I18nService, LANG_NAMES, LANGS, type Lang } from '../../core/i18n.service';
-import { NotifyService } from '../../core/notify.service';
+import { CountService } from '../../core/count.service';
+import { morningClock, NotifyService } from '../../core/notify.service';
 import { FooterNoteComponent } from '../../shared/footer-note.component';
 import { IconComponent } from '../../shared/icon.component';
 import { LogoComponent } from '../../shared/logo.component';
@@ -29,6 +31,13 @@ const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } ca
         </label>
         <label class="toggle"><input type="checkbox" role="switch" [checked]="notify()" (change)="setNotify($any($event.target).checked)" />{{ i18n.t('settings.notify') }}</label>
         <p class="muted">{{ i18n.t('settings.notifyHint') }}</p>
+        @if (native) {
+          <label class="toggle"><input type="checkbox" role="switch" [checked]="!!notifier.morning()" (change)="setMorning($any($event.target))" />{{ i18n.t('settings.morning') }}</label>
+          @if (notifier.morning(); as m) { <label class="field clock">{{ i18n.t('settings.morningTime') }}<input type="time" [value]="m" (change)="setClock($any($event.target).value)" /></label> }
+          <p class="muted">{{ i18n.t('settings.morningHint') }}</p>
+        }
+        <label class="toggle"><input type="checkbox" role="switch" [checked]="counter.on()" (change)="counter.set($any($event.target).checked)" />{{ i18n.t('settings.count') }}</label>
+        <p class="muted">{{ i18n.t('settings.countHint') }}</p>
       </section>
       <section>
         <ul class="rows links">
@@ -61,6 +70,10 @@ export class SettingsPage {
   protected readonly notify = signal(read('cs.notify', '1') === '1');
   protected setLang(l: Lang): void { this.i18n.setLang(l); }
   protected setQuality(q: string): void { this.quality.set(q); write('cs.quality', q); }
-  private readonly notifier = inject(NotifyService);
+  protected readonly notifier = inject(NotifyService);
+  protected readonly counter = inject(CountService);
+  protected readonly native = Capacitor.isNativePlatform();
+  protected async setMorning(box: HTMLInputElement): Promise<void> { if (!(await this.notifier.setMorning(box.checked ? morningClock() : null))) box.checked = false; }
+  protected setClock(v: string): void { if (v) void this.notifier.setMorning(v); }
   protected setNotify(on: boolean): void { this.notify.set(on); write('cs.notify', on ? '1' : '0'); void this.notifier.sync(); }
 }

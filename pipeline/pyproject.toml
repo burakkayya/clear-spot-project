@@ -23,6 +23,9 @@ clearspot = "clearspot.cli:main"
 [tool.setuptools.packages.find]
 include = ["clearspot*"]
 
+[tool.setuptools.package-data]
+"clearspot.picture" = ["fonts/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["network: needs internet and real data sources"]

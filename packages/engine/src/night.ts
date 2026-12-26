@@ -7,11 +7,11 @@ const rad = Math.PI / 180;
 const sin = (d: number) => Math.sin(d * rad), cos = (d: number) => Math.cos(d * rad), asin = (v: number) => Math.asin(Math.max(-1, Math.min(1, v))) / rad;
 
 /** Altitude of a point on the sky (right ascension and declination in degrees). */
-function altitude(days: number, ra: number, dec: number, lat: number, lon: number): number {
+export function altitude(days: number, ra: number, dec: number, lat: number, lon: number): number {
   const hourAngle = 280.46062 + 360.98564737 * days + lon - ra;
   return asin(sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(hourAngle));
 }
-const daysJ2000 = (t: Date) => t.getTime() / 86_400_000 - 10_957.5;
+export const daysJ2000 = (t: Date) => t.getTime() / 86_400_000 - 10_957.5;
 
 /** Moon altitude (°) and lit share (0–1); Astronomical Almanac low-precision series, about 0.3° off. */
 export function moonAt(t: Date, lat: number, lon: number): { elevation: number; lit: number } {

@@ -1,18 +1,19 @@
-"""Monthly travel tables: 20×20 origins (0.05°) in a tile → up to 900 spots of the 3×3 neighbourhood."""
+"""Monthly travel tables: 20×20 origins (0.05°) in a tile → up to 1200 spots of the 3×3 neighbourhood."""
 from __future__ import annotations
 
 import numpy as np
 
 from ..config import TRAVEL_STEP
-from ..tiles import grid_coords, tile_bounds
+from ..tiles import grid_coords, tile_bounds, tile_id
 from . import osrm
 
-MAX_DESTS = 900
+MAX_DESTS = 1200
 UNREACHABLE = 255
 
 
 def build_travel(tid: str, spots: list[dict], base: str = osrm.DEFAULT_BASE) -> tuple[dict, bytes]:
-    dests = sorted(spots, key=lambda s: (-s.get("quality", 0), s["id"]))[:MAX_DESTS]
+    # the tile's own places first (terraces rate lower than big parks, yet they are the ones nearby)
+    dests = sorted(spots, key=lambda s: (tile_id(s["lat"], s["lon"]) != tid, -s.get("quality", 0), s["id"]))[:MAX_DESTS]
     la, lo = grid_coords(tid, TRAVEL_STEP)
     origins = [(float(a), float(b)) for a in la for b in lo]  # row-major, south → north
     mins = osrm.table(origins, [(s["lat"], s["lon"]) for s in dests], base=base)

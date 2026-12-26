@@ -21,6 +21,10 @@ DRIVABLE = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassifi
             "tertiary_link", "track"}
 BUILDING_DEFAULT_H = {"house": 6.0, "detached": 6.0, "apartments": 15.0, "residential": 12.0, "commercial": 12.0,
                       "retail": 6.0, "industrial": 9.0, "garage": 3.0, "shed": 3.0, "hut": 3.0, "mosque": 15.0}
+# places to sit outside: only those mapped with outdoor seating (a café without it is no sunny spot)
+TERRACES = {"cafe": "cafe", "ice_cream": "cafe", "restaurant": "restaurant", "bar": "bar", "pub": "bar", "biergarten": "bar"}
+TERRACE_SHOPS = ("bakery", "pastry", "coffee")
+NO_SEATING = {"", "no", "none"}
 _wkb = osmium.geom.WKBFactory()
 
 
@@ -75,12 +79,15 @@ def _kind(tags) -> str | None:
         return "beach"
     if natural == "bay":
         return "cove"
+    if tags.get("outdoor_seating", "") not in NO_SEATING:
+        return TERRACES.get(tags.get("amenity", "")) or ("cafe" if tags.get("shop") in TERRACE_SHOPS else None)
     return None
 
 
 LAYER_FILTERS = {
     "candidates": ["nwr/leisure=park,garden,beach_resort", "nwr/tourism=viewpoint,picnic_site", "n/natural=peak",
                    "nwr/natural=beach,bay"],
+    "cafes": ["nwr/amenity=cafe,restaurant,bar,pub,ice_cream,biergarten", "nwr/shop=bakery,pastry,coffee"],
     "buildings": ["wr/building"],
     "roads": ["w/highway"],
     "rivers": ["w/waterway=river,stream"],

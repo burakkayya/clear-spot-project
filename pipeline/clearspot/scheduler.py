@@ -75,6 +75,7 @@ def loop(tiles: list[str], once: bool = False, state: dict | None = None) -> Non
             log.exception("model failed")
         day = now.strftime("%Y-%m-%d")
         if now.hour >= 3 and st.get("daily") != day:
+            _safe(jobs.picture, now, tiles)
             _safe(jobs.verify, now, tiles)
             prune_caches(now)
             st["daily"] = day
