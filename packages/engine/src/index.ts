@@ -13,3 +13,6 @@ export * from './night';
 export * from './notify';
 export * from './rank';
 export * from './weather';
+export * from './day';
+export * from './eclipse';
+export * from './events';

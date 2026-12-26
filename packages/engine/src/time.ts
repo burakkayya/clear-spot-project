@@ -12,6 +12,9 @@ export function roundTo15(date: Date, dir: 'down' | 'up'): Date {
   return new Date(dir === 'down' ? Math.floor(t / q) * q : Math.ceil(t / q) * q);
 }
 
+/** UTC milliseconds of the midnight that starts the Istanbul day containing `d`. */
+export const istanbulMidnight = (d: Date) => Math.floor((d.getTime() + 3 * 3_600_000) / 86_400_000) * 86_400_000 - 3 * 3_600_000;
+
 /** Minutes since local (Istanbul) midnight. */
 export const istanbulMinutes = (date: Date) => {
   const local = new Date(date.getTime() + 3 * 3_600_000);

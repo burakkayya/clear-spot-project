@@ -2,7 +2,7 @@
 export type Lang = 'en' | 'tr' | 'ru' | 'de' | 'ar' | 'fr' | 'es' | 'it' | 'zh-Hans';
 export type LayerStatus = 'ok' | 'disabled' | 'stale';
 export type WaveClass = 'glassy' | 'calm' | 'light' | 'wavy' | 'rough';
-export type SpotKind = 'park' | 'viewpoint' | 'picnic' | 'peak' | 'garden' | 'beach' | 'cove';
+export type SpotKind = 'park' | 'viewpoint' | 'picnic' | 'peak' | 'garden' | 'beach' | 'cove' | 'cafe' | 'restaurant' | 'bar';
 export type Access = 'car' | 'walk' | 'boat';
 
 export interface Grid { lat0: number; lon0: number; dLat: number; dLon: number; nLat: number; nLon: number }
@@ -25,6 +25,8 @@ export interface ModelTile {
   schema: 1; tile: string; run: string; issuedAt: string; grid: Grid;
   blocks: { dates: string[]; parts: ['morning', 'noon', 'afternoon']; sunProb: string };
   daily: { dates: string[]; sunProb: string; precipProb: string; tmax: string; tmin: string; ensembleSpread: string };
+  /** The next two days hour by hour; hour k covers start + k h … + 1 h. Missing in older files. */
+  hours?: { start: string; n: number; sunProb: string; t2m: string; wind10: string; windDir: string; rain: string };
 }
 
 export interface SpotSea {

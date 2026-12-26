@@ -29,11 +29,12 @@ def static(args, now: datetime) -> None:
     tiles = resolve_tiles(args.tiles)
     files = prefilter(RAW_DIR / "osm" / "turkey-latest.osm.pbf", RAW_DIR / "osm" / "layers")
     cands = extract(files["candidates"], tiles)
+    terraces = extract(files["cafes"], tiles)
     pub = get_publisher(Settings.from_env())
     done = {}
     for tid in tiles:
         sampler = Sampler(ensure_tiles([tid], neighbors=True))
-        tile = build_spots_tile(tid, cands[tid], sampler, osm_files=files, now=now)
+        tile = build_spots_tile(tid, cands[tid] + terraces[tid], sampler, osm_files=files, now=now)
         pub.put_json_gz(f"v1/static/{tid}/spots.json.gz", tile)
         done[tid] = {"static": iso(now)}
         log.info("%s: %d spots", tid, len(tile["spots"]))

@@ -65,6 +65,8 @@ Every file the pipeline publishes and the app reads. The pipeline (`pipeline/cle
 | blocks | `{dates:[d1,d2], parts:["morning","noon","afternoon"], sunProb: b64u8 [2][3][nLat][nLon]}` | local windows 08–11, 11–14, 14–17 |
 | daily | `{dates:[15 dates], sunProb, precipProb: b64u8, tmax: b64i8, tmin: b64i8, ensembleSpread: b64u8}` | arrays `[15][nLat][nLon]`; spread 0–100 |
 
+| hours | `{start: iso, n: 48, sunProb: b64u8, t2m: b64i8, wind10: b64u8, windDir: b64u8, rain: b64u8}` optional | hour k covers `start + k h … + 1 h`, values at half past; arrays `[n][nLat][nLon]`; units as in the live tile's `hourly`, `sunProb` 255 = night, `rain` mm/h × 10 |
+
 ## sea tile
 
 `{schema, tile, issuedAt, hours: iso[25] (3-hourly, 72 h), spots: {[spotId]: {hs[], cls[], swellH[], windSeaH[], periodS[], dirDeg[], clarity[], foam[], clarityMeasuredAt?}}}` — every array has 25 entries aligned with `hours`. `cls` ∈ `glassy|calm|light|wavy|rough` (0–0.1, 0.1–0.3, 0.3–0.5, 0.5–1.25, >1.25 m; a boundary value belongs to the higher class). `clarity`, `foam` 0–100. `dirDeg` = wave FROM direction.
@@ -76,11 +78,11 @@ Every file the pipeline publishes and the app reads. The pipeline (`pipeline/cle
 | Spot field | Type | Notes |
 |---|---|---|
 | id | `osm-{n\|w\|r}{id}` | |
-| kind | `park\|viewpoint\|picnic\|peak\|garden\|beach\|cove` | |
+| kind | `park\|viewpoint\|picnic\|peak\|garden\|beach\|cove\|cafe\|restaurant\|bar` | the last three only when OSM maps outdoor seating; their point stands on the street side of the building |
 | name | `{default, en?, tr?, ru?, de?, ar?, fr?, es?, it?, zh?}` | from OSM `name`, `name:xx` |
 | lat, lon, ele | number | ele metres |
 | quality | 0–100 | |
-| horizon | number[72] | degrees above horizontal, bins of 5° clockwise from north (bin k covers azimuth 5k..5k+5) |
+| horizon | number[72] | degrees above horizontal, hills and buildings within 250 m, bins of 5° clockwise from north (bin k covers azimuth 5k..5k+5) |
 | shelter | number[12] | 0–100 % wind reduction, sector s covers wind FROM 30s−15..30s+15 |
 | access | `car\|walk\|boat` | |
 | accessWalkMin | number? | walk minutes from the car access point |

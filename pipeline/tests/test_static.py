@@ -24,8 +24,9 @@ class FlatLandWest:
 
 def test_prefilter_splits_layers(tmp_path):
     files = prefilter(MINI, tmp_path)
-    assert set(files) == {"candidates", "buildings", "roads", "rivers", "trees"}
+    assert set(files) == {"candidates", "cafes", "buildings", "roads", "rivers", "trees"}
     assert len(extract(files["candidates"], ["t39_32"])["t39_32"]) == 4
+    assert {c.name["default"] for c in extract(files["cafes"], ["t39_32"])["t39_32"]} == {"Güneşli Kahve", "Bahçeli Pub"}
 
 
 def test_clip_bbox(tmp_path):
@@ -45,3 +46,12 @@ def test_build_spots_tile_from_mini(tmp_path):
     assert abs(((pal["sea"]["normalDeg"] - 90 + 180) % 360) - 180) <= 25
     assert by_name["Gizli Koy"]["access"] == "boat"
     assert all(0 <= sp["shade"] <= 100 for sp in tile["spots"])
+
+
+def test_terrace_spot_sits_outside_and_its_own_building_shades_it(tmp_path):
+    files = prefilter(MINI, tmp_path)
+    cands = extract(files["cafes"], ["t39_32"])["t39_32"]
+    tile = build_spots_tile("t39_32", cands, FlatLandWest(), osm_files=files, horizon_radius_m=3000)
+    cafe = {s["name"]["default"]: s for s in tile["spots"]}["Güneşli Kahve"]
+    assert cafe["kind"] == "cafe" and cafe["lat"] < 39.90000  # south of the wall
+    assert cafe["horizon"][0] > 60 and cafe["horizon"][36] < 5  # wall behind, open street in front

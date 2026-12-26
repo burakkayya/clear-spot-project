@@ -121,6 +121,49 @@
     "ensembleSpread"
    ],
    "additionalProperties": false
+  },
+  "hours": {
+   "type": "object",
+   "properties": {
+    "start": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+    },
+    "n": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "sunProb": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+    },
+    "t2m": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+    },
+    "wind10": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+    },
+    "windDir": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+    },
+    "rain": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+    }
+   },
+   "required": [
+    "start",
+    "n",
+    "sunProb",
+    "t2m",
+    "wind10",
+    "windDir",
+    "rain"
+   ],
+   "additionalProperties": false
   }
  },
  "required": [

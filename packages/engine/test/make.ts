@@ -1,4 +1,4 @@
-import type { LightTile, LiveTile, Spot } from '../src/schema';
+import type { LightTile, LiveTile, ModelTile, Spot } from '../src/schema';
 const b64 = (arr: ArrayLike<number>, bytes: 1 | 2 = 1) => {
   const buf = Buffer.alloc(arr.length * bytes);
   for (let i = 0; i < arr.length; i++) bytes === 1 ? buf.writeUInt8(arr[i] & 255, i) : buf.writeUInt16LE(arr[i], i * 2);
@@ -23,6 +23,16 @@ export function makeLive(tile: string, validFrom: string, sun: (lat: number, lon
     hourly: { hours: 6, gridStep: 0.1, nLat: h, nLon: h, t2m: b64(new Array(6 * h * h).fill(opts.t2m ?? 12)),
       wind10: b64(new Array(6 * h * h).fill(Math.round((opts.wind ?? 2) * 4))), windDir: b64(new Array(6 * h * h).fill(0)) },
     sources: ['test'],
+  };
+}
+/** Model tile with only the hourly part filled: sun % per hour from `start` (255 = night). */
+export function makeModel(tile: string, start: string, sun: (hour: number, lat: number, lon: number) => number, opts: { n?: number; t2m?: number; wind?: number; rain?: (hour: number) => number } = {}): ModelTile {
+  const [lat0, lon0] = tile.slice(1).split('_').map(Number), n = opts.n ?? 48;
+  const each = (f: (k: number, la: number, lo: number) => number) => { const v: number[] = []; for (let k = 0; k < n; k++) for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) v.push(f(k, lat0 + (i + 0.5) * 0.1, lon0 + (j + 0.5) * 0.1)); return b64(v); };
+  return {
+    schema: 1, tile, run: start, issuedAt: start, grid: { lat0, lon0, dLat: 0.1, dLon: 0.1, nLat: 10, nLon: 10 },
+    blocks: { dates: [], parts: ['morning', 'noon', 'afternoon'], sunProb: '' }, daily: { dates: [], sunProb: '', precipProb: '', tmax: '', tmin: '', ensembleSpread: '' },
+    hours: { start, n, sunProb: each(sun), t2m: each(() => opts.t2m ?? 10), wind10: each(() => Math.round((opts.wind ?? 1) * 4)), windDir: each(() => 0), rain: each((k) => Math.round((opts.rain?.(k) ?? 0) * 10)) },
   };
 }
 /** City-light tile from a sky brightness in mag/arcsec² per place. */

@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 
 from .osm_extract import Candidate
+from .terrace import TERRACE_KINDS
 
 MIN_UNNAMED_PARK_M2 = 5000
 MAX_COVE_M2 = 3_000_000  # larger "bays" are gulfs, not swimming coves
@@ -22,8 +23,11 @@ def quality(c: Candidate) -> int:
     return int(max(0, min(100, round(score))))
 
 
-def select(cands: list[Candidate], cap: int = 400) -> list[Candidate]:
+def select(cands: list[Candidate], cap: int = 400, terrace_cap: int = 300) -> list[Candidate]:
+    """The best `cap` places plus, on their own quota, the terraces (they must not push parks out)."""
     kept = [c for c in cands if c.name.get("default") or (c.kind in ("park", "garden") and c.area_m2 >= MIN_UNNAMED_PARK_M2)]
     kept = [c for c in kept if c.name.get("default")]  # unnamed places cannot be shown to people
     kept = [c for c in kept if not (c.kind == "cove" and c.area_m2 > MAX_COVE_M2)]
-    return sorted(kept, key=lambda c: (-quality(c), c.id))[:cap]
+    kept.sort(key=lambda c: (-quality(c), c.id))
+    terraces = [c for c in kept if c.kind in TERRACE_KINDS]
+    return [c for c in kept if c.kind not in TERRACE_KINDS][:cap] + terraces[:terrace_cap]

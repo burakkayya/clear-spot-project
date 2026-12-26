@@ -35,6 +35,18 @@ def test_table_chunks_and_assembles():
 
 
 @responses.activate
+def test_the_tiles_own_places_come_before_better_rated_neighbours(monkeypatch):
+    from clearspot.routing import travel
+    monkeypatch.setattr(travel, "MAX_DESTS", 2)
+    responses.add_callback(responses.GET, re.compile(BASE + r"/table/.*"), callback=table_callback)
+    spots = [{"id": "osm-n9", "lat": 40.5, "lon": 32.8, "quality": 99, "access": "car"},
+             {"id": "osm-n1", "lat": 39.9, "lon": 32.8, "quality": 60, "access": "car"},
+             {"id": "osm-n2", "lat": 39.8, "lon": 32.7, "quality": 70, "access": "car"}]
+    header, _ = build_travel("t39_32", spots, base=BASE)
+    assert header["dests"] == ["osm-n2", "osm-n1"]
+
+
+@responses.activate
 def test_build_travel_header_and_bytes():
     responses.add_callback(responses.GET, re.compile(BASE + r"/table/.*"), callback=table_callback)
     spots = [{"id": "osm-w1", "lat": 39.9, "lon": 32.8, "quality": 90, "access": "car"},

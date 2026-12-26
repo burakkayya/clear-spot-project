@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 import tempfile
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
@@ -14,6 +15,7 @@ from ..candidates import coast
 from ..candidates.osm_extract import Candidate, buildings, clip, roads, trees
 from ..candidates.shade import RADIUS_M as SHADE_RADIUS_M, shade_cover
 from ..candidates.rank import quality, select
+from ..candidates.terrace import TERRACE_KINDS, street_side
 from ..sources import emodnet
 from ..terrain import horizon, shelter
 from ..terrain.dem import offset
@@ -21,7 +23,7 @@ from ..tiles import tile_bounds
 from .encode import iso
 from .validate import validate
 
-BUILDINGS_M = 250  # wind shelter and shade look no further
+BUILDINGS_M = 250  # wind shelter, shade and building shadows look no further
 SEA_KINDS = ("beach", "cove")
 SUBSTRATE = {"sand": "sand", "fine_gravel": "sand", "pebbles": "pebble", "pebblestone": "pebble", "gravel": "pebble",
              "shingle": "pebble", "rock": "rock", "rocks": "rock", "stone": "rock"}
@@ -45,8 +47,12 @@ def build_spots_tile(tid: str, candidates: list[Candidate], sampler, *, osm_file
         rivs = roads(clip(osm_files["rivers"], _box(tid, 0.06), Path(tmp) / "w.osm.pbf"), sea_pts, 6000, key="waterway") if sea_pts else []
     tree = STRtree([b.poly for b in blds]) if blds else None
     ttree = STRtree(tr) if tr else None
+    rtree = STRtree([r.line for r in rds]) if rds else None
     spots = []
     for c in sel:
+        if c.kind in TERRACE_KINDS:
+            la, lo = street_side(c.lat, c.lon, blds, rds, bld_tree=tree, road_tree=rtree)
+            c = replace(c, lat=la, lon=lo)
         ele = float(sampler.height(c.lat, c.lon)[0])
         if c.kind in SEA_KINDS:
             access, walk = coast.access(c.lat, c.lon, rds)
@@ -54,7 +60,7 @@ def build_spots_tile(tid: str, candidates: list[Candidate], sampler, *, osm_file
             access, walk = coast.inland_access(c.lat, c.lon, rds)  # far from roads: kept, timed on foot by the app
         spot = {
             "id": c.id, "kind": c.kind, "name": c.name, "lat": round(c.lat, 6), "lon": round(c.lon, 6), "ele": round(ele),
-            "quality": quality(c), "horizon": horizon.profile(sampler, c.lat, c.lon, ele, horizon_radius_m),
+            "quality": quality(c), "horizon": horizon.with_buildings(horizon.profile(sampler, c.lat, c.lon, ele, horizon_radius_m), c.lat, c.lon, blds, BUILDINGS_M, tree),
             "shelter": shelter.sectors(sampler, blds, c.lat, c.lon, tree=tree), "access": access,
             "shade": shade_cover(c.lat, c.lon, tr, blds, tree_tree=ttree, bld_tree=tree),
         }

@@ -3,16 +3,19 @@ import { comfortClass, feelsLike, localWind } from './comfort';
 import type { LiveData } from './live';
 import type { TiledField } from './grid';
 import { cityMagAt, nightView, skyLight, STARRY, starWorth, type NightView } from './night';
-import type { SeaTile, Spot } from './schema';
+import type { SeaTile, Spot, SpotKind } from './schema';
 import { seaSummary, type SeaSummary } from './sea';
 import { sunWindow } from './sun';
-import { fallbackMinutes, haversineKm, timeOfDayFactor, TravelTable, travelRange } from './travel';
+import { fallbackMinutes, timeOfDayFactor, TravelTable, travelRange, WALK_MAX_MIN, walkMinutes } from './travel';
 
 /** In the app's order: Güneş · Gölge · Deniz · Rüzgar · Gece. */
 export type Mode = 'sun' | 'shade' | 'sea' | 'wind' | 'night';
 export type Reach = 'car' | 'walk' | 'boat';
 export type WindRegime = 'shelter' | 'breeze';
 export const TRAVEL_WEIGHT = 0.35;
+/** Tables outside: a place for the sun, not for the stars or a breeze. They may be closed or cost something, hence the small handicap. */
+export const TERRACES: SpotKind[] = ['cafe', 'restaurant', 'bar'];
+export const TERRACE_COST = 3;
 const COMFORT_W = [0.3, 0.6, 0.85, 1.0, 0.8];
 const WAVE_W: Record<string, number> = { glassy: 1, calm: 0.95, light: 0.75, wavy: 0.45 };
 /** A pick must clear this bar before the app promises it (spec §12.3: nearest place that passes the threshold). */
@@ -21,8 +24,6 @@ export const PASS = { sunMinutes: 60, seaClarity: 60, nightClear: STARRY.clear, 
 export const HOT_FEELS = 27;
 /** Air temperature (°C) from which the wind mode looks for a breeze instead of shelter. */
 export const BREEZE_FROM_C = 24;
-const WALK_KMH = 4.5;
-const DETOUR = 1.3;
 /** Steady rain at arrival (mm/h) drops a place in every mode. */
 const RAIN_DROP_MM_H = 1;
 
@@ -36,7 +37,7 @@ export interface RecommendInput {
 export interface Recommendation {
   spot: Spot; travelMin: [number, number]; arrival: Date; score: number; sunnyMinutes: number;
   window: [Date, Date] | null; prob: number; comfortClass: number; aboveFog: boolean; sea?: SeaSummary; reasons: string[];
-  /** How the trip is made: by car, only on foot (no road route), or only by boat. */
+  /** How the trip is made: on foot when it is close (or no road leads there), by car, or only by boat. */
   reach: Reach;
   /** Feels-like in full sun at arrival is hot enough for shade to matter. */
   hot: boolean;
@@ -46,17 +47,15 @@ export interface Recommendation {
   night?: NightView;
 }
 
-function travelMinutes(input: RecommendInput, spot: Spot): { min: number; reach: Reach } {
-  const reach: Reach = spot.access === 'boat' ? 'boat' : 'car';
-  for (const t of input.travel ?? []) {
-    const m = t.minutes(input.user.lat, input.user.lon, spot.id);
-    if (m === Infinity) { // no road route: kept, timed on foot
-      const km = haversineKm(input.user.lat, input.user.lon, spot.lat, spot.lon) * DETOUR;
-      return { min: Math.round((km / WALK_KMH) * 60), reach: reach === 'boat' ? 'boat' : 'walk' };
-    }
+export function travelMinutes(from: { lat: number; lon: number }, spot: Spot, tables: TravelTable[] = []): { min: number; reach: Reach } {
+  const reach: Reach = spot.access === 'boat' ? 'boat' : 'car', onFoot = walkMinutes(from.lat, from.lon, spot.lat, spot.lon);
+  if (reach === 'car' && onFoot <= WALK_MAX_MIN) return { min: onFoot, reach: 'walk' };
+  for (const t of tables) {
+    const m = t.minutes(from.lat, from.lon, spot.id);
+    if (m === Infinity) return { min: onFoot, reach: reach === 'boat' ? 'boat' : 'walk' }; // no road route: kept, timed on foot
     if (m !== null) return { min: m, reach };
   }
-  return { min: fallbackMinutes(input.user.lat, input.user.lon, spot.lat, spot.lon) + (spot.accessWalkMin ?? 0), reach };
+  return { min: fallbackMinutes(from.lat, from.lon, spot.lat, spot.lon) + (spot.accessWalkMin ?? 0), reach };
 }
 
 export function recommend(input: RecommendInput): Recommendation[] {
@@ -71,8 +70,9 @@ export function recommend(input: RecommendInput): Recommendation[] {
   const sky = input.mode === 'night' ? Array.from({ length: live.steps }, (_, k) => skyLight(stepTime(k), input.user.lat, input.user.lon)) : [];
   const icy = input.icy ?? (live.ice ? iceOnTheWay(live, input.user) : undefined);
   for (const spot of input.spots) {
-    if (icy?.(spot)) continue;
-    const trip = travelMinutes(input, spot);
+    const terrace = TERRACES.includes(spot.kind);
+    if (icy?.(spot) || (terrace && input.mode !== 'sun')) continue;
+    const trip = travelMinutes(input.user, spot, input.travel);
     const minutes = Math.round(trip.min * (trip.reach === 'car' ? factor : 1));
     const arrival = new Date(input.now.getTime() + minutes * 60_000);
     const step = Math.max(0, Math.min(live.steps - 1, Math.round((arrival.getTime() - live.validFrom.getTime()) / (live.stepMinutes * 60_000))));
@@ -119,7 +119,7 @@ export function recommend(input: RecommendInput): Recommendation[] {
       if (night.from < arrival) night.from = arrival;
       good = stay * starWorth(night);
     } else {
-      good = sw.sunnyMinutes * COMFORT_W[cls] + (aboveFog ? 10 : 0);
+      good = sw.sunnyMinutes * COMFORT_W[cls] + (aboveFog ? 10 : 0) - (terrace ? TERRACE_COST : 0);
       if (aboveFog) reasons.push('reason.aboveFog');
       reasons.push(sw.sunnyMinutes >= stay * 0.66 ? 'reason.sunny' : sw.sunnyMinutes > 0 ? 'reason.partly' : 'reason.cloudy');
     }
@@ -143,12 +143,17 @@ export function worthIt(r: Recommendation, mode: Mode): boolean {
 
 /** Ranked recommendations that pass the mode's bar; empty means "nothing worth the trip right now". */
 export function pickBest(recs: Recommendation[], mode: Mode): Recommendation[] {
-  return recs.filter((r) => worthIt(r, mode));
+  const ok = recs.filter((r) => worthIt(r, mode)), terraces = ok.filter((r) => TERRACES.includes(r.spot.kind));
+  if (terraces.length < 2) return ok;
+  // three cafés in a row are no choice: keep the best terrace, then other places first
+  const rest = ok.filter((r) => r === terraces[0] || !TERRACES.includes(r.spot.kind));
+  const top = rest.slice(0, 3);
+  return [...top, ...ok.filter((r) => !top.includes(r))];
 }
 
 /** Road-ice check at the place and at four points along the straight line there (no routes on the device). */
 const ICE_POINTS = [0.2, 0.4, 0.6, 0.8, 1];
-function iceOnTheWay(live: LiveData, user: { lat: number; lon: number }): (spot: Spot) => boolean {
+export function iceOnTheWay(live: LiveData, user: { lat: number; lon: number }): (spot: Spot) => boolean {
   const at = (lat: number, lon: number) => live.ice!.nearest(lat, lon, 0) >= 1;
   return (s) => ICE_POINTS.some((f) => at(user.lat + (s.lat - user.lat) * f, user.lon + (s.lon - user.lon) * f));
 }
