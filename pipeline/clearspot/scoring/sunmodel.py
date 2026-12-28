@@ -1,10 +1,9 @@
 """Chance of sun from the weather model's own sunlight, cloud water and cloud cover, learned from measured direct sunlight.
 
 Cloud cover alone cannot tell a thin veil from a lid. The model also says how much light reaches the ground (`ssrd`) and how much water
-and ice hangs above (`tclw`, `tciw`); small decision trees weigh them. Trained by tools/fit_sun.py on CM SAF SARAH-3 (13 days of
-December 2026: train again when other seasons are at hand). The run takes the smaller of this and the cloud cover formula. On days left
-out of the training, "85 % or more" a day ahead at 57 airports was sunny in 94 % by CM SAF, and 92 % had no low or full cloud by the
-observers (cloud cover alone: 87 and 92 %, said more often).
+and ice hangs above (`tclw`, `tciw`); small decision trees weigh them. Trained by tools/fit_sun.py on CM SAF SARAH-3, 88 days
+from January to December 2026 (cloud layers and water known only from 20 October on). The run takes the smaller of this and the cloud
+cover formula. On days left out of the training, "85 % or more" a day ahead was sunny in 91–98 % of cases, month by month.
 """
 from __future__ import annotations
 

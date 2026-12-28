@@ -47,3 +47,10 @@ def test_a_whole_tile_is_smooth_and_the_first_step_may_lack_the_light_sum():
 
 def test_runs_without_the_light_fields_fall_back():
     assert sunmodel.available(sky()) and not sunmodel.available(sky().drop_vars("ssrd"))
+
+
+def test_the_high_sun_of_summer_is_known_too():
+    at, noon = ([39.9], [32.8]), pd.DatetimeIndex(["2026-07-15T10:00"])
+    clear = sunmodel.sun_chance(sky(day="2026-07-15", water=0.01), noon, *at).item()
+    lid = sunmodel.sun_chance(sky(low=1, middle=1, light=0.25, water=0.3, day="2026-07-15"), noon, *at).item()
+    assert clear > 0.9 and lid < 0.15

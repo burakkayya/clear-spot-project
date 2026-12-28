@@ -1,7 +1,10 @@
 """Teach scoring/sunmodel.py from measured sunlight. Run again when a new season of CM SAF files lies in data/raw/sarah.
 
-  1. in the pipeline container:  python tools/fit_sun.py collect 2026-12-14 2026-12-26   (fetches the day-ahead model runs, ~13 MB a day)
-  2. anywhere with scikit-learn: python pipeline/tools/fit_sun.py fit data/verify/sunfit.npz pipeline/clearspot/scoring/sunmodel.npz
+  1. in the pipeline container:  python tools/fit_sun.py collect 2026-10-21 2026-12-26 2   (every 2nd day; fetches the day-ahead model
+     runs, ~13 MB a day; a day already in data/verify/sunfit/ is skipped, so parts of the year can run side by side)
+  2. anywhere with scikit-learn: python pipeline/tools/fit_sun.py fit data/verify/sunfit pipeline/clearspot/scoring/sunmodel.npz
+
+ECMWF has published cloud layers and cloud water only since 20 October 2026; on earlier days those features are left empty (NaN).
 """
 import sys
 from pathlib import Path
@@ -11,7 +14,7 @@ import numpy as np
 STEPS = [18, 21, 24, 27]  # of the 12 UTC run a day earlier: 06–15 UTC
 
 
-def collect(first: str, last: str, out: str = "/data/verify/sunfit.npz") -> None:
+def collect(first: str, last: str, every: str = "1", out: str = "/data/verify/sunfit") -> None:
     from datetime import timezone
 
     import pandas as pd
@@ -21,19 +24,21 @@ def collect(first: str, last: str, out: str = "/data/verify/sunfit.npz") -> None
     from clearspot.verify.sarah import files, load_dni
 
     lat, lon = np.arange(41.975, 36, -0.15), np.arange(26.025, 44.8, 0.15)
-    xs, ys, days = [], [], []
-    for day in pd.date_range(first, last):
-        if not files(day.date()):
+    fields = ["tcc", "lcc", "mcc", "hcc", *sunmodel.FIELDS]
+    Path(out).mkdir(parents=True, exist_ok=True)
+    for day in pd.date_range(first, last, freq=f"{every}D"):
+        target = Path(out) / f"{day:%Y%m%d}.npz"
+        if target.exists() or not files(day.date()):
             continue
         run = (day - pd.Timedelta(hours=12)).to_pydatetime().replace(tzinfo=timezone.utc)
-        sfc = ecmwf.fetch(run, STEPS, ["tcc", "lcc", "mcc", "hcc", *sunmodel.FIELDS])
+        sfc = ecmwf.fetch(run, STEPS, fields)
+        for k in fields:
+            if k not in sfc:
+                sfc[k] = sfc["tcc"] * np.nan
         times = pd.date_range(day + pd.Timedelta(hours=7), periods=12, freq="30min")
-        seen = load_dni(day.date()).sel(time=times).sel(latitude=lat, longitude=lon, method="nearest").values
-        x = sunmodel.features(sfc, times, lat, lon)
-        xs.append(x); ys.append(seen >= 120); days.append(np.full(seen.shape, day.toordinal()))
-        print(day.date(), f"{(seen >= 120).mean():.2f} sunny", flush=True)
-    Path(out).parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(out, x=np.stack(xs), y=np.stack(ys), day=np.stack(days))
+        seen = load_dni(day.date()).reindex(time=times).sel(latitude=lat, longitude=lon, method="nearest").values
+        np.savez_compressed(target, x=sunmodel.features(sfc, times, lat, lon), y=np.where(np.isnan(seen), np.nan, seen >= 120).astype(np.float32), day=day.toordinal())
+        print(day.date(), f"{(seen >= 120).mean():.2f} sunny, {np.isnan(seen).mean():.2f} not measured", flush=True)
 
 
 def _learn(x, y, rng, n):
@@ -45,20 +50,29 @@ def _learn(x, y, rng, n):
 
 
 def fit(source: str, target: str) -> None:
-    z = np.load(source)
-    x, y, day = z["x"].reshape(-1, z["x"].shape[-1]), z["y"].ravel(), z["day"].ravel()
-    rng, p = np.random.default_rng(0), np.zeros(len(y))
-    for test in np.array_split(np.unique(day), max(2, len(np.unique(day)) // 2)):  # neighbouring days stay together
-        out = np.isin(day, test)
+    from datetime import date
+
+    days = [np.load(f) for f in sorted(Path(source).glob("*.npz"))]
+    x = np.concatenate([z["x"].reshape(-1, z["x"].shape[-1]) for z in days])
+    y = np.concatenate([z["y"].ravel() for z in days])
+    day = np.concatenate([np.full(z["y"].size, int(z["day"])) for z in days])
+    known = ~np.isnan(y)
+    x, y, day = x[known], y[known] > 0.5, day[known]
+    cloud = (1 - 0.87 * x[:, 0]) * (1 - 0.83 * x[:, 1]) * (1 - 0.10 * x[:, 2])  # NaN where the layers were not published yet
+    rng, p, each = np.random.default_rng(0), np.zeros(len(y)), np.unique(day)
+    blocks = np.array_split(each, max(5, len(each) // 4))  # neighbouring days stay together
+    for k in range(5):
+        out = np.isin(day, np.concatenate(blocks[k::5]))
         p[out] = _learn(x[~out], y[~out], rng, 60000).predict_proba(x[out])[:, 1]
-    old = (1 - 0.87 * x[:, 0]) * (1 - 0.83 * x[:, 1]) * (1 - 0.10 * x[:, 2])
-    for name, q in (("cloud cover only", old), ("this model", p)):
-        sure = q >= 0.8
-        print(f"{name:17s} right {((q >= .5) == y).mean():.3f}  squared error {((q - y) ** 2).mean():.3f}  said sunny (>=80 %) {sure.mean():.2f}, was sunny {y[sure].mean():.3f}")
-    for a in np.arange(0, 1, 0.1):
-        s = (p >= a) & (p < a + 0.1)
-        print(f"  said {a:.1f}-{a + .1:.1f}: {s.mean():.2f} of cases, sunny {y[s].mean():.2f}")
-    m = _learn(x, y, rng, 150000)
+    p = np.fmin(p, cloud)  # as the run does
+    month = np.array([date.fromordinal(int(d)).month for d in each])[np.searchsorted(each, day)]
+    print("days left out of the training, by month:")
+    for m in np.unique(month):
+        s = month == m
+        sure = s & (p >= 0.85)
+        print(f"  {m:2d}: {len(np.unique(day[s])):2d} days, right {((p[s] >= .5) == y[s]).mean():.3f}, squared error {((p[s] - y[s]) ** 2).mean():.3f}, "
+              f"said sunny (>=85 %) {sure.sum() / s.sum():.2f}, was sunny {y[sure].mean():.3f}")
+    m = _learn(x, y, rng, 200000)
     nodes = [t[0].nodes for t in m._predictors]
     size = max(len(n) for n in nodes)
     pad = lambda get, kind: np.stack([np.pad(get(n).astype(kind), (0, size - len(n))) for n in nodes])
@@ -66,7 +80,6 @@ def fit(source: str, target: str) -> None:
              "limit": pad(lambda n: n["num_threshold"], np.float32), "left": pad(lambda n: n["left"], np.int16), "right": pad(lambda n: n["right"], np.int16),
              "value": pad(lambda n: n["value"], np.float32)}
     np.savez_compressed(target, **trees)
-    np.savez("data/tmp/check.npz", x=x[:5000], p=m.predict_proba(x[:5000])[:, 1]) if Path("data/tmp").is_dir() else None
 
 
 if __name__ == "__main__":

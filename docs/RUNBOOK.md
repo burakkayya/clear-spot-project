@@ -27,7 +27,7 @@ docker compose --profile pipeline up -d pipeline   # long-running scheduler (liv
 | `verify` / `backtest --from --to` | yesterday's forecasts against the satellite pictures the live run keeps in `data/raw/seen/` (first hour not scored); if measured CM SAF sunlight for a day lies in `data/raw/sarah/` (`DNIin*.nc`), that is used instead → `v1/verify/metrics.json` | nightly |
 | `serve-api`, `schedule` | services | — |
 
-How sure a sun forecast is (measured on 13 days of December 2026, forecasts a day ahead, days left out of the training): any place at any half hour is right 78 % of the time (a perfect forecast for 25 km areas would reach 91 %); a place the app sends people to (`SUNNY` in `packages/engine/src/day.ts`, 85 %) was sunny 92 % of the time, 79 % on the worst day. The sun model is `scoring/sunmodel.npz`; train it again with `pipeline/tools/fit_sun.py` when CM SAF files of other seasons lie in `data/raw/sarah/`.
+How sure a sun forecast is (88 days of 2026, forecasts a day ahead, each day left out of the training it is scored on): a place the app sends people to (`SUNNY` in `packages/engine/src/day.ts`, 85 %, best spot within 60 km) was sunny in 92 % of cases in January–February, 95 % in spring, 99 % in summer, 96 % in September–October and 94 % from 21 October to 26 December. Any place at any time is right 69–96 % depending on the month (about 78 % in autumn and winter; a perfect forecast for 25 km areas would reach 91 % in December). Limits: until 19 October 2026 ECMWF published no cloud layers, so earlier months were scored without them. The sun model is `scoring/sunmodel.npz`; to train it again see the top of `pipeline/tools/fit_sun.py`.
 
 Map tiles: `infra/planetiler/build.sh` (Turkey, ~20 min, 6 GB RAM).
 
