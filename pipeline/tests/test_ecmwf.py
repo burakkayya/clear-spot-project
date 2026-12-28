@@ -91,3 +91,14 @@ def test_index_is_cached_after_first_download(tmp_path):
     ecmwf.download_step(RUN, 6, ["tcc"], cache_dir=tmp_path)
     ecmwf.download_step(RUN, 6, ["2t"], cache_dir=tmp_path)
     assert sum(1 for c in responses.calls if c.request.url.endswith(".index")) == 1
+
+
+@responses.activate
+def test_a_throttled_copy_hands_over_to_the_other_one(monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda s: None); monkeypatch.setattr(ecmwf, "_order", [ecmwf.BASE, ecmwf.MIRROR])
+    monkeypatch.setattr(ecmwf.get_with_backoff, "__kwdefaults__", {**ecmwf.get_with_backoff.__kwdefaults__, "sleep": lambda s: None})
+    for name in ("a", "b"):
+        responses.add(responses.GET, f"{ecmwf.BASE}/{name}", status=503)
+        responses.add(responses.GET, f"{ecmwf.MIRROR}/{name}", body=name.encode())
+    assert ecmwf._get(f"{ecmwf.BASE}/a") == b"a" and ecmwf._get(f"{ecmwf.BASE}/b") == b"b"
+    assert [c.request.url.startswith(ecmwf.BASE) for c in responses.calls] == [True, True, False, False]  # the second file goes straight to Google
