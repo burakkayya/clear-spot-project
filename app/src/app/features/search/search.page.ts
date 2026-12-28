@@ -28,9 +28,9 @@ import { IconComponent } from '../../shared/icon.component';
               <cs-icon name="pin" /><span><b>{{ r.name }}</b>@if (r.detail) { <small>{{ r.detail }}</small> }</span></a> }</li>
           }
         </ul>
-      } @else if (!query()) {
+      } @else if (query().length < 2) {
         @if (!role()) { <p class="say">{{ i18n.t('search.hint') }}</p> }
-      } @else if (!busy()) {
+      } @else if (!busy() && !error()) {
         <p class="say">{{ i18n.t('search.none') }}</p>
       }
     </div></main>
@@ -81,20 +81,21 @@ export class SearchPage {
   protected onInput(q: string): void {
     this.query.set(q.trim());
     if (this.timer) clearTimeout(this.timer);
+    this.ctrl?.abort(); // the answer for fewer letters is no longer wanted
+    this.ctrl = null;
+    this.busy.set(true); // from the first letter on, so an empty list never reads as "nothing found" too early
     this.timer = setTimeout(() => void this.run(q), 250);
   }
 
   private async run(q: string): Promise<void> {
-    this.ctrl?.abort();
-    this.ctrl = new AbortController();
-    this.busy.set(true);
+    const ctrl = (this.ctrl = new AbortController());
     this.error.set(false);
     try {
-      this.results.set(await this.photon.search(q, this.i18n.lang(), this.ctrl.signal));
+      this.results.set(await this.photon.search(q, this.i18n.lang(), ctrl.signal));
     } catch (e) {
       if ((e as Error).name !== 'AbortError') { this.error.set(true); this.results.set([]); }
     } finally {
-      this.busy.set(false);
+      if (this.ctrl === ctrl) this.busy.set(false);
     }
   }
 }

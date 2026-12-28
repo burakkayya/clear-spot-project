@@ -104,7 +104,7 @@ export class BestCardComponent {
   protected readonly parts = computed(() => {
     const m = this.minutes() ?? Math.round((this.rec().travelMin[0] + this.rec().travelMin[1]) / 2);
     const r = this.rec();
-    const key = { sun: 'home.sunAway', shade: 'home.shadeAway', sea: 'home.seaAway', night: 'home.nightAway',
+    const key = { sun: 'home.sunAway', shade: 'home.shadeAway', sea: r.sea?.lineKeys[0] === 'sea.clarity.clear' ? 'home.seaAway' : 'home.seaNear', night: 'home.nightAway',
       wind: r.windRegime === 'shelter' ? 'home.shelterAway' : 'home.breezeAway' }[this.mode()];
     return this.i18n.t(key, { min: '\u0000' }).split('\u0000').flatMap((x, i) => (i ? [this.i18n.num(m), x] : [x]));
   });
