@@ -27,6 +27,8 @@ docker compose --profile pipeline up -d pipeline   # long-running scheduler (liv
 | `verify` / `backtest --from --to` | yesterday's forecasts against the satellite pictures the live run keeps in `data/raw/seen/` (first hour not scored); if measured CM SAF sunlight for a day lies in `data/raw/sarah/` (`DNIin*.nc`), that is used instead → `v1/verify/metrics.json` | nightly |
 | `serve-api`, `schedule` | services | — |
 
+How sure a sun forecast is (measured on 13 days of December 2026, forecasts a day ahead, days left out of the training): any place at any half hour is right 78 % of the time (a perfect forecast for 25 km areas would reach 91 %); a place the app sends people to (`SUNNY` in `packages/engine/src/day.ts`, 85 %) was sunny 92 % of the time, 79 % on the worst day. The sun model is `scoring/sunmodel.npz`; train it again with `pipeline/tools/fit_sun.py` when CM SAF files of other seasons lie in `data/raw/sarah/`.
+
 Map tiles: `infra/planetiler/build.sh` (Turkey, ~20 min, 6 GB RAM).
 
 The scheduler runs the monthly jobs (`light`, `static`, `travel`, `climate`, `terrain`) in a side thread so live updates keep their 10-minute rhythm, retries a failed `sea` run on the next loop, and prunes the ECMWF GRIB cache (48 h) and the forecast archive (365 days) every night. Nightly `verify` pools the last 7 verified days per tile (`data/verify/daily.json`) and adds the anonymous feedback counts to `metrics.json`.

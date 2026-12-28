@@ -23,6 +23,7 @@ from .scoring.inversion import fog_top_m
 from .scoring.icing import icy
 from .scoring.precip import rate_and_type
 from .scoring.regrid import to_grid, to_times
+from .scoring import sunmodel
 from .scoring.sunprob import sun_probability, sun_share
 from .sources import ecmwf
 from .sun.clearsky import dni_clear_grid, linke_for
@@ -32,7 +33,7 @@ from .tiles import grid_coords
 log = logging.getLogger(__name__)
 
 ARCHIVE_DIR = __import__('pathlib').Path(__import__('os').environ.get('CLEARSPOT_ARCHIVE', '/data/archive'))
-OPER_SFC = ["tcc", "lcc", "mcc", "hcc", "2t", "10u", "10v", "tp", "ptype"]
+OPER_SFC = ["tcc", "lcc", "mcc", "hcc", "2t", "10u", "10v", "tp", "ptype", *sunmodel.FIELDS]
 PL_LEVELS = [1000, 925, 850, 700]
 MODEL_HOURS = 48
 OPER_STEPS = list(range(0, 145, 3)) + list(range(150, 241, 6))
@@ -91,7 +92,10 @@ def _sunprob_grid(sfc: xr.Dataset, times: pd.DatetimeIndex, lat, lon, alt) -> tu
     el, _ = solar_position_fast(times, la, lo)
     linke = linke_for(times[0], float(np.mean(lat)), float(np.mean(lon)))
     dni = dni_clear_grid(times, el, alt, linke)
-    sun = sun_probability(dni, sun_share(cl["lcc"], cl["mcc"], cl["hcc"]), el)
+    share = sun_share(cl["lcc"], cl["mcc"], cl["hcc"])
+    if sunmodel.available(sfc):  # sure only when both are: airport observers found that better than either alone
+        share = np.minimum(share, sunmodel.sun_chance(sfc, times, lat, lon))
+    sun = sun_probability(dni, share, el)
     above = sun_probability(dni, sun_share(0.0, cl["mcc"], cl["hcc"]), el)
     return sun, above
 

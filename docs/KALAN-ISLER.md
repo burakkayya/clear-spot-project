@@ -10,7 +10,7 @@ Kod tarafında planın tüm modülleri çalışır durumda (bkz. `docs/RUNBOOK.m
    - **Copernicus Marine**: koyların önündeki deniz berraklığı (100 m bulanıklık, yoksa 300 m, o da yoksa 1 km boşluksuz harita). Günde bir, `clarity` işi.
    - **Copernicus Data Space**: resmî haritanın göremediği dar koylarda Sentinel-2 ile 20 m. Giriş adı kayıt e-postasıdır (`CDSE_USER` ya da `EMAIL`).
    - **CM SAF**: 14–26 Aralık'ın ölçülmüş güneş ışığı indi ve hava modelinin güneş formülü bununla ayarlandı. **Bir daha sipariş ya da e-posta gerekmez:** gece doğrulaması artık zaten 10 dakikada bir inen uydu görüntüsünden kendiliğinden yapılır.
-3. **Mevsim ayarı (isteğe bağlı, yılda bir iki kez):** formül Aralık verisiyle ayarlandı. Yazın bir kez daha CM SAF siparişi verip `data/raw/sarah/` klasörüne koymak ve `scripts/cs.sh backtest --from … --to …` çalıştırmak, ayarın o mevsimde de tuttuğunu gösterir.
+3. **Mevsim ayarı:** güneş hesabı yalnız Aralık verisiyle öğrendi. İlkbahar, yaz ve sonbahardan örnek günlerle (ücretsiz CM SAF siparişi) yeniden öğretilmeli; komutlar `pipeline/tools/fit_sun.py` içinde.
 
 ## 2. Altyapı (Ocak 2027, kapalı betadan önce)
 

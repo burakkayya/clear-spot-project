@@ -5,6 +5,9 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
+from clearspot.scoring.sunmodel import _clear_light
+from clearspot.sun.geometry import solar_position_fast
+
 LAT = np.arange(35.5, 42.75, 0.25)
 LON = np.arange(25.25, 45.25, 0.25)
 
@@ -38,6 +41,11 @@ class FakeSource:
                 v = np.full(shape, 0.0)
             elif p == "tp":
                 v = np.cumsum(np.full(shape, 0.0005), axis=0)
+            elif p == "ssrd":  # the light that fits the clouds above
+                la, lo = np.meshgrid(LAT, LON, indexing="ij")
+                light = [_clear_light(np.sin(np.radians(solar_position_fast(pd.date_range(a, b, periods=7), la, lo)[0]))).mean(0) * (b - a).total_seconds()
+                         for a, b in zip(vt, vt[1:])]
+                v = np.cumsum([np.zeros(la.shape), *light], axis=0) * (0.97 if self.clear else 0.15)
             elif p == "ptype":
                 v = np.ones(shape)
             elif p == "z":
