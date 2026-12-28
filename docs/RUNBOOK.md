@@ -18,13 +18,16 @@ docker compose --profile pipeline up -d pipeline   # long-running scheduler (liv
 | `live` | 0–5 h sun/precip/fog/clear-sky tiles (+ FCI nowcast with keys) | 10 min |
 | `model` | tomorrow blocks + 15-day ensemble | each ECMWF run |
 | `sea` | 72 h cove waves, clarity, foam | each ECMWF run |
+| `clarity` | sea clarity measured in front of every cove: Copernicus Marine, then Sentinel-2 at 20 m → `data/raw/clarity/` (read by `sea`) | daily, beside the live loop |
 | `static` | candidate places, horizon, wind shelter, sea attributes | monthly |
 | `light` | city light: night-sky brightness from VIIRS night lights (64 MB download, once a year; all of Turkey in half a minute) | monthly |
 | `travel` | OSRM travel tables (needs `osrm`) | monthly |
 | `terrain` | terrain-RGB PMTiles for the 3D scene | monthly |
 | `climate` | ERA5 monthly sun/calm-sea + flexibility (`CLEARSPOT_CLIMATE_YEARS`) | monthly |
-| `verify` / `backtest --from --to` | SARAH-3 comparison → `v1/verify/metrics.json` | nightly |
+| `verify` / `backtest --from --to` | yesterday's forecasts against the satellite pictures the live run keeps in `data/raw/seen/` (first hour not scored); if measured CM SAF sunlight for a day lies in `data/raw/sarah/` (`DNIin*.nc`), that is used instead → `v1/verify/metrics.json` | nightly |
 | `serve-api`, `schedule` | services | — |
+
+How sure a sun forecast is (88 days of 2026, forecasts a day ahead, each day left out of the training it is scored on): a place the app sends people to (`SUNNY` in `packages/engine/src/day.ts`, 85 %, best spot within 60 km) was sunny in 92 % of cases in January–February, 95 % in spring, 99 % in summer, 96 % in September–October and 94 % from 21 October to 26 December. Any place at any time is right 69–96 % depending on the month (about 78 % in autumn and winter; a perfect forecast for 25 km areas would reach 91 % in December). Limits: until 19 October 2026 ECMWF published no cloud layers, so earlier months were scored without them. The sun model is `scoring/sunmodel.npz`; to train it again see the top of `pipeline/tools/fit_sun.py`.
 
 Map tiles: `infra/planetiler/build.sh` (Turkey, ~20 min, 6 GB RAM).
 

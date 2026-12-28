@@ -1,12 +1,13 @@
-"""ECMWF open data (CC BY 4.0) from the AWS mirror, downloaded by index byte ranges.
+"""ECMWF open data (CC BY 4.0) from its public copies on AWS and Google, downloaded by index byte ranges.
 
-`data.ecmwf.int` is not reachable from the development network, so the AWS
-`ecmwf-forecasts` bucket is used. Only the requested GRIB messages are fetched.
+AWS sometimes refuses everybody for hours ("SlowDown"); the files on Google are the same byte for byte, so the next copy is asked
+and stays first until it refuses too. Only the requested GRIB messages are fetched.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -15,10 +16,12 @@ import numpy as np
 import xarray as xr
 
 from ..config import RAW_DIR, TURKEY_BBOX
-from .http import NotFound, exists, get_with_backoff
+from .http import NotFound, SourceUnavailable, exists, get_with_backoff
 
 BASE = "https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com"
+MIRROR = "https://storage.googleapis.com/ecmwf-open-data"
 MAX_CONCURRENCY = 4
+_order = [BASE, MIRROR]
 _TYPE = {"oper": "fc", "wave": "fc", "scda": "fc", "scwv": "fc", "enfo": "ef", "waef": "ef"}
 
 
@@ -56,16 +59,40 @@ def latest_run(now: datetime, *, model: str = "ifs", stream: str = "oper", hours
     while found < lookback * 4 and t > now - timedelta(days=3):
         if t.hour in hours:
             found += 1
-            if exists(run_url(t, require_step, model=model, stream=stream) + ".index"):
+            url = run_url(t, require_step, model=model, stream=stream) + ".index"
+            if any(exists(url.replace(BASE, base)) for base in list(_order)):
                 return t
         t -= timedelta(hours=1)
     raise NotFound(f"no {model}/{stream} run with step {require_step} in the last {lookback} runs")
 
 
+def _get(url: str, headers: dict | None = None) -> bytes:
+    """`url` (on BASE) from the first copy that answers."""
+    errors: list[SourceUnavailable] = []
+    for tries in (2, 6):  # a quick look at both copies, then patience
+        for base in list(_order):
+            try:
+                return get_with_backoff(url.replace(BASE, base), headers, max_tries=tries)
+            except SourceUnavailable as exc:
+                errors.append(exc)
+                if not isinstance(exc, NotFound) and _order[0] == base:
+                    _order[:] = [b for b in _order if b != base] + [base]
+        if all(isinstance(e, NotFound) for e in errors):
+            break
+    raise errors[-1]
+
+
 def _fetch_range(url: str, entry: dict) -> bytes:
     start = int(entry["_offset"])
     end = start + int(entry["_length"]) - 1
-    return get_with_backoff(url, headers={"Range": f"bytes={start}-{end}"})
+    return _get(url, headers={"Range": f"bytes={start}-{end}"})
+
+
+def _save(path: Path, data: bytes) -> None:
+    """In one move: the live run and the side jobs share these files and must never read half of one."""
+    tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex[:8]}.tmp")
+    tmp.write_bytes(data)
+    tmp.replace(path)
 
 
 def download_step(run: datetime, step: int, params: list[str], *, model: str = "ifs", stream: str = "oper",
@@ -78,7 +105,7 @@ def download_step(run: datetime, step: int, params: list[str], *, model: str = "
     key = "-".join(sorted(params)) + ("-" + "-".join(f"{k}{'_'.join(map(str, v))}" for k, v in sorted(levels.items())) if levels else "")
     index_path = cache_dir / f"{step:03d}.index"  # published indexes never change: fetch once
     if not index_path.exists():
-        index_path.write_bytes(get_with_backoff(url + ".index"))
+        _save(index_path, _get(url + ".index"))
     entries = select(parse_index(index_path.read_text(encoding="utf-8")), params, levels)
     groups = {"sfc": [e for e in entries if e.get("levtype") != "pl"], "pl": [e for e in entries if e.get("levtype") == "pl"]}
     out: dict[str, Path] = {}
@@ -90,7 +117,7 @@ def download_step(run: datetime, step: int, params: list[str], *, model: str = "
         if not (path.exists() and path.stat().st_size == expected):
             with ThreadPoolExecutor(MAX_CONCURRENCY) as pool:
                 chunks = list(pool.map(lambda e: _fetch_range(url + ".grib2", e), group))
-            path.write_bytes(b"".join(chunks))
+            _save(path, b"".join(chunks))
         out[kind] = path
     return out
 

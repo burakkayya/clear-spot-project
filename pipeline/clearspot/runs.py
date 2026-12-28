@@ -1,16 +1,18 @@
 """Pipeline runs: live (every 10 min) and model (each ECMWF run) tiles for many 1° tiles."""
 from __future__ import annotations
 
+import json
 import logging
 import math
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from typing import Callable
 
 import numpy as np
 import pandas as pd
 import xarray as xr
 
-from .config import GRID_STEP, MODEL_STEP, NOWCAST_STEPS, STEP_MINUTES, Settings
+from .config import GRID_STEP, MODEL_STEP, NOWCAST_STEPS, RAW_DIR, STEP_MINUTES, Settings
 from .export.encode import iso
 from .export.index import update_index
 from .export.live import build_live_tile
@@ -21,7 +23,8 @@ from .scoring.inversion import fog_top_m
 from .scoring.icing import icy
 from .scoring.precip import rate_and_type
 from .scoring.regrid import to_grid, to_times
-from .scoring.sunprob import sun_probability, transmittance
+from .scoring import sunmodel
+from .scoring.sunprob import sun_probability, sun_share
 from .sources import ecmwf
 from .sun.clearsky import dni_clear_grid, linke_for
 from .sun.geometry import solar_position_fast
@@ -30,7 +33,7 @@ from .tiles import grid_coords
 log = logging.getLogger(__name__)
 
 ARCHIVE_DIR = __import__('pathlib').Path(__import__('os').environ.get('CLEARSPOT_ARCHIVE', '/data/archive'))
-OPER_SFC = ["tcc", "lcc", "mcc", "hcc", "2t", "10u", "10v", "tp", "ptype"]
+OPER_SFC = ["tcc", "lcc", "mcc", "hcc", "2t", "10u", "10v", "tp", "ptype", *sunmodel.FIELDS]
 PL_LEVELS = [1000, 925, 850, 700]
 MODEL_HOURS = 48
 OPER_STEPS = list(range(0, 145, 3)) + list(range(150, 241, 6))
@@ -85,12 +88,15 @@ def _precip_rate(tp: xr.DataArray) -> xr.DataArray:
 def _sunprob_grid(sfc: xr.Dataset, times: pd.DatetimeIndex, lat, lon, alt) -> tuple[np.ndarray, np.ndarray]:
     """Sun probability, and the same without low cloud (what a place above the fog/stratus top sees)."""
     la, lo = np.meshgrid(lat, lon, indexing="ij")
-    cl = {k: to_grid(to_times(sfc[k], times, clamp=(0, 1)), lat, lon).values for k in ("tcc", "lcc", "mcc", "hcc")}
+    cl = {k: to_grid(to_times(sfc[k], times, clamp=(0, 1)), lat, lon).values for k in ("lcc", "mcc", "hcc")}
     el, _ = solar_position_fast(times, la, lo)
     linke = linke_for(times[0], float(np.mean(lat)), float(np.mean(lon)))
     dni = dni_clear_grid(times, el, alt, linke)
-    sun = sun_probability(dni, transmittance(cl["tcc"], cl["lcc"], cl["mcc"], cl["hcc"]), el)
-    above = sun_probability(dni, transmittance(cl["tcc"], np.zeros_like(cl["lcc"]), cl["mcc"], cl["hcc"]), el)
+    share = sun_share(cl["lcc"], cl["mcc"], cl["hcc"])
+    if sunmodel.available(sfc):  # sure only when both are: airport observers found that better than either alone
+        share = np.minimum(share, sunmodel.sun_chance(sfc, times, lat, lon))
+    sun = sun_probability(dni, share, el)
+    above = sun_probability(dni, sun_share(0.0, cl["mcc"], cl["hcc"]), el)
     return sun, above
 
 
@@ -293,8 +299,60 @@ def _nearest_valid(da: xr.DataArray, lat: float, lon: float, radius: float = 0.6
     return vals[:, i, j]
 
 
+class SeaClarity:
+    """Measured clarity in front of each spot: Copernicus Marine first, Sentinel-2 at 20 m for the coves it cannot see into.
+
+    Measuring all of Turkey takes minutes to an hour, so `refresh` runs once a day beside the live loop and run_sea only reads the result.
+    """
+    KEEP_DAYS = 14.0
+    MAX_GAP = 25.0  # a bright sand bed under shallow clear water looks like mud at 20 m; then the coarser product is right
+
+    def __init__(self, settings: Settings, folder: Path | None = None, marine=None, space=None):
+        from .sources import cmems, sentinel2
+        both = settings.has_cdse and settings.has_cmems
+        self.layers = {"cmems": "ok" if settings.has_cmems else "disabled", "s2": "ok" if both else "disabled"}
+        self.folder = folder or RAW_DIR / "clarity"
+        self._marine, self._space = marine or (lambda: cmems.Marine(settings)), space or (lambda: sentinel2.DataSpace(settings) if both else None)
+
+    def read(self, tid: str, now: datetime) -> dict[str, dict]:
+        """{spot id: {score, at, source}} as last measured, without the answers that have grown old."""
+        path = self.folder / f"{tid}.json"
+        if self.layers["cmems"] != "ok" or not path.exists():
+            return {}
+        oldest = _naive(now) - pd.Timedelta(days=self.KEEP_DAYS)
+        return {k: v for k, v in json.loads(path.read_text(encoding="utf-8")).items() if pd.Timestamp(v["at"]) >= oldest}
+
+    def refresh(self, tiles: dict[str, list[dict]], now: datetime) -> dict[str, int]:
+        """tiles: {tile: its spots}. One broken tile or service costs only its own answers."""
+        done: dict[str, int] = {}
+        marine, space = self._marine(), self._space()
+        t = _naive(now)
+        for tid, spots in tiles.items():
+            at = {s["id"]: (s["lat"], s["lon"], s["sea"]["normalDeg"]) for s in spots if s.get("sea")}
+            if not at:
+                continue
+            try:
+                found = marine.measure(at, now)
+                narrow = {k: v for k, v in at.items() if k not in found or found[k].late > 0}
+                fine = space.measure(narrow, now, marine.turbidity_map) if space and narrow else {}
+            except Exception as exc:
+                log.warning("clarity %s failed: %s", tid, exc)
+                continue
+            for k, m in fine.items():
+                old = found.get(k)
+                if old is None or (m.rank(t) < old.rank(t) and abs(m.score - old.score) <= self.MAX_GAP):
+                    found[k] = m
+            self.folder.mkdir(parents=True, exist_ok=True)
+            tmp = self.folder / f"{tid}.tmp"
+            tmp.write_text(json.dumps({k: {"score": round(m.score, 1), "at": m.at.isoformat(), "source": m.source} for k, m in found.items()}), encoding="utf-8")
+            tmp.replace(self.folder / f"{tid}.json")
+            done[tid] = len(found)
+        return done
+
+
 def run_sea(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, run: datetime | None = None,
-            publisher: Publisher | None = None, settings: Settings | None = None) -> dict[str, str]:
+            publisher: Publisher | None = None, settings: Settings | None = None,
+            clear: SeaClarity | None = None) -> dict[str, str]:
     from .export.sea import build_sea_tile
     from .scoring import sea as S
     from .terrain.dem import offset
@@ -316,11 +374,13 @@ def run_sea(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, ru
     tp = met["tp"]
     issued = iso(now)
     done: dict[str, str] = {}
+    clear = clear or SeaClarity(settings)
     for tid in tiles:
         static = publisher.get_json(f"v1/static/{tid}/spots.json.gz")
         if not static:
             continue
         out: dict[str, dict] = {}
+        measured = clear.read(tid, now)
         for spot in static["spots"]:
             sea = spot.get("sea")
             if not sea:
@@ -337,6 +397,9 @@ def run_sea(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, ru
             tp_pt = to_grid(tp, [spot["lat"]], [spot["lon"]]).values[:, 0, 0]
             tp_t = np.interp(times.values.astype("int64"), pd.DatetimeIndex(tp["valid_time"].values).values.astype("int64"), tp_pt)
             rec = {k: [] for k in ("hs", "cls", "swellH", "windSeaH", "periodS", "dirDeg", "clarity", "foam")}
+            seen = measured.get(spot["id"])
+            if seen:
+                rec["clarityMeasuredAt"] = iso(pd.Timestamp(seen["at"]).to_pydatetime().replace(tzinfo=timezone.utc))
             for k in range(len(times)):
                 hs = math.hypot(S.cove_wave(float(hs_off[k]), float(mwd[k]), sea["exposure"]),
                                 S.local_wind_sea(float(speed[k]), float(wind_from[k]), sea["exposure"]))
@@ -347,11 +410,10 @@ def run_sea(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, ru
                 rec["hs"].append(round(hs, 2)); rec["cls"].append(S.wave_class(hs))
                 rec["swellH"].append(round(swell, 2)); rec["windSeaH"].append(round(wind_sea, 2))
                 rec["periodS"].append(round(float(period[k]), 1)); rec["dirDeg"].append(round(float(mwd[k])))
-                rec["clarity"].append(S.clarity(None, hs, sea["substrate"], rain72, sea["riverMouthKm"]))
+                rec["clarity"].append(S.clarity(seen["score"] if seen else None, hs, sea["substrate"], rain72, sea["riverMouthKm"]))
                 rec["foam"].append(S.foam(hs, onshore))
             out[spot["id"]] = rec
         publisher.put_json_gz(f"v1/sea/{tid}.json.gz", build_sea_tile(tid, now, hours, out))
         done[tid] = issued
-    update_index(publisher, {t: {"sea": issued} for t in done}, {"cmems": "ok" if settings.has_cmems else "disabled",
-                                                                 "s2": "ok" if settings.has_cdse else "disabled"}, now=now)
+    update_index(publisher, {t: {"sea": issued} for t in done}, clear.layers, now=now)
     return done

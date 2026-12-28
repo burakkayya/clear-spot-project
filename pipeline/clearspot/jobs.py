@@ -86,6 +86,21 @@ def sea(args, now: datetime) -> None:
     print(run_sea(now, resolve_tiles(args.tiles)))
 
 
+def clarity(args, now: datetime) -> None:
+    """Daily: how clear the sea is in front of each spot, measured from space (Copernicus Marine, Sentinel-2)."""
+    from .cli import resolve_tiles
+    from .config import Settings
+    from .publish import get_publisher
+    from .runs import SeaClarity
+
+    settings = Settings.from_env()
+    if not settings.has_cmems:
+        raise SystemExit("clarity skipped: no Copernicus Marine account")
+    pub = get_publisher(settings)
+    spots = {tid: (pub.get_json(f"v1/static/{tid}/spots.json.gz") or {}).get("spots", []) for tid in resolve_tiles(args.tiles)}
+    print(SeaClarity(settings).refresh(spots, now))
+
+
 def travel(args, now: datetime) -> None:
     """Monthly: OSRM travel tables per tile (needs the osrm service)."""
     import logging
@@ -123,7 +138,7 @@ def _verify_day(day, pub, now) -> dict:
     from .config import Settings
     from .runs import ARCHIVE_DIR
     from .sources import LayerDisabled
-    from .verify import archive, sarah
+    from .verify import archive, sarah, seen
     from .verify.compare import compare
     from .verify.metrics import write_metrics
 
@@ -141,11 +156,13 @@ def _verify_day(day, pub, now) -> dict:
         print(f"feedback unavailable: {exc}")
         fb = {}
     try:
-        sdu = sarah.load_sdu(day, Settings.from_env())
+        if sarah.files(day):  # measured sunlight, when someone ordered it for a closer look
+            by_h, by_t = compare(archive.load(ARCHIVE_DIR, day), sarah.load_dni(day, Settings.from_env()))
+        else:
+            by_h, by_t = compare(archive.load(ARCHIVE_DIR, day), seen.load(day), sunny=0.5, min_lead=seen.MIN_LEAD)
     except LayerDisabled as exc:
         print(f"verification pending: {exc}")
         return write_metrics(pub, {}, weekly.with_feedback({}, fb), now=now)
-    by_h, by_t = compare(archive.load(ARCHIVE_DIR, day), sdu)
     hist_path = OUT_DIR.parent / "verify" / "daily.json"
     hist, week = weekly.roll_week(weekly.load_history(hist_path), day, by_t)
     weekly.save_history(hist_path, hist)
@@ -153,13 +170,18 @@ def _verify_day(day, pub, now) -> dict:
 
 
 def verify(args, now: datetime) -> None:
-    """Nightly: compare forecasts issued two days ago with SARAH-3 sunshine duration."""
+    """Nightly: compare past forecasts with what the satellite saw (or with measured CM SAF sunlight, if it was ordered)."""
     from datetime import timedelta
 
-    from .config import Settings
+    from .config import OUT_DIR, Settings
     from .publish import get_publisher
+    from .verify import sarah, seen, weekly
 
-    print(_verify_day((now - timedelta(days=2)).date(), get_publisher(Settings.from_env()), now)["status"])
+    done = weekly.load_history(OUT_DIR.parent / "verify" / "daily.json")
+    late = [(now - timedelta(days=k)).date() for k in range(7, 0, -1)]
+    days = [d for d in late if d.isoformat() not in done and (sarah.files(d) or seen.files(d))] or late[-1:]
+    for day in days:
+        print(day, _verify_day(day, get_publisher(Settings.from_env()), now)["status"])
 
 
 def backtest(args, now: datetime) -> None:
