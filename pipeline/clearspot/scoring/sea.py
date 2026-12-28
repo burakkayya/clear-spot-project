@@ -42,15 +42,31 @@ def split_swell(hs: float, mwp: float, pp1d: float, wind10: float) -> tuple[floa
     return math.sqrt(max(hs ** 2 - wind_sea ** 2, 0.0)), wind_sea
 
 
+def _log_scale(v: float, knots: tuple[tuple[float, float], ...]) -> float:
+    xs, ys = zip(*knots)
+    v = min(max(v, xs[0]), xs[-1])
+    k = next(i for i in range(1, len(xs)) if v <= xs[i])
+    return ys[k - 1] + (ys[k] - ys[k - 1]) * math.log(v / xs[k - 1]) / math.log(xs[k] / xs[k - 1])
+
+
+def from_turbidity(fnu: float) -> float:
+    """0–100 from turbidity (FNU): 0.2 is a glass-clear bay, 2 a slightly milky one, 20 a river mouth after rain."""
+    return _log_scale(fnu, ((0.15, 97), (0.5, 86), (1, 74), (2, 58), (4, 40), (8, 22), (20, 5), (60, 0)))
+
+
+def from_kd490(k: float) -> float:
+    """0–100 from the attenuation of blue-green light (1/m): 0.03 lets you see some 30 m down, 0.3 about 5 m."""
+    return _log_scale(k, ((0.03, 97), (0.05, 90), (0.1, 78), (0.2, 60), (0.3, 50), (0.5, 35), (1, 15), (3, 0)))
+
+
 def clarity(measured: float | None, hs: float, substrate: str, rain72_mm: float, river_km: float, chl: float | None = None) -> int:
-    """0–100. A satellite measurement replaces the substrate prior; then sediment, runoff and algae penalties."""
-    if measured is not None:
-        return int(round(max(0, min(100, measured))))
+    """0–100. A satellite measurement replaces the substrate prior; the waves and rain of the coming days still stir it up."""
     thr = RESUSPEND_M.get(substrate, RESUSPEND_M["unknown"])
     resuspension = max(0.0, min(60.0, 60.0 * (hs - thr) / thr))
     runoff = min(30.0, rain72_mm * 0.6 * max(0.0, 1 - river_km / 5.0))
-    algae = min(20.0, (chl or 0.0) * 8)
-    return int(round(max(0.0, min(100.0, PRIOR.get(substrate, 75) - resuspension - runoff - algae))))
+    algae = min(20.0, (chl or 0.0) * 8) if measured is None else 0.0  # already in the measured light
+    base = PRIOR.get(substrate, 75) if measured is None else measured
+    return int(round(max(0.0, min(100.0, base - resuspension - runoff - algae))))
 
 
 def foam(hs: float, onshore_wind_ms: float, chl: float | None = None) -> int:

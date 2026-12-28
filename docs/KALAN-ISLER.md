@@ -5,12 +5,12 @@ Kod tarafında planın tüm modülleri çalışır durumda (bkz. `docs/RUNBOOK.m
 ## 1. Hemen (bu hafta)
 
 1. **PR'ı incele ve birleştir.** `feature/mvp` → `main`. Ekran görüntüleri ve videolar `artifacts/` altında; PR açıklamasında listeli.
-2. **Ücretsiz veri hesaplarını aç** (hepsi tıkla-kabul et; sözleşme yok). Anahtarları `.env` dosyasına yaz (`.env.example` şablon):
-   - **EUMETSAT Data Store** (eumetsat.int → Data Store → kayıt) → `EUMETSAT_KEY`, `EUMETSAT_SECRET`. Açılan: 10 dakikalık uydu bulut ölçümü, nowcast, paralaks, ince sirrus, H SAF yağış. İlk gerçek dosyada FCI koleksiyon kimliklerini ve bulut maskesi kodlarını doğrulamam gerek (kod hazır, `pipeline/clearspot/sources/eumetsat_fci.py`).
-   - **CM SAF** (wui.cmsaf.eu → kayıt) → `CMSAF_USER`, `CMSAF_PASS`; ardından SARAH-3 SDU (saatlik güneşlenme süresi) siparişi verip dosyaları `data/raw/sarah/` klasörüne koy. Açılan: gece doğrulaması, isabet karnesi, yayın kapısı (0–3 sa yanlış alarm ≤ %15), uzun dönem güneş iklimi.
-   - **Copernicus Marine** (marine.copernicus.eu → kayıt) → `CMEMS_USER`, `CMEMS_PASS`. Açılan: ölçülmüş deniz bulanıklığı/şeffaflığı (şu an dip tipi tahmini kullanılıyor).
-   - **Copernicus Data Space** (dataspace.copernicus.eu → kayıt) → `CDSE_USER`, `CDSE_PASS`. Açılan: Sentinel-2 + ACOLITE ile 10–20 m berraklık.
-3. **Geçmiş kış verisiyle geriye dönük test** (Faz 0 kapısı): SARAH-3 geldikten sonra `scripts/cs.sh backtest --from 2026-12-01 --to 2027-01-31` çalıştır; sonucu birlikte yorumlayalım.
+2. **Ücretsiz veri hesapları: bağlandı** (28 Aralık 2026, gerçek verilerle denendi):
+   - **EUMETSAT**: 10 dakikada bir gerçek bulut (maske + tepe yüksekliği + örtücülük), yalnız Türkiye'nin satırları iner (~18 MB). Bulutun yerdeki gölgesi güneşin yönüne göre hesaplanır, hareketi 0–5 saat ileri taşınır ve hava modeline karışır.
+   - **Copernicus Marine**: koyların önündeki deniz berraklığı (100 m bulanıklık, yoksa 300 m, o da yoksa 1 km boşluksuz harita). Günde bir, `clarity` işi.
+   - **Copernicus Data Space**: resmî haritanın göremediği dar koylarda Sentinel-2 ile 20 m. Giriş adı kayıt e-postasıdır (`CDSE_USER` ya da `EMAIL`).
+   - **CM SAF**: hesap açık, ilk sipariş (ORD76823, 14–26 Aralık, 30 dakikalık doğrudan güneş ışığı) hazır. **Sende:** sipariş e-postasındaki indirme adresi ve giriş bilgisi; dosyalar `data/raw/sarah/` klasörüne girince gece doğrulaması ve isabet karnesi kendiliğinden başlar. Her gün otomatik gelmesi için sitede "standing order" gerekir.
+3. **Geçmiş kış verisiyle geriye dönük test** (Faz 0 kapısı): SARAH-3 dosyaları geldikten sonra `scripts/cs.sh backtest --from 2026-12-14 --to 2026-12-26` çalıştır; sonucu birlikte yorumlayalım.
 
 ## 2. Altyapı (Ocak 2027, kapalı betadan önce)
 

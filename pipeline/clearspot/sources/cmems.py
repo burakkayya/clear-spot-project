@@ -1,20 +1,142 @@
-"""Copernicus Marine (free account) — wave and turbidity/transparency products. Gated on CMEMS_USER/PASS."""
+"""How clear the sea is, measured from space: Copernicus Marine (free account). Gated on CMEMS_USER/PASS.
+
+Three daily products, each covering the seas around Turkey in two parts (`med`: Aegean, Mediterranean and Marmara up to 36.5°E;
+`blk`: Black Sea and Marmara). Names, units and coverage were read from the live catalogue on 28 December 2026.
+"""
 from __future__ import annotations
 
+import logging
+import os
+from dataclasses import dataclass
+from datetime import datetime
+
+import numpy as np
+import pandas as pd
+
 from ..config import Settings
+from ..scoring.sea import from_kd490, from_turbidity
 from . import LayerDisabled
 
-TURBIDITY_DATASET = "cmems_obs-oc_med_bgc-transp_nrt_l3-hr-mult-100m_P1D"  # Mediterranean high-res transparency (NRT)
+log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Product:
+    name: str
+    var: str
+    offshore_m: float  # where to look: far enough from the beach that the pixel holds only water
+    radius_m: float
+    min_pixels: int
+    late_days: float   # how many days fresher a coarser product must be to win
+    days: int
+
+
+PRODUCTS = (
+    Product("cmems_obs_oc_{sea}_bgc_tur-spm-chl_nrt_l3-hr-mosaic_P1D-m", "TUR", 400, 400, 8, 0, 14),       # 100 m
+    Product("cmems_obs-oc_{sea}_bgc-transp_nrt_l3-olci-300m_P1D", "KD490", 1000, 900, 4, 3, 10),            # 300 m
+    Product("cmems_obs-oc_{sea}_bgc-transp_nrt_l4-gapfree-multi-1km_P1D-m", "KD490", 2500, 2500, 2, 6, 4),  # 1 km, no gaps
+)
+SEAS = {"med": (30.0, 46.0, 24.0, 36.5), "blk": (40.0, 48.0, 26.5, 42.0)}
+SCORE = {"TUR": from_turbidity, "KD490": from_kd490}
+
+
+@dataclass(frozen=True)
+class Measured:
+    score: float
+    at: pd.Timestamp
+    late: float
+    source: str
+
+    def rank(self, now: pd.Timestamp) -> float:
+        return (now - self.at) / pd.Timedelta(days=1) + self.late
 
 
 def available(settings: Settings) -> bool:
     return settings.has_cmems
 
 
-def fetch_clarity(tile: str, settings: Settings | None = None):
-    """Latest daily KD490/turbidity for a tile, converted to a 0–100 clarity map (needs credentials)."""
-    settings = settings or Settings.from_env()
-    if not available(settings):
-        raise LayerDisabled("Copernicus Marine credentials missing (CMEMS_USER/CMEMS_PASS)")
-    import copernicusmarine  # noqa: F401  (used once credentials exist; see docs/KALAN-ISLER.md)
-    raise LayerDisabled("CMEMS clarity ingestion is wired but not validated against real files yet")
+def offshore(lat: float, lon: float, normal_deg: float, metres: float) -> tuple[float, float]:
+    a = np.radians(normal_deg)
+    return lat + metres * np.cos(a) / 110_540, lon + metres * np.sin(a) / (111_320 * np.cos(np.radians(lat)))
+
+
+def around(values: np.ndarray, lats: np.ndarray, lons: np.ndarray, lat: float, lon: float, radius_m: float, min_pixels: int) -> float | None:
+    """Median of the measured pixels within `radius_m`; None when there are too few."""
+    dy = (lats - lat) * 110_540
+    dx = (lons - lon) * 111_320 * np.cos(np.radians(lat))
+    v = values[np.hypot(dy[:, None], dx[None, :]) <= radius_m]
+    v = v[np.isfinite(v)]
+    return float(np.median(v)) if v.size >= min_pixels else None
+
+
+class Marine:
+    """Datasets stay open for one run; each tile reads one small box from each."""
+
+    def __init__(self, settings: Settings | None = None, opener=None):
+        settings = settings or Settings.from_env()
+        if opener is None and not available(settings):
+            raise LayerDisabled("Copernicus Marine credentials missing (CMEMS_USER/CMEMS_PASS)")
+        self._opener, self._sets = opener or self._login, {}
+
+    @staticmethod
+    def _login(name: str):
+        import copernicusmarine
+        logging.getLogger("copernicusmarine").setLevel(logging.ERROR)
+        return copernicusmarine.open_dataset(dataset_id=name, username=os.environ["CMEMS_USER"], password=os.environ["CMEMS_PASS"])
+
+    def _open(self, name: str):
+        if name not in self._sets:
+            try:
+                self._sets[name] = self._opener(name)
+            except Exception as exc:  # one missing product must not cost the others
+                log.warning("marine %s: %s", name, exc)
+                self._sets[name] = None
+        return self._sets[name]
+
+    def measure(self, spots: dict[str, tuple[float, float, float]], now: datetime) -> dict[str, Measured]:
+        """{id: (lat, lon, seaward direction)} → the best recent measurement in front of each spot."""
+        t1 = pd.Timestamp(now).tz_localize(None) if pd.Timestamp(now).tz is None else pd.Timestamp(now).tz_convert("UTC").tz_localize(None)
+        best: dict[str, Measured] = {}
+        for p in PRODUCTS:
+            at = {k: offshore(*v, p.offshore_m) for k, v in spots.items()}
+            for sea, (s, n, w, e) in SEAS.items():
+                inside = {k: q for k, q in at.items() if s < q[0] < n and w < q[1] < e}
+                ds = self._open(p.name.format(sea=sea)) if inside else None
+                if ds is None:
+                    continue
+                pad = p.radius_m / 80_000
+                la, lo = zip(*inside.values())
+                try:
+                    box = ds[p.var].sortby("latitude").sel(latitude=slice(min(la) - pad, max(la) + pad), longitude=slice(min(lo) - pad, max(lo) + pad),
+                                                          time=slice(t1 - pd.Timedelta(days=p.days), t1)).load()
+                except Exception as exc:
+                    log.warning("marine %s: %s", p.name.format(sea=sea), exc)
+                    continue
+                lats, lons = box["latitude"].values, box["longitude"].values
+                for day, field in zip(box["time"].values[::-1], box.values[::-1]):  # newest first
+                    for k, q in inside.items():
+                        old = best.get(k)
+                        if old and old.source == p.name.format(sea=sea):
+                            continue
+                        v = around(field, lats, lons, *q, p.radius_m, p.min_pixels)
+                        if v is None:
+                            continue
+                        m = Measured(SCORE[p.var](v), pd.Timestamp(day), p.late_days, p.name.format(sea=sea))
+                        if old is None or m.rank(t1) < old.rank(t1):
+                            best[k] = m
+        return best
+
+    def turbidity_map(self, day: pd.Timestamp, bounds: tuple[float, float, float, float]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Every measured 100 m pixel (lat, lon, FNU) of one day inside (west, south, east, north)."""
+        none = (np.array([]),) * 3
+        sea = "blk" if bounds[3] > 41.6 and bounds[1] > 40.0 else "med"
+        ds = self._open(PRODUCTS[0].name.format(sea=sea))
+        if ds is None:
+            return none
+        box = ds["TUR"].sortby("latitude").sel(latitude=slice(bounds[1], bounds[3]), longitude=slice(bounds[0], bounds[2]),
+                                               time=slice(day.floor("D"), day.floor("D") + pd.Timedelta(hours=23)))
+        if not box.sizes["time"]:
+            return none
+        v = box.isel(time=0).load()
+        i, j = np.nonzero(np.isfinite(v.values))
+        return v["latitude"].values[i], v["longitude"].values[j], v.values[i, j]

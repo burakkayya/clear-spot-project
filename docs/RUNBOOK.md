@@ -18,12 +18,13 @@ docker compose --profile pipeline up -d pipeline   # long-running scheduler (liv
 | `live` | 0–5 h sun/precip/fog/clear-sky tiles (+ FCI nowcast with keys) | 10 min |
 | `model` | tomorrow blocks + 15-day ensemble | each ECMWF run |
 | `sea` | 72 h cove waves, clarity, foam | each ECMWF run |
+| `clarity` | sea clarity measured in front of every cove: Copernicus Marine, then Sentinel-2 at 20 m → `data/raw/clarity/` (read by `sea`) | daily, beside the live loop |
 | `static` | candidate places, horizon, wind shelter, sea attributes | monthly |
 | `light` | city light: night-sky brightness from VIIRS night lights (64 MB download, once a year; all of Turkey in half a minute) | monthly |
 | `travel` | OSRM travel tables (needs `osrm`) | monthly |
 | `terrain` | terrain-RGB PMTiles for the 3D scene | monthly |
 | `climate` | ERA5 monthly sun/calm-sea + flexibility (`CLEARSPOT_CLIMATE_YEARS`) | monthly |
-| `verify` / `backtest --from --to` | SARAH-3 comparison → `v1/verify/metrics.json` | nightly |
+| `verify` / `backtest --from --to` | comparison with SARAH-3 direct sunlight (`DNIin*.nc` in `data/raw/sarah/`) → `v1/verify/metrics.json` | nightly |
 | `serve-api`, `schedule` | services | — |
 
 Map tiles: `infra/planetiler/build.sh` (Turkey, ~20 min, 6 GB RAM).

@@ -14,6 +14,7 @@ MONTHLY_JOBS = ("light", "static", "travel", "climate", "terrain")
 KEEP_RUNS_H = 48  # ECMWF GRIB cache: ~1.5 GB per day of runs
 KEEP_ARCHIVE_DAYS = 365  # forecast archive: a full year so winter and summer can be compared
 monthly_thread: threading.Thread | None = None
+clarity_thread: threading.Thread | None = None
 
 
 def prune(now: datetime, raw_ecmwf: Path, archive: Path, keep_runs_h: int = KEEP_RUNS_H,
@@ -79,6 +80,11 @@ def loop(tiles: list[str], once: bool = False, state: dict | None = None) -> Non
             _safe(jobs.verify, now, tiles)
             prune_caches(now)
             st["daily"] = day
+        global clarity_thread
+        if st.get("clarity") != day and not (clarity_thread and clarity_thread.is_alive()):
+            clarity_thread = threading.Thread(target=_safe, args=(jobs.clarity, now, tiles), name="clarity", daemon=True)
+            clarity_thread.start()
+            st["clarity"] = day
         month = now.strftime("%Y-%m")
         global monthly_thread
         if st.get("monthly") != month and not (monthly_thread and monthly_thread.is_alive()):

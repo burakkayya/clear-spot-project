@@ -52,7 +52,7 @@ def test_sarah_needs_credentials(monkeypatch):
     for k in ("CMSAF_USER", "CMSAF_PASS"):
         monkeypatch.delenv(k, raising=False)
     with pytest.raises(LayerDisabled):
-        sarah.load_sdu(datetime(2026, 12, 12).date(), Settings.from_env())
+        sarah.load_dni(datetime(2026, 12, 12).date(), Settings.from_env())
 
 
 def test_feedback_aggregates_by_tile(tmp_path):
@@ -66,18 +66,40 @@ def test_feedback_aggregates_by_tile(tmp_path):
     assert out["t39_32"] == {"up": 2, "down": 1} and out["t36_29"] == {"up": 1, "down": 0}
 
 
-def test_compare_archive_with_sunshine_duration():
+def test_compare_archive_with_measured_sunlight():
     import pandas as pd
     import xarray as xr
     from clearspot.verify.compare import compare
     issued = pd.Timestamp("2026-12-12T09:00:00")
-    df = pd.DataFrame({"issued": issued, "tile": "t39_32", "lead_min": [0, 60, 180], "i": 3, "j": 6, "prob": [90, 80, 20]})
-    times = pd.date_range("2026-12-12T09:00", periods=4, freq="h")
-    sdu = xr.DataArray(np.full((4, 3, 3), 50.0), coords={"time": times, "latitude": [39.05, 39.07, 39.09], "longitude": [32.11, 32.13, 32.15]},
+    df = pd.DataFrame({"issued": issued, "tile": "t39_32", "lead_min": [0, 60, 180, 300], "i": 3, "j": 6, "prob": [90, 80, 80, 90]})
+    times = pd.date_range("2026-12-12T09:00", periods=8, freq="30min")  # ends 12:30: the 14:00 forecast has nothing to be compared with
+    light = np.full((8, 3, 3), 400.0); light[6:] = 119.0
+    dni = xr.DataArray(light, coords={"time": times, "latitude": [39.05, 39.07, 39.09], "longitude": [32.11, 32.13, 32.15]},
                        dims=("time", "latitude", "longitude"))
-    by_h, by_t = compare(df, sdu)
-    assert by_h["0-1"]["hitRate"] == 1.0 and by_h["3-5"]["hitRate"] == 0.0
+    by_h, by_t = compare(df, dni)
+    assert by_h["0-1"]["hitRate"] == 1.0 and by_h["3-5"] == {"hitRate": 0.0, "brier": 0.64, "falseAlarm": 1.0, "n": 1}
     assert by_t["t39_32"]["week"]["n"] == 3
+
+
+def test_sunlight_files_are_read_and_waiting_days_are_caught_up(tmp_path, monkeypatch):
+    import pandas as pd
+    import xarray as xr
+    from clearspot import config, jobs
+    monkeypatch.setenv("CMSAF_DIR", str(tmp_path)); monkeypatch.setenv("CMSAF_USER", "u"); monkeypatch.setenv("CMSAF_PASS", "p")
+    monkeypatch.setattr(config, "OUT_DIR", tmp_path / "out")
+    for d in ("20261222", "20261223"):
+        (tmp_path / "ORD1").mkdir(exist_ok=True)
+        xr.Dataset({"DNI": (("time", "lat", "lon"), np.full((48, 2, 2), 200.0))}, {"time": pd.date_range(d, periods=48, freq="30min"), "lat": [39.0, 39.05], "lon": [32.0, 32.05]}
+                   ).to_netcdf(tmp_path / f"ORD1/DNIin{d}0000004231000101MA.nc")
+    da = sarah.load_dni(datetime(2026, 12, 22).date(), Settings.from_env())
+    assert da.dims == ("time", "latitude", "longitude") and da.sizes["time"] == 48
+    seen = []
+    monkeypatch.setattr(jobs, "_verify_day", lambda day, pub, now: seen.append(day.isoformat()) or {"status": "ok"})
+    now = datetime(2026, 12, 28, 3, tzinfo=timezone.utc)
+    jobs.verify(None, now)
+    assert seen == ["2026-12-22", "2026-12-23"]
+    seen.clear(); jobs.verify(None, datetime(2027, 1, 20, tzinfo=timezone.utc))
+    assert seen == ["2027-01-18"]  # nothing delivered: the newest day still publishes the feedback
 
 
 def test_week_metric_pools_the_last_seven_days():
@@ -113,6 +135,6 @@ def test_nightly_verify_publishes_feedback_while_sarah_is_pending(tmp_path, monk
 
     def pending(*a, **k):
         raise LayerDisabled("no CM SAF account")
-    monkeypatch.setattr(sarah, "load_sdu", pending)
+    monkeypatch.setattr(sarah, "load_dni", pending)
     m = jobs._verify_day(date(2026, 12, 12), LocalPublisher(tmp_path), datetime(2026, 12, 14, 3, tzinfo=timezone.utc))
     assert m["status"] == "pending" and m["tiles"]["t39_32"]["feedback"] == {"up": 1, "down": 0}
