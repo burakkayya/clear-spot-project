@@ -9,8 +9,8 @@ Kod tarafında planın tüm modülleri çalışır durumda (bkz. `docs/RUNBOOK.m
    - **EUMETSAT**: 10 dakikada bir gerçek bulut (maske + tepe yüksekliği + örtücülük), yalnız Türkiye'nin satırları iner (~18 MB). Bulutun yerdeki gölgesi güneşin yönüne göre hesaplanır, hareketi 0–5 saat ileri taşınır ve hava modeline karışır.
    - **Copernicus Marine**: koyların önündeki deniz berraklığı (100 m bulanıklık, yoksa 300 m, o da yoksa 1 km boşluksuz harita). Günde bir, `clarity` işi.
    - **Copernicus Data Space**: resmî haritanın göremediği dar koylarda Sentinel-2 ile 20 m. Giriş adı kayıt e-postasıdır (`CDSE_USER` ya da `EMAIL`).
-   - **CM SAF**: hesap açık, ilk sipariş (ORD76823, 14–26 Aralık, 30 dakikalık doğrudan güneş ışığı) hazır. **Sende:** sipariş e-postasındaki indirme adresi ve giriş bilgisi; dosyalar `data/raw/sarah/` klasörüne girince gece doğrulaması ve isabet karnesi kendiliğinden başlar. Her gün otomatik gelmesi için sitede "standing order" gerekir.
-3. **Geçmiş kış verisiyle geriye dönük test** (Faz 0 kapısı): SARAH-3 dosyaları geldikten sonra `scripts/cs.sh backtest --from 2026-12-14 --to 2026-12-26` çalıştır; sonucu birlikte yorumlayalım.
+   - **CM SAF**: 14–26 Aralık'ın ölçülmüş güneş ışığı indi ve hava modelinin güneş formülü bununla ayarlandı. **Bir daha sipariş ya da e-posta gerekmez:** gece doğrulaması artık zaten 10 dakikada bir inen uydu görüntüsünden kendiliğinden yapılır.
+3. **Mevsim ayarı (isteğe bağlı, yılda bir iki kez):** formül Aralık verisiyle ayarlandı. Yazın bir kez daha CM SAF siparişi verip `data/raw/sarah/` klasörüne koymak ve `scripts/cs.sh backtest --from … --to …` çalıştırmak, ayarın o mevsimde de tuttuğunu gösterir.
 
 ## 2. Altyapı (Ocak 2027, kapalı betadan önce)
 

@@ -16,6 +16,7 @@ from ..sources import LayerDisabled, eumetsat_fci
 from ..sources.eumetsat_fci import LAT, LON, STEP
 from ..sun.geometry import solar_position_fast
 from ..tiles import grid_coords
+from ..verify import seen
 from . import advect, blend, shade
 
 log = logging.getLogger(__name__)
@@ -80,12 +81,24 @@ def _scans(key: pd.Timestamp):
     if key not in _runs:
         _runs.clear()
         try:
-            _runs[key] = Scans(eumetsat_fci.frames())
+            _runs[key] = scans = Scans(eumetsat_fci.frames())
+            _keep(scans.newest, scans._place)
         except Exception as exc:  # LayerDisabled included
             _runs[key] = exc
             if not isinstance(exc, LayerDisabled):
                 log.warning("FCI unavailable: %s", exc)
     return _runs[key]
+
+
+def _keep(f, place) -> None:
+    """Leave a picture of the sunlight on the ground for tonight's check of the forecasts."""
+    el, _ = solar_position_fast(pd.DatetimeIndex([f.time]), np.array([39.0]), np.array([35.0]))
+    if el[0, 0] <= 3 or np.isnan(f.opacity).mean() > 0.3:
+        return
+    try:
+        seen.keep(f.time, 1.0 - shade.shade(f, f.time, place=place))
+    except Exception as exc:  # a bonus; never costs the forecast
+        log.warning("could not keep the sunlight picture: %s", exc)
 
 
 def satellite_layer(tid: str, times: pd.DatetimeIndex, fields: dict) -> tuple[dict, list[str]]:
@@ -108,10 +121,10 @@ def satellite_layer(tid: str, times: pd.DatetimeIndex, fields: dict) -> tuple[di
             w = blend.weights(max(lead, 0.0))
             if w <= 0 or (kind != "night" and el[k, 0] <= 0):
                 continue
-            seen = 1.0 - scans.ahead(kind, when)[here]
+            sky = 1.0 - scans.ahead(kind, when)[here]
             if kind != "night":
-                seen = seen * np.clip((el[k, 0] - 1.0) / 3.0, 0.0, 1.0)  # a sun on the horizon warms nobody
-            out[k] = w * seen * 100 + (1 - w) * model[k]
+                sky = sky * np.clip((el[k, 0] - 1.0) / 3.0, 0.0, 1.0)  # a sun on the horizon warms nobody
+            out[k] = w * sky * 100 + (1 - w) * model[k]
         keep = fields[name] == 255 if kind != "night" else np.zeros_like(model, bool)
         fields[name] = np.where(keep, 255, np.clip(np.rint(out), 0, 100)).astype(np.uint8)
     return fields, ["fci-nowcast"]

@@ -1,4 +1,4 @@
-"""Match archived forecasts with SARAH-3 direct sunlight: observed sunny = at least 120 W/m² at the nearest half hour."""
+"""Match archived forecasts with what the sky did at the nearest half hour: measured direct sunlight (sunny = at least 120 W/m²) or satellite pictures."""
 from __future__ import annotations
 
 import numpy as np
@@ -13,7 +13,8 @@ from .metrics import HORIZONS, score
 MAX_APART = pd.Timedelta(minutes=16)
 
 
-def compare(df: pd.DataFrame, dni: xr.DataArray) -> tuple[dict, dict]:
+def compare(df: pd.DataFrame, dni: xr.DataArray, sunny: float = SUNNY_DNI, min_lead: int = 0) -> tuple[dict, dict]:
+    df = df[df["lead_min"] >= min_lead].reset_index(drop=True) if len(df) else df
     if df.empty:
         return {}, {}
     valid = pd.to_datetime(df["issued"]).dt.tz_localize(None) + pd.to_timedelta(df["lead_min"], unit="m")
@@ -26,7 +27,7 @@ def compare(df: pd.DataFrame, dni: xr.DataArray) -> tuple[dict, dict]:
     slot = np.asarray(dni.indexes["time"].get_indexer(valid, method="nearest"))
     light = dni.isel(time=xr.DataArray(slot, dims="p")).sel(latitude=xr.DataArray(lat, dims="p"), longitude=xr.DataArray(lon, dims="p"), method="nearest").to_numpy()
     known = np.isfinite(light) & (np.abs(dni["time"].to_numpy()[slot] - when) <= MAX_APART.to_timedelta64())  # a forecast past midnight UTC has no pair here
-    obs = light >= SUNNY_DNI
+    obs = light >= sunny
     prob = df["prob"].to_numpy() / 100.0
     day = (prob <= 1.0) & known  # 255 = night, not verified
     by_h = {}

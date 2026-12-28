@@ -23,7 +23,7 @@ from .scoring.inversion import fog_top_m
 from .scoring.icing import icy
 from .scoring.precip import rate_and_type
 from .scoring.regrid import to_grid, to_times
-from .scoring.sunprob import sun_probability, transmittance
+from .scoring.sunprob import sun_probability, sun_share
 from .sources import ecmwf
 from .sun.clearsky import dni_clear_grid, linke_for
 from .sun.geometry import solar_position_fast
@@ -87,12 +87,12 @@ def _precip_rate(tp: xr.DataArray) -> xr.DataArray:
 def _sunprob_grid(sfc: xr.Dataset, times: pd.DatetimeIndex, lat, lon, alt) -> tuple[np.ndarray, np.ndarray]:
     """Sun probability, and the same without low cloud (what a place above the fog/stratus top sees)."""
     la, lo = np.meshgrid(lat, lon, indexing="ij")
-    cl = {k: to_grid(to_times(sfc[k], times, clamp=(0, 1)), lat, lon).values for k in ("tcc", "lcc", "mcc", "hcc")}
+    cl = {k: to_grid(to_times(sfc[k], times, clamp=(0, 1)), lat, lon).values for k in ("lcc", "mcc", "hcc")}
     el, _ = solar_position_fast(times, la, lo)
     linke = linke_for(times[0], float(np.mean(lat)), float(np.mean(lon)))
     dni = dni_clear_grid(times, el, alt, linke)
-    sun = sun_probability(dni, transmittance(cl["tcc"], cl["lcc"], cl["mcc"], cl["hcc"]), el)
-    above = sun_probability(dni, transmittance(cl["tcc"], np.zeros_like(cl["lcc"]), cl["mcc"], cl["hcc"]), el)
+    sun = sun_probability(dni, sun_share(cl["lcc"], cl["mcc"], cl["hcc"]), el)
+    above = sun_probability(dni, sun_share(0.0, cl["mcc"], cl["hcc"]), el)
     return sun, above
 
 

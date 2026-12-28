@@ -3,7 +3,7 @@ import pandas as pd
 import xarray as xr
 
 from clearspot.scoring.regrid import to_grid, to_times
-from clearspot.scoring.sunprob import sun_probability, transmittance
+from clearspot.scoring.sunprob import sun_probability, sun_share
 from clearspot.sun.clearsky import dni_clear, dni_clear_grid, linke_for
 from clearspot.sun.geometry import solar_position, solar_position_fast
 
@@ -15,23 +15,25 @@ def z(v):
 
 
 def test_clear_sky_noon_is_sunny():
-    tau = transmittance(z(0), z(0), z(0), z(0))
-    assert sun_probability(z(800), tau, z(26.6))[0] >= 95
+    assert sun_probability(z(800), sun_share(z(0), z(0), z(0)), z(26.6))[0] >= 95
 
 
-def test_overcast_low_cloud_is_not_sunny():
-    tau = transmittance(z(1), z(1), z(0), z(0))
-    assert sun_probability(z(800), tau, z(26.6))[0] <= 5
+def test_full_low_or_middle_cloud_is_not_sunny_however_strong_the_sun():
+    assert sun_probability(z(950), sun_share(z(1), z(0), z(0)), z(60))[0] <= 20
+    assert sun_probability(z(950), sun_share(z(0), z(1), z(0)), z(60))[0] <= 20
+    assert sun_probability(z(800), sun_share(z(1), z(1), z(0)), z(26.6))[0] <= 5
+
+
+def test_half_a_low_deck_is_a_coin_toss():
+    assert 45 <= sun_probability(z(800), sun_share(z(0.5), z(0), z(0)), z(26.6))[0] <= 65
 
 
 def test_thin_high_cloud_lets_sun_through():
-    tau = transmittance(z(1), z(0), z(0), z(1))
-    assert sun_probability(z(800), tau, z(26.6))[0] >= 60
+    assert sun_probability(z(800), sun_share(z(0), z(0), z(1)), z(26.6))[0] >= 60
 
 
 def test_night_cell_is_255():
-    tau = transmittance(z(0), z(0), z(0), z(0))
-    out = sun_probability(z(0), tau, z(-5))
+    out = sun_probability(z(0), sun_share(z(0), z(0), z(0)), z(-5))
     assert out.dtype == np.uint8 and out[0] == 255
 
 

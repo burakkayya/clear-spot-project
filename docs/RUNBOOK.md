@@ -24,7 +24,7 @@ docker compose --profile pipeline up -d pipeline   # long-running scheduler (liv
 | `travel` | OSRM travel tables (needs `osrm`) | monthly |
 | `terrain` | terrain-RGB PMTiles for the 3D scene | monthly |
 | `climate` | ERA5 monthly sun/calm-sea + flexibility (`CLEARSPOT_CLIMATE_YEARS`) | monthly |
-| `verify` / `backtest --from --to` | comparison with SARAH-3 direct sunlight (`DNIin*.nc` in `data/raw/sarah/`) → `v1/verify/metrics.json` | nightly |
+| `verify` / `backtest --from --to` | yesterday's forecasts against the satellite pictures the live run keeps in `data/raw/seen/` (first hour not scored); if measured CM SAF sunlight for a day lies in `data/raw/sarah/` (`DNIin*.nc`), that is used instead → `v1/verify/metrics.json` | nightly |
 | `serve-api`, `schedule` | services | — |
 
 Map tiles: `infra/planetiler/build.sh` (Turkey, ~20 min, 6 GB RAM).
