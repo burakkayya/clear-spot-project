@@ -29,7 +29,8 @@ def test_both_scales_agree_on_clear_and_murky_water():
 
 def test_waves_and_rain_still_stir_up_measured_water():
     assert sea.clarity(95, 0.1, "sand", 0, 9) == 95
-    assert sea.clarity(95, 1.0, "sand", 0, 9) <= 40 and sea.clarity(95, 0.1, "sand", 60, 0.5) < 80
+    # 2,733 looks at Muğla's coves up to three days later: rough water costs about 10 points 400 m off the beach, heavy rain up to 15
+    assert sea.clarity(95, 1.0, "sand", 0, 9) == 85 and 80 <= sea.clarity(95, 0.1, "sand", 60, 0.0) < 85
 
 
 def opener(turbid_days, kd=0.05):
@@ -54,6 +55,12 @@ def test_marine_takes_the_newest_fine_look_and_falls_back_to_the_gap_free_map():
     assert m.score == pytest.approx(sea.from_turbidity(0.2), abs=0.1) and "tur-spm" in m.source and m.at == pd.Timestamp("2026-12-27")
     old = Marine(opener=opener({10: 9.0})).measure(BAY, NOW)["bay"]
     assert "gapfree" in old.source and old.score == pytest.approx(90, abs=0.5)
+
+
+def test_one_odd_look_does_not_decide():
+    m = Marine(opener=opener({1: 9.0, 2: 0.2, 3: 0.2, 4: 0.2, 5: 0.2, 6: 9.0, 7: 9.0, 8: 9.0})).measure(BAY, NOW)["bay"]
+    assert m.score == pytest.approx(sea.from_turbidity(0.2), abs=0.1)  # the middle one of the last five
+    assert m.at == pd.Timestamp("2026-12-27")
 
 
 def test_marine_survives_a_missing_product():
