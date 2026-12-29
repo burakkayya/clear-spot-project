@@ -191,12 +191,12 @@ def _at(z, lat, lon, hours):
                          "wind_from": np.degrees(np.arctan2(-u, -v)) % 360, "rain": met(z["tp"]) * 1000, "far": far})
 
 
-def _cove(f: dict, exposure) -> float:
+def _cove(f: dict, exposure, table: dict | None = None) -> float:
     """As run_sea does it."""
     from clearspot.scoring import sea as S
     known = not np.isnan(f.get("finer", np.nan))
     hs, shelter = (S.offshore_wave(f["finer"], "med"), S.SHELTER_FINE_M) if known else (S.offshore_wave(f["hs"]), S.SHELTER_M)
-    return max(S.cove_wave(hs, f["from"], exposure, shelter), S.local_wind_sea(f["wind"], f["wind_from"], exposure))
+    return S.wave_in_cove(hs, f["from"], f["wind"], f["wind_from"], exposure, shelter, table)
 
 
 def score() -> None:
@@ -255,7 +255,7 @@ def score() -> None:
                     if i >= len(t) or t[i] != day or j == 0 or now - t[j - 1] > np.timedelta64(14, "D"):
                         continue
                     last = v[max(0, j - LOOKS):j]
-                    known, hs = float(np.median(last)) if len(last) > 2 else float(last[-1]), _cove(x, s["sea"]["exposure"])
+                    known, hs = float(np.median(last)) if len(last) > 2 else float(last[-1]), _cove(x, s["sea"]["exposure"], S.cove_tables().get(s["id"]))
                     rows.append((S.clarity(known, hs, s["sea"]["substrate"], x["rain"], s["sea"]["riverMouthKm"]), v[i], hs))
     c = pd.DataFrame(rows, columns=["said", "was", "hs"])
     for name, x in (("clarity", c), ("  waves over 30 cm", c[c.hs > 0.3]), ("  waves over 60 cm", c[c.hs > 0.6])):

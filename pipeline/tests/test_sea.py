@@ -151,3 +151,22 @@ def test_the_finer_model_already_sees_land_a_few_kilometres_away():
     assert sea.cove_wave(1.0, 180, ring) == pytest.approx(0.6)
     assert sea.cove_wave(1.0, 180, ring, sea.SHELTER_FINE_M) == pytest.approx(1.0)
     assert sea.cove_wave(1.0, 180, [1] * 8, sea.SHELTER_FINE_M) == pytest.approx(0.5)  # a cove 500 m wide
+
+
+def test_a_cove_with_a_table_takes_the_waves_swan_lets_in():
+    south_only = {"share": [0.0] * 7 + [0.5, 0.8, 0.4] + [0.0] * 6, "fetch": [200] * 16}
+    wave = lambda from_deg, shelter=sea.SHELTER_FINE_M, exposure=[100] * 8: sea.wave_in_cove(1.0, from_deg, 0.0, 0.0, exposure, shelter, south_only)
+    assert wave(180) == pytest.approx(0.8) and wave(0) == 0.0
+    assert wave(191.25) == pytest.approx(0.6)  # half way between two directions
+    assert wave(359.9) == wave(360.0) == 0.0
+    assert wave(180, sea.SHELTER_M, [1] * 8) == pytest.approx(0.1)  # the coarse model does not know the hills around the bay
+    assert sea.wave_in_cove(0.0, 0.0, 10.0, 0.0, [100] * 8, sea.SHELTER_FINE_M, south_only) == pytest.approx(0.0016 * 10 * (200 / 9.81) ** 0.5)
+    assert sea.wave_in_cove(0.05, 0.0, 10.0, 0.0, [100] * 8, sea.SHELTER_FINE_M, south_only) == pytest.approx(0.05)  # never rougher than the open sea
+    assert sea.wave_in_cove(1.0, 180, 10.0, 0.0, [100] * 8, sea.SHELTER_FINE_M, south_only) == pytest.approx((0.8 ** 2 + 0.0723 ** 2) ** 0.5, abs=1e-3)
+    assert sea.wave_in_cove(1.0, 180, 0.0, 0.0, [100] * 8, sea.SHELTER_FINE_M) == pytest.approx(1.0)  # no table: the shelter rule
+
+
+def test_the_tables_are_whole():
+    for spot, t in sea.cove_tables().items():
+        assert len(t["share"]) == len(t["fetch"]) == 16, spot
+        assert all(0 <= x <= 1.5 for x in t["share"]) and all(0 <= x <= 50_000 for x in t["fetch"]), spot

@@ -42,6 +42,6 @@ Kod tarafında planın tüm modülleri çalışır durumda (bkz. `docs/RUNBOOK.m
 
 16. **Reklam** (senin kararınla ertelendi): AdMob/AdSense hesapları, kişiselleştirilmemiş reklam varsayılanı, rıza akışı.
 17. **Pilot kullanıcılar**: Ankara'da 100–300 beta kullanıcısı (Şubat 2027), Muğla kıyısında yaz betası.
-18. **Doğruluk yatırımları**: 3–5 gökyüzü kamerası (Raspberry Pi), en çok önerilen noktalar için OpenFOAM CFD rüzgar tabloları, koylar için SWAN dalga tabloları (kod bu tabloları doğrudan alacak şekilde hazır).
+18. **Doğruluk yatırımları**: 3–5 gökyüzü kamerası (Raspberry Pi), en çok önerilen noktalar için OpenFOAM CFD rüzgar tabloları, koyların içine birkaç ucuz dalga ölçer (SWAN tabloları Muğla için hazır, ama koy içinde doğrulayacak ölçüm yok).
 19. **Sürüm yükseltme**: makinedeki Node 22.21 → 24 olursa Angular 22 ve Capacitor 9'a geçebiliriz (şu an Angular 21 + Capacitor 7).
 20. **impeccable**: tasarım denetim kancası kuruldu (`.claude/settings.local.json`). Claude Code'u bu klasörde yeniden açınca etkin olur.

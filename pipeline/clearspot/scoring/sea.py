@@ -1,7 +1,10 @@
 """Sea at a cove: wave class (WMO-based), swell/wind-sea split, clarity score, foam."""
 from __future__ import annotations
 
+import json
 import math
+from functools import lru_cache
+from pathlib import Path
 
 CLASSES = ((0.1, "glassy"), (0.3, "calm"), (0.5, "light"), (1.25, "wavy"))  # a boundary value belongs to the higher class
 PRIOR = {"sand": 70, "pebble": 85, "rock": 90, "unknown": 75}
@@ -39,15 +42,44 @@ def cove_wave(hs_off: float, dir_from_deg: float, exposure8: list[int], shelter_
     return hs_off * sum(b * o for b, o in zip(beside, let_in)) / sum(beside)
 
 
+@lru_cache(maxsize=1)
+def cove_tables() -> dict[str, dict]:
+    """What SWAN worked out for each cove, once (tools/swan_coves.py): the `share` of the model's wave off the coast that reaches the swimmers and the metres
+    of water (`fetch`) wind has there, both for 16 directions from north clockwise. Coves without a table fall back to the shelter rule."""
+    path = Path(__file__).with_name("coves.json")
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def from_table(row: list[float], dir_from_deg: float) -> float:
+    """The value for a direction, between the two nearest of the 16."""
+    at = (dir_from_deg % 360) / 22.5
+    k = int(at) % 16
+    return row[k] + (row[(k + 1) % 16] - row[k]) * (at - int(at))
+
+
+def wave_in_cove(hs_off: float, dir_from_deg: float, wind_ms: float, wind_from_deg: float, exposure8: list[int], shelter_m: float, table: dict | None = None) -> float:
+    """Wave height where people swim, from the model's wave off the coast and the wind over the cove."""
+    if not table:
+        return max(cove_wave(hs_off, dir_from_deg, exposure8, shelter_m), local_wind_sea(wind_ms, wind_from_deg, exposure8))
+    inside = hs_off * from_table(table["share"], dir_from_deg)
+    if shelter_m > SHELTER_FINE_M:  # a coarse model misses the shelter of land outside SWAN's box
+        inside = min(inside, cove_wave(hs_off, dir_from_deg, exposure8, shelter_m))
+    raised = wind_sea_over(wind_ms, from_table(table["fetch"], wind_from_deg))  # the wind raises waves again behind the land: both add up as energy
+    return min(hs_off, math.hypot(inside, raised)) if hs_off > 0 else raised  # but never higher than on the open sea
+
+
+def wind_sea_over(wind_ms: float, fetch_m: float) -> float:
+    """Fetch-limited wind sea (JONSWAP Hs = 0.0016·U·√(F/g)), capped at a fully developed sea (0.21·U²/g)."""
+    return min(0.0016 * wind_ms * math.sqrt(fetch_m / G), 0.21 * wind_ms ** 2 / G) if wind_ms > 0 else 0.0
+
+
 def local_wind_sea(wind_ms: float, wind_from_deg: float, exposure8: list[int], max_fetch_m: float = MAX_FETCH_M) -> float:
-    """Fetch-limited wind sea inside a bay (JONSWAP Hs = 0.0016·U·√(F/g)), capped at a fully developed sea (0.21·U²/g).
+    """The wind sea inside a bay, with the open water straight upwind as its fetch.
 
     Offshore wave models see a closed bay as land; this keeps local chop from a few kilometres of open water.
     """
-    if wind_ms <= 0:
-        return 0.0
     fetch = exposure8[int(round((wind_from_deg % 360) / 45)) % 8] / 100.0 * max_fetch_m
-    return min(0.0016 * wind_ms * math.sqrt(fetch / G), 0.21 * wind_ms ** 2 / G)
+    return wind_sea_over(wind_ms, fetch)
 
 
 def split_swell(hs: float, mwp: float, pp1d: float, wind10: float) -> tuple[float, float]:

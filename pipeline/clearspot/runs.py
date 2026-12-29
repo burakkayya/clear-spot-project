@@ -404,8 +404,8 @@ def run_sea(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, ru
             if seen:
                 rec["clarityMeasuredAt"] = iso(pd.Timestamp(seen["at"]).to_pydatetime().replace(tzinfo=timezone.utc))
             for k in range(len(times)):
-                hs = max(S.cove_wave(hs_off[k], float(mwd[k]), sea["exposure"], S.SHELTER_M if near is None else S.SHELTER_FINE_M),  # the model's wave holds the open sea's wind waves
-                         S.local_wind_sea(float(speed[k]), float(wind_from[k]), sea["exposure"]))
+                hs = S.wave_in_cove(hs_off[k], float(mwd[k]), float(speed[k]), float(wind_from[k]), sea["exposure"], S.SHELTER_M if near is None else S.SHELTER_FINE_M,
+                                    S.cove_tables().get(spot["id"]))
                 swell, wind_sea = S.split_swell(hs, float(period[k]), float(peak[k]), float(speed[k]))
                 back = max(0, k - 24)  # 72 h earlier (or the run start)
                 rain72 = max(0.0, float(tp_t[k] - tp_t[back]) * 1000)
