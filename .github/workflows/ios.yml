@@ -1,0 +1,85 @@
+# Compiles the iPhone app and its widget for the simulator (no Apple account, nothing signed), opens it at İstanbul Yolu station in
+# Ankara and takes screenshots. The weather is the day's real ECMWF forecast: `data` runs our own pipeline on sources that need no key.
+name: iPhone
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/ios.yml', 'app/ios/**', 'app/capacitor.config.ts']
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TILES: t39_32,t40_32
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build pipeline
+      - name: OpenStreetMap around Ankara
+        run: |
+          mkdir -p data/raw/osm data/out/tiles
+          curl -fsSL -o full.osm.pbf https://download.geofabrik.de/europe/turkey-latest.osm.pbf
+          docker run --rm -v "$PWD:/w" -w /w clearspot-pipeline:dev osmium extract -b 31.7,38.9,33.3,41.1 -o data/raw/osm/turkey-latest.osm.pbf full.osm.pbf
+          rm full.osm.pbf
+      - name: Places and forecast
+        run: |
+          cs() { docker compose run --rm -T --no-deps pipeline clearspot "$@" --tiles "$TILES"; }
+          cs static
+          cs terrain
+          cs light || echo "::warning::no city light"
+          cs model
+      - name: Map
+        run: infra/planetiler/build.sh
+      - name: The next five hours
+        run: docker compose run --rm -T --no-deps pipeline clearspot live --tiles "$TILES"
+      - run: sudo chown -R "$USER" data && cat data/out/v1/index.json && du -sh data/out/*
+      - uses: actions/upload-artifact@v4
+        with: { name: data, path: data/out, retention-days: 1 }
+
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: xcodebuild -version
+      - run: npm ci
+        working-directory: app
+      - run: npm run build
+        working-directory: app
+      - run: CS_DEV=1 npx cap sync ios
+        working-directory: app
+      - name: Compile for the simulator
+        working-directory: app/ios/App
+        run: |
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/xcodebuild.log" 2>&1 \
+            || { grep -E "error:" "$RUNNER_TEMP/xcodebuild.log" | sort -u; tail -40 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
+          grep -E "ios/App/(App|SunWidget)/.*warning:|BUILD" "$RUNNER_TEMP/xcodebuild.log" | sort -u
+          APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          ls "$APP" "$APP/PlugIns"
+          tar -czf App.tgz -C "$(dirname "$APP")" App.app
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: app/ios/App/App.tgz, retention-days: 3 }
+
+  screenshots:
+    needs: [data, build]
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: app, path: app }
+      - uses: actions/download-artifact@v4
+        with: { name: data, path: data/out }
+      - run: sudo systemsetup -settimezone Europe/Istanbul || true
+      - run: bash app/ios/shots/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots, path: shots, retention-days: 14 }
