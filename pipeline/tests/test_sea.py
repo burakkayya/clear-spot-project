@@ -3,6 +3,7 @@ import json
 from datetime import datetime, timezone
 
 import numpy as np
+import pytest
 
 from clearspot.export.validate import validate
 from clearspot.publish import LocalPublisher
@@ -21,9 +22,23 @@ def test_wave_classes_and_boundaries():
     assert sea.wave_class(0.8) == "wavy"
 
 
-def test_sheltered_cove_reduces_offshore_wave():
-    exposure = [10, 10, 10, 10, 10, 10, 10, 10]
-    assert abs(sea.cove_wave(2.0, 200.0, exposure) - 0.2) < 1e-9
+def test_only_land_close_by_shelters_a_cove():
+    closed, wide_gulf, open_sea = [1] * 8, [16] * 8, [100] * 8  # 0.5, 8 and 50 km of open water
+    assert sea.cove_wave(2.0, 200.0, closed) == pytest.approx(0.2)
+    assert sea.cove_wave(2.0, 200.0, wide_gulf) == pytest.approx(2.0)  # the model's wave already knows a shore 8 km away
+    assert sea.cove_wave(2.0, 200.0, open_sea) == pytest.approx(2.0)
+
+
+def test_waves_come_in_from_the_sides_too():
+    south_only = [0, 0, 0, 0, 100, 0, 0, 0]
+    assert 0 < sea.cove_wave(1.0, 225.0, south_only) < sea.cove_wave(1.0, 180.0, south_only) < 1
+    assert sea.cove_wave(1.0, 0.0, south_only) == 0
+
+
+def test_model_waves_are_lifted_to_what_satellites_measure():
+    assert sea.offshore_wave(0.4) == pytest.approx(0.54, abs=0.01)  # the model is about 11 cm short around 1 m and below
+    assert sea.offshore_wave(3.0) == pytest.approx(3.0, abs=0.05)
+    assert sea.offshore_wave(0.0) == 0.0  # no sea in the model there
 
 
 def test_swell_and_wind_sea_split():
@@ -47,8 +62,10 @@ def test_run_sea_writes_valid_tile(tmp_path):
     from clearspot.config import CONTRACTS_DIR
     pub = LocalPublisher(tmp_path)
     (tmp_path / "v1/static/t36_27").mkdir(parents=True)
+    spots = json.loads((CONTRACTS_DIR / "fixtures/spots.t36_27.json").read_text(encoding="utf-8"))
+    next(s for s in spots["spots"] if s["id"] == "osm-w2003")["sea"]["exposure"] = [0, 1, 2, 2, 3, 2, 1, 0]  # hills all around, 1.5 km of water
     with gzip.open(tmp_path / "v1/static/t36_27/spots.json.gz", "wt", encoding="utf-8") as f:
-        f.write((CONTRACTS_DIR / "fixtures/spots.t36_27.json").read_text(encoding="utf-8"))
+        json.dump(spots, f)
     from clearspot.runs import run_sea
     run_sea(NOW, ["t36_27"], source=FakeSource(clear=True), run=RUN, publisher=pub)
     with gzip.open(tmp_path / "v1/sea/t36_27.json.gz", "rt", encoding="utf-8") as f:

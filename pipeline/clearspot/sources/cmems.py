@@ -37,6 +37,7 @@ PRODUCTS = (
     Product("cmems_obs-oc_{sea}_bgc-transp_nrt_l4-gapfree-multi-1km_P1D-m", "KD490", 2500, 2500, 2, 6, 4),  # 1 km, no gaps
 )
 SEAS = {"med": (30.0, 46.0, 24.0, 36.5), "blk": (40.0, 48.0, 26.5, 42.0)}
+LOOKS = 5  # the middle one of the last few days says more about tomorrow than the newest alone: haze and foam spoil single pictures
 SCORE = {"TUR": from_turbidity, "KD490": from_kd490}
 
 
@@ -113,17 +114,18 @@ class Marine:
                     log.warning("marine %s: %s", p.name.format(sea=sea), exc)
                     continue
                 lats, lons = box["latitude"].values, box["longitude"].values
+                looks: dict[str, list[tuple[pd.Timestamp, float]]] = {k: [] for k in inside}
                 for day, field in zip(box["time"].values[::-1], box.values[::-1]):  # newest first
                     for k, q in inside.items():
-                        old = best.get(k)
-                        if old and old.source == p.name.format(sea=sea):
-                            continue
-                        v = around(field, lats, lons, *q, p.radius_m, p.min_pixels)
-                        if v is None:
-                            continue
-                        m = Measured(SCORE[p.var](v), pd.Timestamp(day), p.late_days, p.name.format(sea=sea))
-                        if old is None or m.rank(t1) < old.rank(t1):
-                            best[k] = m
+                        if len(looks[k]) < LOOKS and (v := around(field, lats, lons, *q, p.radius_m, p.min_pixels)) is not None:
+                            looks[k].append((pd.Timestamp(day), SCORE[p.var](v)))
+                for k, seen in looks.items():
+                    if not seen:
+                        continue
+                    score = float(np.median([v for _, v in seen])) if len(seen) > 2 else seen[0][1]
+                    m = Measured(score, seen[0][0], p.late_days, p.name.format(sea=sea))
+                    if k not in best or m.rank(t1) < best[k].rank(t1):
+                        best[k] = m
         return best
 
     def turbidity_map(self, day: pd.Timestamp, bounds: tuple[float, float, float, float]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
