@@ -19,21 +19,17 @@ def wave_class(h: float) -> str:
 G = 9.81
 MAX_FETCH_M = 50_000.0  # coast.exposure's 100 %
 SHELTER_M = 5_000.0     # land farther away than this is already in ECMWF's wave model
-SHELTER_FINE_M = 2_000.0  # and in the finer models
+SHELTER_FINE_M = 1_000.0  # and in the finer models
 
 
-def offshore_wave(hs_model: float) -> float:
-    """ECMWF's wave height lifted to what satellites measure: it runs about 11 cm short in the seas around Turkey (tools/check_sea.py)."""
-    return max(hs_model, 0.17 + 0.93 * hs_model) if hs_model > 0 else 0.0
+# Slope and metres that bring each model to what buoys measure (tools/check_sea.py). Satellites are no judge of low waves: they show 30–40 cm on a calm sea.
+LEVEL = {"ecmwf": (0.92, 0.08), "med": (0.89, 0.05), "blk": (0.89, -0.01)}
 
 
-FINE = {"med": (0.92, 0.12), "blk": (0.93, 0.03)}  # slope, metres
-
-
-def offshore_wave_fine(hs_model: float, model: str) -> float:
-    """The same for Copernicus' two finer models (`med`, `blk`), each short on low waves and a little high on big ones."""
-    slope, lift = FINE[model]
-    return lift + slope * hs_model if hs_model > 0 else 0.0
+def offshore_wave(hs_model: float, model: str = "ecmwf") -> float:
+    """A model's wave height off the coast (`ecmwf`, or Copernicus' finer `med` and `blk`), levelled on buoys."""
+    slope, lift = LEVEL[model]
+    return max(0.0, lift + slope * hs_model) if hs_model > 0 else 0.0
 
 
 def cove_wave(hs_off: float, dir_from_deg: float, exposure8: list[int], shelter_m: float = SHELTER_M) -> float:

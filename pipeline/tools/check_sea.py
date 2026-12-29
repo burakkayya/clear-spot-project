@@ -3,12 +3,14 @@
   python tools/check_sea.py runs 2026-03-12 2026-12-22 8 [part of]   wave, wind and rain forecasts of every 8th day (~75 MB each, ~2 min)
   python tools/check_sea.py waves 2026-03-07 2026-12-26              wave heights measured by ten satellites (calibrated 1 Hz product)
   python tools/check_sea.py finer [part of]                          Copernicus' finer wave model at those measurements (~1 min a run)
+  python tools/check_sea.py buoys                                    five Aegean buoys against ten years of that model (~2 min), with their table
   python tools/check_sea.py clarity t36_28 2026-03-12 2026-12-27     turbidity measured in front of a tile's coves on every clear day
   python tools/check_sea.py score                                    the table
 
 Everything lies in data/verify/seafit; files that exist are kept. The 1 km altimeter product is not used: its Sentinel-3 waves are 37 cm too
 high beside the coast, measured against the other satellites and two models. No satellite sees the waves inside a small cove.
-`finer` flatters that model: only its newest forecast can be read, for past days it holds waves corrected afterwards, partly with these satellites.
+`finer` flatters that model: only its newest forecast can be read, for past days it holds waves corrected afterwards, partly with these satellites
+(all but SWOT and Sentinel-6B). Satellites see 30-40 cm on a sea that buoys call calm, so `score` first brings them to the buoys' level (LEVELLED).
 """
 import gzip
 import json
@@ -26,6 +28,8 @@ warnings.filterwarnings("ignore")
 OUT = Path("/data/verify/seafit")
 SATELLITES = ("al", "c2", "cfo", "h2b", "j3", "s3a", "s3b", "s6a", "s6b", "swon")
 CALM_M = 0.5
+BUOYS = ("61277", "ATHOS", "HERAKLION", "LESVO", "MYKON")
+LEVELLED = (0.92, -0.02)  # slope and metres: satellite heights to those of the buoys, by way of the finer model both were compared with
 
 
 def runs(first: str, last: str, every: str = "8", part: str = "0", of: str = "1") -> None:
@@ -107,6 +111,44 @@ def finer(part: str = "0", of: str = "1") -> None:
         print(run, len(o), flush=True)
 
 
+def buoys() -> None:
+    import copernicusmarine as cm
+    import xarray as xr
+
+    from clearspot.scoring import sea as S
+    folder, parts = OUT / "buoys", {}
+    for name in BUOYS:
+        path = OUT / f"buoy-{name}.csv.gz"
+        if not path.exists():
+            cm.get(dataset_id="cmems_obs-ins_med_phybgcwav_mynrt_na_irr", dataset_part="history", regex=f".*MO_TS_MO_{name}.nc", output_directory=str(folder), no_directories=True,
+                   skip_existing=True, disable_progress_bar=True, **_account())
+            d = xr.open_dataset(folder / f"MO_TS_MO_{name}.nc")
+            h, qc = d.VHM0.values, d.VHM0_QC.values
+            k = np.isfinite(h).sum(0).argmax()
+            o = pd.DataFrame({"time": d.TIME.values.astype("datetime64[ns]"), "value": h[:, k], "qc": qc[:, k], "lat": d.LATITUDE.values, "lon": d.LONGITUDE.values})
+            o = o[(o.qc == 1) & (o.value > 0) & o.time.between("2006-01-01", "2022-12-31")].sort_values("time").tail(12_000)
+            la, lo = o.lat.median(), o.lon.median()
+            m = cm.open_dataset(dataset_id="cmems_mod_med_wav_my_4.2km_PT1H-i", service="arco-time-series", variables=["VHM0"], minimum_longitude=lo - 0.07, maximum_longitude=lo + 0.07,
+                                minimum_latitude=la - 0.07, maximum_latitude=la + 0.07, start_datetime=str(o.time.min())[:10], end_datetime=str(o.time.max())[:10], **_account()).VHM0.load()
+            i, j = np.nonzero(np.isfinite(m.values).all(0))
+            near = np.argsort((m.latitude.values[i] - la) ** 2 + ((m.longitude.values[j] - lo) * np.cos(np.radians(la))) ** 2)[:3]
+            top = pd.DataFrame({"time": m.time.values.astype("datetime64[ns]"), "finer": m.values[:, i[near], j[near]].max(1)})
+            pd.merge_asof(o[["time", "value"]], top, on="time", direction="nearest", tolerance=pd.Timedelta("40min")).dropna().to_csv(path, index=False)
+        parts[name] = pd.read_csv(path)
+    for name, d in {"all": pd.concat(parts.values(), ignore_index=True), **parts}.items():
+        said, low = d.finer.map(lambda h: S.offshore_wave(h, "med")), d.value < CALM_M
+        print(f"buoy {name:10s} {len(d):6d} looks, off by {abs(said - d.value).mean() * 100:.0f} cm ({(said - d.value).mean() * 100:+.0f}), word right {_word_right(said, d.value):.3f}, "
+              f"under or over 50 cm right {((said < CALM_M) == low).mean():.3f}; below 50 cm: {low.sum()} looks, word right {_word_right(said[low], d.value[low]):.3f}")
+
+
+def _word_right(forecast, seen) -> float:
+    """How often the measured wave lies within the forecast's word, give or take the 10 cm by which two satellites differ."""
+    from clearspot.scoring import sea as S
+    edges = np.array([0, *(t for t, _ in S.CLASSES), 99])
+    k = np.searchsorted(edges, forecast, side="right") - 1
+    return ((seen >= edges[k] - 0.1) & (seen < edges[k + 1] + 0.1)).mean()
+
+
 def _coves(tile: str) -> list[dict]:
     return [s for s in json.load(gzip.open(f"/data/out/v1/static/{tile}/spots.json.gz"))["spots"] if s.get("sea")]
 
@@ -153,7 +195,7 @@ def _cove(f: dict, exposure) -> float:
     """As run_sea does it."""
     from clearspot.scoring import sea as S
     known = not np.isnan(f.get("finer", np.nan))
-    hs, shelter = (S.offshore_wave_fine(f["finer"], "med"), S.SHELTER_FINE_M) if known else (S.offshore_wave(f["hs"]), S.SHELTER_M)
+    hs, shelter = (S.offshore_wave(f["finer"], "med"), S.SHELTER_FINE_M) if known else (S.offshore_wave(f["hs"]), S.SHELTER_M)
     return max(S.cove_wave(hs, f["from"], exposure, shelter), S.local_wind_sea(f["wind"], f["wind_from"], exposure))
 
 
@@ -172,22 +214,18 @@ def score() -> None:
     df = pd.concat(parts, ignore_index=True)
     df = df[(df.far < 0.6) & df[["hs", "wind", "value"]].notna().all(axis=1)].reset_index(drop=True)
 
-    def word_right(forecast, seen) -> float:
-        """How often the measured wave lies within the forecast's word, give or take the 10 cm by which two satellites differ."""
-        edges = np.array([0, *(t for t, _ in S.CLASSES), 99])
-        k = np.searchsorted(edges, forecast, side="right") - 1
-        return ((seen >= edges[k] - 0.1) & (seen < edges[k + 1] + 0.1)).mean()
+    df["value"] = (LEVELLED[1] + LEVELLED[0] * df.value).clip(lower=0)
 
     def line(name, forecast, seen):
         said = forecast < CALM_M
-        print(f"{name:44s} {len(seen):6d} points, off by {abs(forecast - seen).mean() * 100:3.0f} cm ({(forecast - seen).mean() * 100:+3.0f}), word right {word_right(forecast, seen):.3f}, "
+        print(f"{name:44s} {len(seen):6d} points, off by {abs(forecast - seen).mean() * 100:3.0f} cm ({(forecast - seen).mean() * 100:+3.0f}), word right {_word_right(forecast, seen):.3f}, "
               f"under or over 50 cm right {(said == (seen < CALM_M)).mean():.3f}, always 'over' would be right {(seen >= CALM_M).mean():.3f}")
     coarse = df.hs.map(S.offshore_wave)
     model = np.where((df.latitude > 40.3) & (df.longitude > 27.3), "blk", "med")
-    fixed = pd.Series([c if np.isnan(h) else S.offshore_wave_fine(h, m) for h, m, c in zip(df.finer, model, coarse)])
+    fixed = pd.Series([c if np.isnan(h) else S.offshore_wave(h, m) for h, m, c in zip(df.finer, model, coarse)])
     off_mugla = df.latitude.between(35.9, 37.9) & df.longitude.between(26.5, 30.3)
     black = df.latitude > 40.8
-    line("open sea, ECMWF as it is", df.hs, df.value); line("open sea, ECMWF lifted", coarse, df.value); line("open sea, with the finer model", fixed, df.value)
+    line("open sea, ECMWF as it is", df.hs, df.value); line("open sea, ECMWF levelled", coarse, df.value); line("open sea, with the finer model", fixed, df.value)
     for name, q in {"  Aegean and Mediterranean": ~black, "  Black Sea and Marmara": black, "  May-October": df.run.str[4:6].between("05", "10"), "  Muğla's coast": off_mugla,
                     "  first day": df.lead < 24, "  third day": df.lead >= 48}.items():
         line(name, fixed[q], df.value[q]); line("    ECMWF alone", coarse[q], df.value[q])
@@ -228,4 +266,4 @@ def score() -> None:
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    {"runs": runs, "waves": waves, "finer": finer, "clarity": clarity, "score": score}[sys.argv[1]](*sys.argv[2:])
+    {"runs": runs, "waves": waves, "finer": finer, "buoys": buoys, "clarity": clarity, "score": score}[sys.argv[1]](*sys.argv[2:])

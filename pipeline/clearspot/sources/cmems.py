@@ -171,11 +171,12 @@ class Waves:
             self._seas.append((sea, f["latitude"].values[i], f["longitude"].values[j], f.values[:, i, j]))
 
     def at(self, lat: float, lon: float) -> tuple[str, np.ndarray] | None:
-        """(model, its heights) at the nearest sea point of either model, None where neither knows the water."""
+        """(model, its heights) from the nearer of the two, None where neither knows the water. The highest of the three nearest points: beside
+        land and islands the nearest alone lies too deep in the model's coarse wind shadow (tools/check_sea.py)."""
         best, found = WAVE_REACH, None
         for sea, la, lo, h in self._seas:
             if la.size:
                 d = np.hypot(la - lat, (lo - lon) * np.cos(np.radians(lat)))
                 if d.min() <= best:
-                    best, found = d.min(), (sea, h[:, d.argmin()])
+                    best, found = d.min(), (sea, h[:, np.argsort(d)[:3]].max(axis=1))
         return found

@@ -35,12 +35,6 @@ def test_waves_come_in_from_the_sides_too():
     assert sea.cove_wave(1.0, 0.0, south_only) == 0
 
 
-def test_model_waves_are_lifted_to_what_satellites_measure():
-    assert sea.offshore_wave(0.4) == pytest.approx(0.54, abs=0.01)  # the model is about 11 cm short around 1 m and below
-    assert sea.offshore_wave(3.0) == pytest.approx(3.0, abs=0.05)
-    assert sea.offshore_wave(0.0) == 0.0  # no sea in the model there
-
-
 def test_swell_and_wind_sea_split():
     swell, wind_sea = sea.split_swell(1.0, 8.0, 10.0, 3.0)
     assert 0 < wind_sea < 0.3 and swell > 0.9
@@ -113,10 +107,22 @@ def test_the_finer_waves_answer_only_for_water_they_know():
     assert finer([0.4], broken=("med",)).at(36.60, 29.05) is None and finer([0.4], broken=("med", "blk")).at(36.60, 29.05) is None
 
 
-def test_finer_waves_are_levelled_on_the_satellites():
-    assert sea.offshore_wave_fine(0.0, "med") == 0.0
-    assert 0.35 < sea.offshore_wave_fine(0.35, "blk") < sea.offshore_wave_fine(0.35, "med") < 0.5
-    assert sea.offshore_wave_fine(2.5, "med") < 2.5
+def test_the_finer_waves_look_past_the_shadow_of_the_nearest_point():
+    import xarray as xr
+    from clearspot.sources import cmems
+    la, lo = np.array([36.60, 36.64, 36.68, 36.72]), np.array([29.05])
+    v = np.array([[[0.1], [0.3], [0.2], [0.9]]])
+    w = cmems.Waves(TIMES[:1], lambda name, box: xr.DataArray(v, {"time": TIMES[:1], "latitude": la, "longitude": lo}, ("time", "latitude", "longitude")))
+    assert list(w.at(36.60, 29.05)[1]) == [0.3]  # of the three nearest, not of the whole sea
+
+
+def test_model_waves_are_levelled_on_buoys():
+    assert sea.offshore_wave(0.0) == 0.0  # no sea in the model there
+    assert sea.offshore_wave(0.4) == pytest.approx(0.45, abs=0.01) and sea.offshore_wave(3.0) == pytest.approx(2.84, abs=0.01)
+    # 59,000 looks of five Aegean buoys: a model wave of 25 cm is 28 cm, one of 1.9 m is 1.75 m
+    assert sea.offshore_wave(0.0, "med") == 0.0 and sea.offshore_wave(0.005, "blk") == 0.0
+    assert sea.offshore_wave(0.25, "med") == pytest.approx(0.28, abs=0.02)
+    assert sea.offshore_wave(1.89, "med") == pytest.approx(1.74, abs=0.03)
 
 
 def test_run_sea_prefers_the_finer_waves(tmp_path):
@@ -144,4 +150,4 @@ def test_the_finer_model_already_sees_land_a_few_kilometres_away():
     ring = [6] * 8  # 3 km of water on every side
     assert sea.cove_wave(1.0, 180, ring) == pytest.approx(0.6)
     assert sea.cove_wave(1.0, 180, ring, sea.SHELTER_FINE_M) == pytest.approx(1.0)
-    assert sea.cove_wave(1.0, 180, [1] * 8, sea.SHELTER_FINE_M) == pytest.approx(0.25)  # a cove 500 m wide
+    assert sea.cove_wave(1.0, 180, [1] * 8, sea.SHELTER_FINE_M) == pytest.approx(0.5)  # a cove 500 m wide

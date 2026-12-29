@@ -389,7 +389,7 @@ def run_sea(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, ru
                 continue
             olat, olon = (float(x) for x in offset(spot["lat"], spot["lon"], sea["normalDeg"], 2000.0))
             near = finer.at(olat, olon) if finer else None
-            hs_off = [S.offshore_wave(float(h)) for h in np.nan_to_num(_nearest_valid(series["swh"], olat, olon))] if near is None else [S.offshore_wave_fine(float(h), near[0]) for h in near[1]]
+            hs_off = [S.offshore_wave(float(h)) for h in np.nan_to_num(_nearest_valid(series["swh"], olat, olon))] if near is None else [S.offshore_wave(float(h), near[0]) for h in near[1]]
             period = np.nan_to_num(_nearest_valid(series["mwp"], olat, olon), nan=5.0)
             peak = np.nan_to_num(_nearest_valid(series["pp1d"], olat, olon), nan=6.0)
             mwd = np.degrees(np.arctan2(_nearest_valid(sin_t, olat, olon), _nearest_valid(cos_t, olat, olon))) % 360
