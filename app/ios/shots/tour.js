@@ -25,18 +25,19 @@
     await say(`/shot?name=${name}&note=${encodeURIComponent((document.querySelector('h1')?.textContent ?? '').trim())}`);
   };
   const tap = async (what) => (await until(what))?.click();
-  const PLACE = 'cs-best-card a.place, .alts a';
 
   await log(`round ${round} at ${location.pathname}`);
-  if (round === 2) { // the place opened in the first round
+  if (round === 2) {
     await until('cs-scene .frame.ready', 120000);
     await shot('10-yer-3b', 15000);
+    document.scrollingElement?.scrollTo({ top: 640 });
+    await shot('11-yer-tahmin', 5000);
     await say('/done');
     return;
   }
   // location is allowed beforehand (nobody can tap the system's question), so the app opens at the station
   await until('section.sheet[aria-busy="false"] cs-best-card, section.sheet[aria-busy="false"] .empty', 60000);
-  if (round === 1) { await shot('09-harita', 40000); next(localStorage.getItem('shots.place') ?? '/'); return; }
+  if (round === 1) { await shot('09-harita', 40000); next(`/point?lat=39.97964&lon=32.66277&name=${encodeURIComponent('İstanbul Yolu metrosu')}`); return; }
   let frames = 0;
   const count = () => { frames++; requestAnimationFrame(count); };
   requestAnimationFrame(count);
@@ -51,16 +52,6 @@
     await tap(`cs-mode-switch button.${mode}`);
     await shot(`${k}-${mode}`, 3500);
   }
-  await tap('cs-mode-switch button.sun');
-  await wait(1500);
-  if (!document.querySelector(PLACE)) { await tap('cs-mode-switch button.night'); await wait(1500); } // no sun left today
-  document.querySelector(PLACE)?.click();
-  await wait(1500);
-  localStorage.setItem('shots.place', location.pathname + location.search);
-  await shot('06-yer');
-  document.scrollingElement?.scrollTo({ top: 700 });
-  await shot('07-yer-tahmin', 2000);
-  history.back();
   await tap('a[href="/settings"]');
   await shot('08-ayarlar');
   next('/');
