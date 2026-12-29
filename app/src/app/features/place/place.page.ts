@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, i
 import { seaSummary } from '@clearspot/engine';
 import type { SceneLive } from '../../scene/live-effects';
 import { RouterLink } from '@angular/router';
+import { cloudAt } from '../../core/cloud';
 import { I18nService } from '../../core/i18n.service';
 import { parseStamp } from '../../core/istanbul';
 import { PlaceDataService, type PlaceData } from '../../core/place-data.service';
@@ -91,13 +92,20 @@ export class PlacePage implements OnInit {
   /** The moment picked on the day's arc: moves the sun in the scene and the sky of the whole page. */
   protected readonly moment = signal<Date | null>(null);
   private readonly themes = inject(ThemeService);
+  /** The page was closed, maybe before its forecast arrived. */
+  private left = false;
 
-  constructor() { inject(DestroyRef).onDestroy(() => this.themes.moment.set(null)); }
+  constructor() { inject(DestroyRef).onDestroy(() => { this.left = true; this.themes.moment.set(null); this.themes.cloudThere.set(null); }); }
 
   protected look(at: Date | null): void {
     const t = this.target();
     this.moment.set(at);
-    this.themes.moment.set(at && t ? { at, place: { lat: t.lat, lon: t.lon }, cityMag: this.data()?.cityMag } : null);
+    this.themes.moment.set(at && t ? { at, place: { lat: t.lat, lon: t.lon }, cityMag: this.data()?.cityMag, cloud: this.cloud(t, at) } : null);
+  }
+  /** Cloud over the place then; a clear sky when no forecast reaches that far. */
+  private cloud(t: PlaceTarget, at: Date): number {
+    const d = this.data();
+    return (d && cloudAt(d, t.lat, t.lon, at)) ?? 0;
   }
   /** Forecast values at the point right now, for the scene's animated layers. */
   protected readonly sceneLive = computed<SceneLive | null>(() => {
@@ -137,6 +145,8 @@ export class PlacePage implements OnInit {
     const at = parseStamp(this.at());
     if (at && at.getTime() > Date.now() - LATE_MS) { this.day.set(at); this.invited.set(this.meet() === '1'); this.look(at); }
     this.data.set(await this.places.load(t.lat, t.lon, t.spot?.id));
-    if (this.moment()) this.look(this.moment()); // the sky again, now with the city's light
+    if (this.left) return;
+    this.themes.cloudThere.set(this.cloud(t, new Date()));
+    if (this.moment()) this.look(this.moment()); // the sky again, now with the clouds and the city's light
   }
 }

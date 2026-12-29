@@ -8,6 +8,7 @@ import { DataService } from '../../core/data.service';
 import { I18nService } from '../../core/i18n.service';
 import { LocationService } from '../../core/location.service';
 import { RecoService } from '../../core/reco.service';
+import { cloudCover } from '../../core/cloud';
 import { eventName, eventWhen, nearEvent } from '../../core/sky-events';
 import { TodayService } from '../../core/today.service';
 import { ThemeService } from '../../core/theme.service';
@@ -86,7 +87,7 @@ export class HomePage implements OnInit {
   constructor() {
     // the sky over the interface carries the real cloud cover and city light at the user's place
     const themes = inject(ThemeService);
-    effect(() => { const w = this.reco.here(); themes.cloud.set(!w ? 0 : w.precip !== 'none' || w.sky === 'cloudy' ? 1 : w.sky === 'partly' ? 0.4 : 0); });
+    effect(() => { const w = this.reco.here(); themes.cloud.set(w ? cloudCover(w) : 0); });
     effect(() => themes.light.set(this.reco.light()));
   }
 
