@@ -33,7 +33,12 @@ finish() {
 trap finish EXIT
 sleep 1
 xcrun simctl launch "$PHONE" app.clearspot -AppleLanguages "(tr-TR)" -AppleLocale tr_TR
-for _ in $(seq 1 300); do [ -f shots/done ] && break; sleep 1; done
+for _ in $(seq 1 240); do
+  [ -f shots/done ] && break
+  xcrun simctl spawn "$PHONE" launchctl list | grep -q app.clearspot || { echo "the app closed by itself"; break; }
+  sleep 1
+done
 xcrun simctl io "$PHONE" screenshot shots/99-last.png
 ls -la shots
+xcrun simctl spawn "$PHONE" log show --last 5m --predicate 'process == "App" AND eventMessage CONTAINS "Terminating app"' --style compact | cut -c1-300
 [ -f shots/done ] || { echo "the tour did not finish"; exit 1; }

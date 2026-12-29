@@ -20,23 +20,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose build pipeline
+      - run: echo "month=$(date +%Y%m)" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4  # places, terrain, city light and the map change once a month
+        id: places
+        with:
+          path: |
+            data/out/tiles
+            data/out/v1/static
+            data/out/v1/light
+            data/out/v1/index.json
+          key: places-${{ env.month }}-${{ hashFiles('pipeline/clearspot/candidates/**', 'pipeline/clearspot/terrain/**', 'pipeline/clearspot/export/static.py', 'infra/planetiler/build.sh') }}
       - name: OpenStreetMap around Ankara
+        if: steps.places.outputs.cache-hit != 'true'
         run: |
           mkdir -p data/raw/osm data/out/tiles
           curl -fsSL -o full.osm.pbf https://download.geofabrik.de/europe/turkey-latest.osm.pbf
           docker run --rm -v "$PWD:/w" -w /w clearspot-pipeline:dev osmium extract -b 31.7,38.9,33.3,41.1 -o data/raw/osm/turkey-latest.osm.pbf full.osm.pbf
           rm full.osm.pbf
-      - name: Places and forecast
+      - name: Places and map
+        if: steps.places.outputs.cache-hit != 'true'
         run: |
           cs() { docker compose run --rm -T --no-deps pipeline clearspot "$@" --tiles "$TILES"; }
           cs static
           cs terrain
           cs light || echo "::warning::no city light"
-          cs model
-      - name: Map
-        run: bash infra/planetiler/build.sh
-      - name: The next five hours
-        run: docker compose run --rm -T --no-deps pipeline clearspot live --tiles "$TILES"
+          bash infra/planetiler/build.sh
+      - name: Forecast
+        run: for c in model live; do docker compose run --rm -T --no-deps pipeline clearspot $c --tiles "$TILES"; done
       - run: sudo chown -R "$USER" data && cat data/out/v1/index.json && du -sh data/out/*
       - uses: actions/upload-artifact@v4
         with: { name: data, path: data/out, retention-days: 1 }
