@@ -25,7 +25,7 @@ from .scoring.precip import rate_and_type
 from .scoring.regrid import to_grid, to_times
 from .scoring import sunmodel
 from .scoring.sunprob import sun_probability, sun_share
-from .sources import ecmwf
+from .sources import cmems, ecmwf
 from .sun.clearsky import dni_clear_grid, linke_for
 from .sun.geometry import solar_position_fast
 from .tiles import grid_coords
@@ -308,7 +308,7 @@ class SeaClarity:
     MAX_GAP = 25.0  # a bright sand bed under shallow clear water looks like mud at 20 m; then the coarser product is right
 
     def __init__(self, settings: Settings, folder: Path | None = None, marine=None, space=None):
-        from .sources import cmems, sentinel2
+        from .sources import sentinel2
         both = settings.has_cdse and settings.has_cmems
         self.layers = {"cmems": "ok" if settings.has_cmems else "disabled", "s2": "ok" if both else "disabled"}
         self.folder = folder or RAW_DIR / "clarity"
@@ -352,7 +352,8 @@ class SeaClarity:
 
 def run_sea(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, run: datetime | None = None,
             publisher: Publisher | None = None, settings: Settings | None = None,
-            clear: SeaClarity | None = None) -> dict[str, str]:
+            clear: SeaClarity | None = None, fine: Callable[[pd.DatetimeIndex], cmems.Waves] | None = None) -> dict[str, str]:
+    """`fine` reads the finer wave forecast; where it is missing or does not know the water, ECMWF's waves stand."""
     from .export.sea import build_sea_tile
     from .scoring import sea as S
     from .terrain.dem import offset
@@ -375,6 +376,7 @@ def run_sea(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, ru
     issued = iso(now)
     done: dict[str, str] = {}
     clear = clear or SeaClarity(settings)
+    finer = fine(times) if fine else None
     for tid in tiles:
         static = publisher.get_json(f"v1/static/{tid}/spots.json.gz")
         if not static:
@@ -386,7 +388,8 @@ def run_sea(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, ru
             if not sea:
                 continue
             olat, olon = (float(x) for x in offset(spot["lat"], spot["lon"], sea["normalDeg"], 2000.0))
-            hs_off = np.nan_to_num(_nearest_valid(series["swh"], olat, olon))
+            near = finer.at(olat, olon) if finer else None
+            hs_off = [S.offshore_wave(float(h)) for h in np.nan_to_num(_nearest_valid(series["swh"], olat, olon))] if near is None else [S.offshore_wave(float(h), near[0]) for h in near[1]]
             period = np.nan_to_num(_nearest_valid(series["mwp"], olat, olon), nan=5.0)
             peak = np.nan_to_num(_nearest_valid(series["pp1d"], olat, olon), nan=6.0)
             mwd = np.degrees(np.arctan2(_nearest_valid(sin_t, olat, olon), _nearest_valid(cos_t, olat, olon))) % 360
@@ -401,8 +404,8 @@ def run_sea(now: datetime, tiles: list[str], *, source: Source = ecmwf.fetch, ru
             if seen:
                 rec["clarityMeasuredAt"] = iso(pd.Timestamp(seen["at"]).to_pydatetime().replace(tzinfo=timezone.utc))
             for k in range(len(times)):
-                hs = math.hypot(S.cove_wave(float(hs_off[k]), float(mwd[k]), sea["exposure"]),
-                                S.local_wind_sea(float(speed[k]), float(wind_from[k]), sea["exposure"]))
+                hs = S.wave_in_cove(hs_off[k], float(mwd[k]), float(speed[k]), float(wind_from[k]), sea["exposure"], S.SHELTER_M if near is None else S.SHELTER_FINE_M,
+                                    S.cove_tables().get(spot["id"]))
                 swell, wind_sea = S.split_swell(hs, float(period[k]), float(peak[k]), float(speed[k]))
                 back = max(0, k - 24)  # 72 h earlier (or the run start)
                 rain72 = max(0.0, float(tp_t[k] - tp_t[back]) * 1000)

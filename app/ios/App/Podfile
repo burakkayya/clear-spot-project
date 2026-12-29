@@ -19,6 +19,16 @@ def capacitor_pods
   pod 'CapacitorShare', :path => '../../node_modules/@capacitor/share'
 end
 
+# The background runner asks iOS for location updates while the app is closed. We never want those (no "location" in UIBackgroundModes),
+# and iOS ends an app that asks without the right: every start crashed. Runs with each `cap sync ios`.
+def no_background_location
+  file = File.expand_path('../../node_modules/@capacitor/background-runner/ios/Plugin/CapacitorAPI/Geolocation.swift', __dir__)
+  code = File.read(file)
+  File.write(file, code.sub('allowsBackgroundLocationUpdates = true', 'allowsBackgroundLocationUpdates = false'))
+  raise 'background-runner changed: check its background location again' unless File.read(file).include?('allowsBackgroundLocationUpdates = false')
+end
+no_background_location
+
 target 'App' do
   capacitor_pods
   # Add your Pods here

@@ -1,0 +1,7 @@
+<!doctype html><title>empty</title><p>empty
+<script>
+let frames = 0;
+const count = () => { frames++; requestAnimationFrame(count); };
+requestAnimationFrame(count);
+setTimeout(() => fetch(`/log?m=${encodeURIComponent(`empty page: ${frames} frames in 5 s`)}`, { method: 'POST' }), 5000);
+</script>

@@ -25,7 +25,7 @@ include = ["clearspot*"]
 
 [tool.setuptools.package-data]
 "clearspot.picture" = ["fonts/*"]
-"clearspot.scoring" = ["*.npz"]
+"clearspot.scoring" = ["*.npz", "*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
