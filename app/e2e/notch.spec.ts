@@ -18,11 +18,13 @@ for (const path of ['/place/osm-n1002', '/settings', '/sources', '/legal/terms',
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.waitForTimeout(1500);
     const strip = () => page.screenshot({ clip: { x: 0, y: 0, width: 402, height: 60 } });
-    const before = await strip();
     for (const top of [260, 420, 600]) {
-      await page.evaluate((y) => scrollTo(0, y), top);
-      await page.waitForTimeout(250);
-      expect((await strip()).equals(before), `scrolled ${top}`).toBe(true);
+      await expect.poll(async () => { // the sky itself may still be settling: compare with the same moment at the top
+        await page.evaluate((y) => scrollTo(0, y), top);
+        const scrolled = await strip();
+        await page.evaluate(() => scrollTo(0, 0));
+        return scrolled.equals(await strip());
+      }, `scrolled ${top}`).toBe(true);
     }
   });
 }
