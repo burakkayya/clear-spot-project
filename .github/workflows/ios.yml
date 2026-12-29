@@ -80,7 +80,13 @@ jobs:
 
   screenshots:
     needs: [data, build]
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, ios: 18 }
+          - { os: macos-26, ios: 26 }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -90,7 +96,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: data, path: data/out }
       - run: sudo systemsetup -settimezone Europe/Istanbul || true
-      - run: bash app/ios/shots/run.sh
+      - run: bash app/ios/shots/run.sh ${{ matrix.ios }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: screenshots, path: shots, retention-days: 14 }
+        with: { name: 'screenshots-${{ matrix.ios }}', path: shots, retention-days: 14 }

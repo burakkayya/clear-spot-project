@@ -49,6 +49,7 @@
   const { paddingTop, paddingBottom } = getComputedStyle(ruler);
   await log(`frames in 5 s: ${frames}, page ${innerWidth}x${innerHeight}, safe area ${paddingTop} ${paddingBottom}, search bar at ${document.querySelector('.top')?.getBoundingClientRect().top}`);
   await shot('02-gunes');
+  if (frames < 3) { await say('/stuck'); return; }
   for (const [k, mode] of [['03', 'shade'], ['04', 'wind'], ['05', 'night']]) {
     await tap(`cs-mode-switch button.${mode}`);
     await shot(`${k}-${mode}`, 3500);

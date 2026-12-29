@@ -13,8 +13,8 @@ codesign --force --sign - --entitlements app/ios/App/App/App.entitlements "$APP"
 
 PHONE=$(xcrun simctl list devices available -j | python3 -c "
 import json, re, sys
-found = [(int(m[1]), d['udid']) for r in json.load(sys.stdin)['devices'].values() for d in r if (m := re.fullmatch(r'iPhone (\d+) Pro', d['name']))]
-print(max(found)[1])")
+found = [(r, int(m[1]), d['udid']) for r, ds in json.load(sys.stdin)['devices'].items() if '.iOS-${1:-}' in r for d in ds if (m := re.fullmatch(r'iPhone (\d+) Pro', d['name']))]
+print(max(found)[2])")
 xcrun simctl list devices | grep "$PHONE"
 xcrun simctl boot "$PHONE"
 xcrun simctl bootstatus "$PHONE" -b
@@ -33,11 +33,16 @@ finish() {
 }
 trap finish EXIT
 sleep 1
+# does this simulator draw at all? the same frame count on an empty page in Safari
+cp app/ios/shots/empty.html data/out/empty.html
+xcrun simctl openurl "$PHONE" http://localhost:8787/empty.html && sleep 25
+xcrun simctl terminate "$PHONE" com.apple.mobilesafari || true
 xcrun simctl launch "$PHONE" app.clearspot -AppleLanguages "(tr-TR)" -AppleLocale tr_TR
 gone=0
 END=$(($(date +%s) + 540))
 while [ "$(date +%s)" -lt "$END" ]; do
   [ -f shots/done ] && break
+  [ -f shots/stuck ] && { echo "the phone draws nothing after its first picture"; break; }
   if xcrun simctl spawn "$PHONE" launchctl list 2>/dev/null | grep -q app.clearspot; then gone=0; else gone=$((gone + 1)); fi
   [ "$gone" -ge 5 ] && { echo "the app closed by itself"; break; }
   sleep 3

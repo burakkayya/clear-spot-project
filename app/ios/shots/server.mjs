@@ -18,12 +18,13 @@ createServer((req, res) => {
     return none(res);
   }
   if (url.pathname === '/log') { console.log('app:', url.searchParams.get('m')); return none(res); }
+  if (url.pathname === '/stuck') { writeFileSync(join(shots, 'stuck'), ''); return none(res); }
   if (url.pathname === '/done') { writeFileSync(join(shots, 'done'), ''); return none(res); }
   const file = join(root, normalize(url.pathname));
   let size;
   try { size = statSync(file).size; } catch { console.log('404', url.pathname); return none(res, 404); }
   const m = /bytes=(\d+)-(\d*)/.exec(req.headers.range ?? '');
   const from = m ? Number(m[1]) : 0, to = m?.[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
-  res.writeHead(m ? 206 : 200, { ...open, 'accept-ranges': 'bytes', 'content-length': to - from + 1, ...(m && { 'content-range': `bytes ${from}-${to}/${size}` }) });
+  res.writeHead(m ? 206 : 200, { ...open, ...(file.endsWith('.html') && { 'content-type': 'text/html' }), 'accept-ranges': 'bytes', 'content-length': to - from + 1, ...(m && { 'content-range': `bytes ${from}-${to}/${size}` }) });
   createReadStream(file, { start: from, end: to }).pipe(res);
 }).listen(8787);
