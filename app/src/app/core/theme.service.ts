@@ -22,15 +22,17 @@ export class ThemeService {
   private readonly here = signal<Place>(ANKARA);
   /** Cloud cover 0–1 over the user, from the forecast. */
   readonly cloud = signal(0);
+  /** Cloud cover 0–1 over the place whose page is open; null elsewhere. */
+  readonly cloudThere = signal<number | null>(null);
   /** City light around the user, once loaded: a bright town keeps only a few stars. */
   readonly light = signal<TiledField | null>(null);
   /** A moment (and place) being looked at instead of now: dragging the day, scrolling the site. */
-  readonly moment = signal<{ at: Date; place: Place; ownSun?: boolean; cityMag?: number | null } | null>(null);
+  readonly moment = signal<{ at: Date; place: Place; ownSun?: boolean; cityMag?: number | null; cloud?: number } | null>(null);
   readonly elevation = computed(() => { const m = this.moment(), p = m?.place ?? this.here(); return sunPosition(m?.at ?? this.now(), p.lat, p.lon).elevation; });
   readonly theme = computed<Theme>(() => (this.elevation() > HORIZON ? 'light' : 'dark'));
   readonly sky = computed(() => {
     const m = this.moment(), l = this.light(), p = m?.place ?? this.here();
-    return skyFor(this.elevation(), m ? 0 : this.cloud(), starShare(m?.at ?? this.now(), p, m ? m.cityMag : l && cityMagAt(l, p.lat, p.lon)));
+    return skyFor(this.elevation(), m ? (m.cloud ?? 0) : (this.cloudThere() ?? this.cloud()), starShare(m?.at ?? this.now(), p, m ? m.cityMag : l && cityMagAt(l, p.lat, p.lon)));
   });
 
   constructor() {

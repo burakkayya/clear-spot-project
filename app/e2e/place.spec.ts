@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { serveFixtures } from './fixtures';
+import { LIVE_PATHS, liveWith, serveFixtures } from './fixtures';
 
 test.use({ geolocation: { latitude: 39.93, longitude: 32.85 }, permissions: ['geolocation'], locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date('2026-12-14T09:20:00Z')); await serveFixtures(page); });
@@ -70,3 +70,16 @@ test('a place tells how many stars its own sky can show', async ({ page }) => {
   await page.goto('/place/osm-n1002');
   await expect(page.getByTestId('night-sky')).toContainText(/Bulutsuz, aysız bir gecede yaklaşık \d+ yıldız/);
 });
+
+for (const [how, url] of [['opened straight from a link', '/place/osm-n1002'], ['shown at the hour in a link', '/place/osm-n1002?at=2026-12-14T14:00']] as const) {
+  test(`the sky over a place ${how} is as cloudy as its forecast`, async ({ page }) => {
+    const top = async (sun: number) => {
+      await serveFixtures(page, { [LIVE_PATHS.a]: liveWith('live.t39_32.json', { sun }), [LIVE_PATHS.b]: liveWith('live.t39_33.json', { sun }) });
+      await page.goto(url);
+      await expect(page.getByTestId('timeline').getByRole('listitem')).toHaveCount(20);
+      return page.evaluate(() => document.documentElement.style.getPropertyValue('--sky-1'));
+    };
+    const clear = await top(100), overcast = await top(0);
+    expect(overcast).not.toBe(clear);
+  });
+}
