@@ -35,11 +35,12 @@ trap finish EXIT
 sleep 1
 xcrun simctl launch "$PHONE" app.clearspot -AppleLanguages "(tr-TR)" -AppleLocale tr_TR
 gone=0
-for _ in $(seq 1 300); do
+END=$(($(date +%s) + 540))
+while [ "$(date +%s)" -lt "$END" ]; do
   [ -f shots/done ] && break
   if xcrun simctl spawn "$PHONE" launchctl list 2>/dev/null | grep -q app.clearspot; then gone=0; else gone=$((gone + 1)); fi
   [ "$gone" -ge 5 ] && { echo "the app closed by itself"; break; }
-  sleep 1
+  sleep 3
 done
 xcrun simctl io "$PHONE" screenshot shots/99-last.png
 ls -la shots

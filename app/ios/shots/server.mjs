@@ -14,7 +14,7 @@ createServer((req, res) => {
   if (url.pathname === '/shot') {
     const name = url.searchParams.get('name').replace(/[^\w-]/g, '');
     console.log('shot', name, '|', url.searchParams.get('note') ?? '');
-    try { execFileSync('xcrun', ['simctl', 'io', phone, 'screenshot', join(shots, `${name}.png`)], { stdio: 'pipe' }); } catch (e) { console.log(String(e.stderr)); }
+    try { execFileSync('xcrun', ['simctl', 'io', phone, 'screenshot', join(shots, `${name}.png`)], { stdio: 'pipe', timeout: 30_000 }); } catch (e) { console.log('photo failed', String(e.stderr || e.message)); }
     return none(res);
   }
   if (url.pathname === '/log') { console.log('app:', url.searchParams.get('m')); return none(res); }
