@@ -34,7 +34,7 @@ jobs:
           cs light || echo "::warning::no city light"
           cs model
       - name: Map
-        run: infra/planetiler/build.sh
+        run: bash infra/planetiler/build.sh
       - name: The next five hours
         run: docker compose run --rm -T --no-deps pipeline clearspot live --tiles "$TILES"
       - run: sudo chown -R "$USER" data && cat data/out/v1/index.json && du -sh data/out/*
