@@ -12,7 +12,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         BackgroundRunnerPlugin.registerBackgroundTask()
         BackgroundRunnerPlugin.handleApplicationDidFinishLaunching(launchOptions: launchOptions)
         // the background check writes the widget's text into the app's own defaults; the widget reads the app group
-        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { _ in AppDelegate.passToWidget() }
+        // Not `queue: .main`: the writer would wait for the main thread while it holds the script engine's lock, which the main thread may be waiting for. The app froze at start.
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: nil) { _ in DispatchQueue.main.async { AppDelegate.passToWidget() } }
         AppDelegate.passToWidget()
         return true
     }

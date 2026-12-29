@@ -46,7 +46,10 @@ jobs:
           cs light || echo "::warning::no city light"
           bash infra/planetiler/build.sh
       - name: Forecast
-        run: for c in model live; do docker compose run --rm -T --no-deps pipeline clearspot $c --tiles "$TILES"; done
+        run: |
+          for c in model live; do  # the weather model's server turns requests away when it is busy
+            for wait in 90 180 0; do docker compose run --rm -T --no-deps pipeline clearspot $c --tiles "$TILES" && break; [ $wait = 0 ] && exit 1; sleep $wait; done
+          done
       - run: sudo chown -R "$USER" data && cat data/out/v1/index.json && du -sh data/out/*
       - uses: actions/upload-artifact@v4
         with: { name: data, path: data/out, retention-days: 1 }

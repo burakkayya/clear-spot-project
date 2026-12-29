@@ -1,13 +1,10 @@
 // Added to the app only for the screenshot run (run.sh): taps through the screens like a person and asks for a photo of each.
 (async () => {
-  // GitHub's Macs have no graphics card, so WebGL takes the whole phone down with it: first every screen without it, then the map, then 3D.
+  // GitHub's Macs draw WebGL slowly: first every screen without it, then the map, then 3D.
   const round = Number(localStorage.getItem('shots.round') ?? 0);
   if (round === 0) {
     const get = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : get.call(this, kind, ...rest); };
-  } else {
-    Object.defineProperty(window, 'devicePixelRatio', { get: () => 1 });
-    localStorage.setItem('cs.quality', 'low');
   }
   const next = (path) => { localStorage.setItem('shots.round', String(round + 1)); location.href = path; };
   const say = (path) => fetch(`http://localhost:8787${path}`, { method: 'POST' }).catch(() => undefined);

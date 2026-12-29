@@ -37,7 +37,6 @@ sleep 1
 cp app/ios/shots/empty.html data/out/empty.html
 xcrun simctl openurl "$PHONE" http://localhost:8787/empty.html && sleep 25
 xcrun simctl terminate "$PHONE" com.apple.mobilesafari || true
-if [ -f app/ios/shots/parts.sh ]; then . app/ios/shots/parts.sh; exit 0; fi
 xcrun simctl launch "$PHONE" app.clearspot -AppleLanguages "(tr-TR)" -AppleLocale tr_TR
 gone=0
 END=$(($(date +%s) + 540))
