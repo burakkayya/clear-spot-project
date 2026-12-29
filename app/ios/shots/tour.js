@@ -54,5 +54,7 @@
   }
   await tap('a[href="/settings"]');
   await shot('08-ayarlar');
+  document.scrollingElement?.scrollTo({ top: 250 });
+  await shot('08-ayarlar-kaymis', 1500);
   next('/');
 })();

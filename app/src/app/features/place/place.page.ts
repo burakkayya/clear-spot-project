@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, OnInit, signal, viewChild } from '@angular/core';
 import { seaSummary } from '@clearspot/engine';
 import type { SceneLive } from '../../scene/live-effects';
 import { RouterLink } from '@angular/router';
@@ -21,13 +21,15 @@ const LATE_MS = 90 * 60_000;
   selector: 'cs-place',
   imports: [RouterLink, IconComponent, PlaceViewComponent, FooterNoteComponent, SceneComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:scroll)': 'scrolled()' },
   template: `
     <main class="place">
-      <a class="back" routerLink="/" [attr.aria-label]="i18n.t('nav.back')"><cs-icon name="back" /></a>
+      <div class="lid" [class.on]="deep()" aria-hidden="true"><div class="sky"></div></div>
+      <a class="back" #back routerLink="/" [attr.aria-label]="i18n.t('nav.back')"><cs-icon name="back" /></a>
       <div class="stage">
         @if (target(); as t) { @if (data()) { <cs-scene [center]="{ lat: t.lat, lon: t.lon }" [live]="sceneLive()" [now]="moment() ?? opened" /> } }
       </div>
-      <div class="body">
+      <div class="body" #body>
         @if (target(); as t) {
           @if (data(); as d) { <cs-place-view [target]="t" [data]="d" [moment]="moment()" (momentChange)="look($event)" [day]="day()" [meet]="invited()" [scene]="scene()" /> }
           @else { <h1 class="name">{{ t.name }}</h1> }
@@ -42,13 +44,17 @@ const LATE_MS = 90 * 60_000;
   styles: `
     .place { position: relative; min-height: 100dvh; }
     .back { position: fixed; z-index: 5; top: calc(env(safe-area-inset-top) + 14px); inset-inline-start: 14px; }
-    .stage { height: 52dvh; min-height: 330px; }
+    /* once the text has scrolled up to the back button, the sky reaches down behind the button */
+    .lid { --edge: calc(env(safe-area-inset-top) + 66px); --fade: 14px; opacity: 0; transition: opacity 160ms; }
+    .lid.on { opacity: 1; }
+    .stage { height: 48dvh; min-height: 330px; }
     .stage cs-scene { height: 100%; }
     .body { padding: 0 24px calc(env(safe-area-inset-bottom) + 24px); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cs-gap-4); justify-items: stretch; }
     .name { font-size: var(--cs-t-2xl); }
     @media (min-width: 900px) {
       .place { display: grid; grid-template-columns: minmax(400px, 500px) minmax(0, 1fr); }
       .back { top: 28px; inset-inline-start: 40px; }
+      .lid { --edge: 80px; inset-inline: 0 auto; width: 500px; } /* the text's column only, not the scene beside it */
       .body { grid-column: 1; grid-row: 1; padding: 112px 24px 40px 44px; align-content: start; }
       :host-context([dir='rtl']) .body { padding: 112px 44px 40px 24px; }
       .stage { grid-column: 2; grid-row: 1; position: sticky; top: 0; height: 100dvh; }
@@ -68,6 +74,13 @@ export class PlacePage implements OnInit {
   readonly at = input<string>();
   readonly meet = input<string>();
   protected readonly scene = viewChild(SceneComponent);
+  private readonly back = viewChild.required<ElementRef<HTMLElement>>('back');
+  private readonly body = viewChild.required<ElementRef<HTMLElement>>('body');
+  protected readonly deep = signal(false);
+  protected scrolled(): void {
+    const first = this.body().nativeElement.firstElementChild;
+    this.deep.set(!!first && first.getBoundingClientRect().top < this.back().nativeElement.getBoundingClientRect().bottom);
+  }
   /** The day the arc shows: today, or the day of the link. */
   protected readonly day = signal<Date | null>(null);
   protected readonly invited = signal(false);
