@@ -18,7 +18,8 @@ def wave_class(h: float) -> str:
 
 G = 9.81
 MAX_FETCH_M = 50_000.0  # coast.exposure's 100 %
-SHELTER_M = 5_000.0     # land farther away than this is already in the wave model
+SHELTER_M = 5_000.0     # land farther away than this is already in ECMWF's wave model
+SHELTER_FINE_M = 2_000.0  # and in the finer models
 
 
 def offshore_wave(hs_model: float) -> float:
@@ -26,10 +27,19 @@ def offshore_wave(hs_model: float) -> float:
     return max(hs_model, 0.17 + 0.93 * hs_model) if hs_model > 0 else 0.0
 
 
-def cove_wave(hs_off: float, dir_from_deg: float, exposure8: list[int]) -> float:
+FINE = {"med": (0.92, 0.12), "blk": (0.93, 0.03)}  # slope, metres
+
+
+def offshore_wave_fine(hs_model: float, model: str) -> float:
+    """The same for Copernicus' two finer models (`med`, `blk`), each short on low waves and a little high on big ones."""
+    slope, lift = FINE[model]
+    return lift + slope * hs_model if hs_model > 0 else 0.0
+
+
+def cove_wave(hs_off: float, dir_from_deg: float, exposure8: list[int], shelter_m: float = SHELTER_M) -> float:
     """Offshore Hs let in by the cove: land close by shelters it, and waves also come in from up to 90° beside their main direction."""
     beside = [max(0.0, math.cos(math.radians(dir_from_deg - 45 * k))) ** 2 for k in range(8)]
-    let_in = [min(1.0, e / 100.0 * MAX_FETCH_M / SHELTER_M) for e in exposure8]
+    let_in = [min(1.0, e / 100.0 * MAX_FETCH_M / shelter_m) for e in exposure8]
     return hs_off * sum(b * o for b, o in zip(beside, let_in)) / sum(beside)
 
 

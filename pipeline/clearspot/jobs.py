@@ -81,9 +81,11 @@ def light(args, now: datetime) -> None:
 
 def sea(args, now: datetime) -> None:
     from .cli import resolve_tiles
+    from .config import Settings
     from .runs import run_sea
+    from .sources import cmems
 
-    print(run_sea(now, resolve_tiles(args.tiles)))
+    print(run_sea(now, resolve_tiles(args.tiles), fine=cmems.Waves if Settings.from_env().has_cmems else None))
 
 
 def clarity(args, now: datetime) -> None:

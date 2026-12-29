@@ -2,11 +2,13 @@
 
   python tools/check_sea.py runs 2026-03-12 2026-12-22 8 [part of]   wave, wind and rain forecasts of every 8th day (~75 MB each, ~2 min)
   python tools/check_sea.py waves 2026-03-07 2026-12-26              wave heights measured by ten satellites (calibrated 1 Hz product)
+  python tools/check_sea.py finer [part of]                          Copernicus' finer wave model at those measurements (~1 min a run)
   python tools/check_sea.py clarity t36_28 2026-03-12 2026-12-27     turbidity measured in front of a tile's coves on every clear day
   python tools/check_sea.py score                                    the table
 
 Everything lies in data/verify/seafit; files that exist are kept. The 1 km altimeter product is not used: its Sentinel-3 waves are 37 cm too
 high beside the coast, measured against the other satellites and two models. No satellite sees the waves inside a small cove.
+`finer` flatters that model: only its newest forecast can be read, for past days it holds waves corrected afterwards, partly with these satellites.
 """
 import gzip
 import json
@@ -68,6 +70,43 @@ def waves(first: str, last: str) -> None:
             pd.concat(parts).to_csv(OUT / "hz1" / f"{sat}.csv.gz", index=False)
 
 
+def _measured() -> pd.DataFrame:
+    """Every satellite wave height with the middle one of five neighbours (~35 km): single looks scatter."""
+    parts = []
+    for f in sorted((OUT / "hz1").glob("*.csv.gz")):
+        d = pd.read_csv(f)
+        d = d[(d.variable == "VAVH") & (d.value_qc == 0)][["time", "latitude", "longitude", "value"]]
+        d["time"] = pd.to_datetime(d.time).dt.tz_localize(None)
+        d = d.sort_values("time").reset_index(drop=True)
+        d["value"] = d.groupby((d.time.diff() > pd.Timedelta(seconds=3)).cumsum()).value.rolling(5, center=True, min_periods=3).median().values
+        parts.append(d.dropna())
+    return pd.concat(parts, ignore_index=True)
+
+
+def _after(sat: pd.DataFrame, run: str) -> pd.DataFrame:
+    t0 = pd.Timestamp(run)
+    o = sat[(sat.time >= t0) & (sat.time <= t0 + pd.Timedelta(hours=72))].reset_index(drop=True)
+    return o.assign(run=run, lead=(o.time - t0) / pd.Timedelta(hours=1))
+
+
+def finer(part: str = "0", of: str = "1") -> None:
+    from clearspot.sources import cmems
+    sat = _measured()
+    for run in sorted(f.stem for f in OUT.glob("20*.npz"))[int(part)::int(of)]:
+        path = OUT / f"finer-{run}.csv.gz"
+        if path.exists():
+            continue
+        steps = np.arange(0, 73, 3)
+        w = cmems.Waves(pd.Timestamp(run) + pd.to_timedelta(steps, "h"))
+        if len(w._seas) < len(cmems.WAVES):
+            print(run, "incomplete, run again", flush=True)
+            continue
+        o = _after(sat, run)
+        at = [w.at(a, b) for a, b in zip(o.latitude, o.longitude)]
+        o.assign(finer=[np.nan if h is None else np.interp(t, steps, h[1]) for h, t in zip(at, o.lead)]).to_csv(path, index=False)
+        print(run, len(o), flush=True)
+
+
 def _coves(tile: str) -> list[dict]:
     return [s for s in json.load(gzip.open(f"/data/out/v1/static/{tile}/spots.json.gz"))["spots"] if s.get("sea")]
 
@@ -110,10 +149,12 @@ def _at(z, lat, lon, hours):
                          "wind_from": np.degrees(np.arctan2(-u, -v)) % 360, "rain": met(z["tp"]) * 1000, "far": far})
 
 
-def _cove(f, exposure) -> float:
+def _cove(f: dict, exposure) -> float:
     """As run_sea does it."""
     from clearspot.scoring import sea as S
-    return max(S.cove_wave(S.offshore_wave(f["hs"]), f["from"], exposure), S.local_wind_sea(f["wind"], f["wind_from"], exposure))
+    known = not np.isnan(f.get("finer", np.nan))
+    hs, shelter = (S.offshore_wave_fine(f["finer"], "med"), S.SHELTER_FINE_M) if known else (S.offshore_wave(f["hs"]), S.SHELTER_M)
+    return max(S.cove_wave(hs, f["from"], exposure, shelter), S.local_wind_sea(f["wind"], f["wind_from"], exposure))
 
 
 def score() -> None:
@@ -123,25 +164,33 @@ def score() -> None:
     from clearspot.terrain.dem import Sampler, offset
 
     forecasts = {f.stem: np.load(f) for f in sorted(OUT.glob("20*.npz"))}
-    sat = pd.concat([pd.read_csv(f) for f in (OUT / "hz1").glob("*.csv.gz")])
-    sat = sat[(sat.variable == "VAVH") & (sat.value_qc == 0)]
-    sat["time"] = pd.to_datetime(sat.time).dt.tz_localize(None)
-    parts = []
+    sat, parts = _measured(), []
     for run, z in forecasts.items():
-        t0 = pd.Timestamp(run)
-        o = sat[(sat.time >= t0) & (sat.time <= t0 + pd.Timedelta(hours=72))].reset_index(drop=True)
-        parts.append(pd.concat([o[["latitude", "longitude", "value"]], _at(z, o.latitude, o.longitude, ((o.time - t0) / pd.Timedelta(hours=1)).to_numpy())], axis=1).assign(run=run))
+        path = OUT / f"finer-{run}.csv.gz"
+        o = pd.read_csv(path, parse_dates=["time"], dtype={"run": str}) if path.exists() else _after(sat, run).assign(finer=np.nan)
+        parts.append(pd.concat([o, _at(z, o.latitude, o.longitude, o.lead.to_numpy())], axis=1))
     df = pd.concat(parts, ignore_index=True)
-    df = df[df.far < 0.6].dropna()
+    df = df[(df.far < 0.6) & df[["hs", "wind", "value"]].notna().all(axis=1)].reset_index(drop=True)
+
+    def word_right(forecast, seen) -> float:
+        """How often the measured wave lies within the forecast's word, give or take the 10 cm by which two satellites differ."""
+        edges = np.array([0, *(t for t, _ in S.CLASSES), 99])
+        k = np.searchsorted(edges, forecast, side="right") - 1
+        return ((seen >= edges[k] - 0.1) & (seen < edges[k + 1] + 0.1)).mean()
 
     def line(name, forecast, seen):
         said = forecast < CALM_M
-        print(f"{name:44s} {len(seen):6d} points, off by {abs(forecast - seen).mean() * 100:3.0f} cm ({(forecast - seen).mean() * 100:+3.0f}), under or over 50 cm right "
-              f"{(said == (seen < CALM_M)).mean():.3f}, said calm and was {(seen < CALM_M)[said].mean():.2f}, always 'wavy' would be right {(seen >= CALM_M).mean():.3f}")
-    fixed = df.hs.map(S.offshore_wave)
-    line("open sea, the model as it is", df.hs, df.value); line("open sea, lifted", fixed, df.value)
-    for name, q in {"  May-October": df.run.str[4:6].between("05", "10"), "  Muğla's coast": df.latitude.between(35.9, 37.9) & df.longitude.between(26.5, 30.3)}.items():
-        line(name, fixed[q], df.value[q])
+        print(f"{name:44s} {len(seen):6d} points, off by {abs(forecast - seen).mean() * 100:3.0f} cm ({(forecast - seen).mean() * 100:+3.0f}), word right {word_right(forecast, seen):.3f}, "
+              f"under or over 50 cm right {(said == (seen < CALM_M)).mean():.3f}, always 'over' would be right {(seen >= CALM_M).mean():.3f}")
+    coarse = df.hs.map(S.offshore_wave)
+    model = np.where((df.latitude > 40.3) & (df.longitude > 27.3), "blk", "med")
+    fixed = pd.Series([c if np.isnan(h) else S.offshore_wave_fine(h, m) for h, m, c in zip(df.finer, model, coarse)])
+    off_mugla = df.latitude.between(35.9, 37.9) & df.longitude.between(26.5, 30.3)
+    black = df.latitude > 40.8
+    line("open sea, ECMWF as it is", df.hs, df.value); line("open sea, ECMWF lifted", coarse, df.value); line("open sea, with the finer model", fixed, df.value)
+    for name, q in {"  Aegean and Mediterranean": ~black, "  Black Sea and Marmara": black, "  May-October": df.run.str[4:6].between("05", "10"), "  Muğla's coast": off_mugla,
+                    "  first day": df.lead < 24, "  third day": df.lead >= 48}.items():
+        line(name, fixed[q], df.value[q]); line("    ECMWF alone", coarse[q], df.value[q])
     m = df[df.latitude.between(36.05, 37.9) & df.longitude.between(26.6, 30.3)]
     land = Sampler([p for p in Path("/data/raw/dem").glob("N3[5-8]E0*.tif") if int(p.stem[-3:]) <= 30]).land
     m = m[~land(m.latitude.values, m.longitude.values)]
@@ -179,4 +228,4 @@ def score() -> None:
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    {"runs": runs, "waves": waves, "clarity": clarity, "score": score}[sys.argv[1]](*sys.argv[2:])
+    {"runs": runs, "waves": waves, "finer": finer, "clarity": clarity, "score": score}[sys.argv[1]](*sys.argv[2:])

@@ -84,3 +84,64 @@ def test_sheltered_bay_still_gets_local_wind_chop():
     assert local_wind_sea(10.0, 0.0, bay) == 0.0       # offshore wind: flat
     assert local_wind_sea(0.0, 180.0, bay) == 0.0
     assert local_wind_sea(25.0, 180.0, [100] * 8) <= 0.21 * 25 ** 2 / 9.81  # never beyond a fully developed sea
+
+
+def finer(heights, broken=()):
+    """A fine model with one bay (36.60 N, 29.05 E) of these heights and land everywhere else."""
+    import numpy as np
+    import xarray as xr
+    from clearspot.sources import cmems
+
+    def open_(name, box):
+        if any(b in name for b in broken):
+            raise OSError("gone")
+        la, lo = np.array([36.60, 36.64]), np.array([29.05, 29.09])
+        v = np.full((len(heights), 2, 2), np.nan)
+        v[:, 0, 0] = heights if "med" in name else np.nan
+        return xr.DataArray(v, {"time": TIMES[:len(heights)], "latitude": la, "longitude": lo}, ("time", "latitude", "longitude"))
+    return cmems.Waves(TIMES[:len(heights)], open_)
+
+
+TIMES = __import__("pandas").date_range("2026-12-14T09:00", periods=25, freq="3h")
+
+
+def test_the_finer_waves_answer_only_for_water_they_know():
+    w = finer([0.4, 0.8])
+    model, heights = w.at(36.59, 29.05)
+    assert model == "med" and list(heights) == [0.4, 0.8]
+    assert w.at(36.60, 29.20) is None
+    assert finer([0.4], broken=("med",)).at(36.60, 29.05) is None and finer([0.4], broken=("med", "blk")).at(36.60, 29.05) is None
+
+
+def test_finer_waves_are_levelled_on_the_satellites():
+    assert sea.offshore_wave_fine(0.0, "med") == 0.0
+    assert 0.35 < sea.offshore_wave_fine(0.35, "blk") < sea.offshore_wave_fine(0.35, "med") < 0.5
+    assert sea.offshore_wave_fine(2.5, "med") < 2.5
+
+
+def test_run_sea_prefers_the_finer_waves(tmp_path):
+    import numpy as np
+    from clearspot.config import CONTRACTS_DIR
+    from clearspot.runs import run_sea
+
+    class Everywhere:
+        def __init__(self, h): self.h = h
+        def at(self, lat, lon): return None if self.h is None else ("med", np.full(25, self.h))
+
+    def heights(h):
+        pub = LocalPublisher(tmp_path)
+        (tmp_path / "v1/static/t36_27").mkdir(parents=True, exist_ok=True)
+        with gzip.open(tmp_path / "v1/static/t36_27/spots.json.gz", "wt", encoding="utf-8") as f:
+            f.write((CONTRACTS_DIR / "fixtures/spots.t36_27.json").read_text(encoding="utf-8"))
+        run_sea(NOW, ["t36_27"], source=FakeSource(clear=True), run=RUN, publisher=pub, fine=None if h == "none" else lambda times: Everywhere(h))
+        with gzip.open(tmp_path / "v1/sea/t36_27.json.gz", "rt", encoding="utf-8") as f:
+            return json.load(f)["spots"]["osm-w2002"]["hs"]
+    assert min(heights(3.0)) > max(heights("none"))
+    assert heights(None) == heights("none")  # water the finer model does not know keeps ECMWF's waves
+
+
+def test_the_finer_model_already_sees_land_a_few_kilometres_away():
+    ring = [6] * 8  # 3 km of water on every side
+    assert sea.cove_wave(1.0, 180, ring) == pytest.approx(0.6)
+    assert sea.cove_wave(1.0, 180, ring, sea.SHELTER_FINE_M) == pytest.approx(1.0)
+    assert sea.cove_wave(1.0, 180, [1] * 8, sea.SHELTER_FINE_M) == pytest.approx(0.25)  # a cove 500 m wide
