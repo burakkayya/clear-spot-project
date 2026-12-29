@@ -8,7 +8,7 @@
   python tools/check_sea.py score                                    the table
 
 Everything lies in data/verify/seafit; files that exist are kept. The 1 km altimeter product is not used: its Sentinel-3 waves are 37 cm too
-high beside the coast, measured against the other satellites and two models. No satellite sees the waves inside a small cove.
+high beside the coast, measured against the other satellites and two models. Waves inside coves: check_shore.py.
 `finer` flatters that model: only its newest forecast can be read, for past days it holds waves corrected afterwards, partly with these satellites
 (all but SWOT and Sentinel-6B). Satellites see 30-40 cm on a sea that buoys call calm, so `score` first brings them to the buoys' level (LEVELLED).
 """
