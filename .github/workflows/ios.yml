@@ -84,6 +84,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ github.ref_name }}' }  # a rerun of this job alone takes the newest tour with the same app
       - uses: actions/download-artifact@v4
         with: { name: app, path: app }
       - uses: actions/download-artifact@v4

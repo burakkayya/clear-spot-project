@@ -1,5 +1,10 @@
 // Added to the app only for the screenshot run (run.sh): taps through the screens like a person and asks for a photo of each.
 (async () => {
+  const plain = localStorage.getItem('shots.plain') === '1'; // second round: without WebGL
+  if (plain) {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : get.call(this, kind, ...rest); };
+  }
   const say = (path) => fetch(`http://localhost:8787${path}`, { method: 'POST' }).catch(() => undefined);
   const log = (m) => say(`/log?m=${encodeURIComponent(m)}`);
   addEventListener('error', (e) => log(`error ${e.message}`));
@@ -20,11 +25,16 @@
   const tap = async (what) => (await until(what))?.click();
   const PLACE = 'cs-best-card a.place, .alts a';
 
-  await until('cs-start h1');
-  await shot('01-ilk-acilis');
-  await tap('cs-start .more .btn');
+  // location is allowed beforehand (nobody can tap the system's question), so the app opens at the station
   await until('section.sheet[aria-busy="false"] cs-best-card, section.sheet[aria-busy="false"] .empty');
-  await shot('02-gunes', 7000);
+  let frames = 0;
+  const count = () => { frames++; requestAnimationFrame(count); };
+  requestAnimationFrame(count);
+  await wait(5000);
+  const gl = document.createElement('canvas').getContext('webgl2');
+  await log(`frames in 5 s: ${frames}, page ${document.visibilityState} ${innerWidth}x${innerHeight}, webgl ${gl?.getParameter(gl.VERSION)}, body ${getComputedStyle(document.body).backgroundColor}, saved ${plain}`);
+  if (!plain) { await shot('00-webgl', 5000); localStorage.setItem('shots.plain', '1'); location.reload(); return; }
+  await shot('02-gunes');
   for (const [k, mode] of [['03', 'shade'], ['04', 'wind'], ['05', 'night']]) {
     await tap(`cs-mode-switch button.${mode}`);
     await shot(`${k}-${mode}`, 3500);

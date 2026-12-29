@@ -18,6 +18,7 @@ print(max(found)[1])")
 xcrun simctl list devices | grep "$PHONE"
 xcrun simctl boot "$PHONE"
 xcrun simctl bootstatus "$PHONE" -b
+open -a Simulator --args -CurrentDeviceUDID "$PHONE" || true
 xcrun simctl location "$PHONE" set 39.97964,32.66277   # İstanbul Yolu station, Ankara
 xcrun simctl install "$PHONE" "$APP"
 xcrun simctl privacy "$PHONE" grant location app.clearspot
@@ -33,9 +34,11 @@ finish() {
 trap finish EXIT
 sleep 1
 xcrun simctl launch "$PHONE" app.clearspot -AppleLanguages "(tr-TR)" -AppleLocale tr_TR
-for _ in $(seq 1 240); do
+gone=0
+for _ in $(seq 1 300); do
   [ -f shots/done ] && break
-  xcrun simctl spawn "$PHONE" launchctl list | grep -q app.clearspot || { echo "the app closed by itself"; break; }
+  if xcrun simctl spawn "$PHONE" launchctl list 2>/dev/null | grep -q app.clearspot; then gone=0; else gone=$((gone + 1)); fi
+  [ "$gone" -ge 5 ] && { echo "the app closed by itself"; break; }
   sleep 1
 done
 xcrun simctl io "$PHONE" screenshot shots/99-last.png
