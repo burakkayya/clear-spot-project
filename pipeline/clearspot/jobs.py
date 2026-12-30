@@ -11,6 +11,28 @@ def _todo(name: str):
 
 
 
+def heights(args, now: datetime) -> None:
+    """Monthly, before the map tiles are built: heights for buildings OpenStreetMap has none for, measured from their shadows."""
+    import logging
+    import tempfile
+    from pathlib import Path
+
+    from .buildings.heights import measure, save, write
+    from .candidates.osm_extract import clip, prefilter
+    from .cli import resolve_tiles
+    from .config import RAW_DIR
+    from .tiles import tile_bounds
+
+    osm = RAW_DIR / "osm" / "turkey-latest.osm.pbf"
+    layer = prefilter(osm, RAW_DIR / "osm" / "layers")["buildings"]
+    found: dict[str, float] = {}
+    for tid in resolve_tiles(args.tiles):
+        with tempfile.TemporaryDirectory() as tmp:
+            found |= measure(clip(layer, tile_bounds(tid), Path(tmp) / "b.osm.pbf"), now)
+        save(RAW_DIR / "osm" / "heights.json", found)
+        logging.getLogger("clearspot.heights").info("%s: %d heights so far", tid, len(found))
+    write(found, layer, [osm, layer])  # the layer last, so it stays newer than the file it came from
+
 
 def static(args, now: datetime) -> None:
     """Monthly: candidates, horizon, shelter, access and sea attributes per tile."""
