@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 import osmium
 import pytest
@@ -69,9 +71,11 @@ def osm(path):
 
 def test_heights_go_into_the_osm_file_and_mapped_floors_stay(tmp_path):
     src = osm(tmp_path / "b.osm")
+    os.utime(src, (1000, 1000))
     items = {f.key: f for f in heights.footprints(src)}
     assert not items["w7"].known and items["w8"].known and items["w8"].floors == 4
     heights.write({"w7": 61.5}, src, [src])
+    assert src.stat().st_mtime == 1000  # or every layer would be cut again
     tags = {o.id: dict(o.tags) for o in osmium.FileProcessor(str(src), osmium.osm.WAY)}
     assert tags[7] == {"building": "apartments", "height": "61.5", "height:source": "shadow"}
     assert tags[8] == {"building": "yes", "building:levels": "4"}
@@ -81,3 +85,20 @@ def test_heights_go_into_the_osm_file_and_mapped_floors_stay(tmp_path):
 def test_measures_only_where_there_are_enough_buildings(tmp_path, monkeypatch):
     monkeypatch.setattr(shadows, "fetch", lambda *a: pytest.fail("no pictures needed for a lone building"))
     assert heights.measure(osm(tmp_path / "b.osm"), None) == {}
+
+
+def test_a_second_run_measures_again_and_takes_back_what_it_no_longer_believes(tmp_path):
+    src = osm(tmp_path / "b.osm")
+    heights.write({"w7": 61.5}, src, [src])
+    assert not {f.key: f for f in heights.footprints(src)}["w7"].known
+    heights.write({}, src, [src])
+    assert {o.id: dict(o.tags) for o in osmium.FileProcessor(str(src), osmium.osm.WAY)}[7] == {"building": "apartments"}
+
+
+def test_no_tower_without_shade_behind_it_and_no_ten_floor_school():
+    x = np.zeros((3, len(shadows.FEATURES) + len(heights.KINDS)))
+    x[1:, shadows.FEATURES.index("height_0.45")] = 40
+    x[2, len(shadows.FEATURES) + heights.KINDS.index("school")] = 1
+    said = heights.sensible(x, np.array([10.0, 10.0, 10.0]))
+    assert np.isnan(said[0]) and said[1] == 10 and said[2] == heights.SCHOOL_FLOORS
+    assert heights.sensible(x[:1], np.array([4.0]))[0] == 4

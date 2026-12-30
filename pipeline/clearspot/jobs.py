@@ -17,7 +17,7 @@ def heights(args, now: datetime) -> None:
     import tempfile
     from pathlib import Path
 
-    from .buildings.heights import measure, save, write
+    from .buildings.heights import TILES, measure, save, write
     from .candidates.osm_extract import clip, prefilter
     from .cli import resolve_tiles
     from .config import RAW_DIR
@@ -26,12 +26,12 @@ def heights(args, now: datetime) -> None:
     osm = RAW_DIR / "osm" / "turkey-latest.osm.pbf"
     layer = prefilter(osm, RAW_DIR / "osm" / "layers")["buildings"]
     found: dict[str, float] = {}
-    for tid in resolve_tiles(args.tiles):
+    for tid in [t for t in resolve_tiles(args.tiles) if t in TILES]:
         with tempfile.TemporaryDirectory() as tmp:
             found |= measure(clip(layer, tile_bounds(tid), Path(tmp) / "b.osm.pbf"), now)
         save(RAW_DIR / "osm" / "heights.json", found)
         logging.getLogger("clearspot.heights").info("%s: %d heights so far", tid, len(found))
-    write(found, layer, [osm, layer])  # the layer last, so it stays newer than the file it came from
+    write(found, layer, [osm, layer])
 
 
 def static(args, now: datetime) -> None:

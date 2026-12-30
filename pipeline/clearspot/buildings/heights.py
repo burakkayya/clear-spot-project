@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import json
 import logging
+import shutil
 import subprocess
 from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
 from functools import lru_cache
@@ -30,6 +32,10 @@ MIN_AREA_M2 = 100.0  # smaller than a pixel: a shed or a kiosk
 CHUNK = 0.1          # degrees read at once
 MIN_BUILDINGS = 40   # per chunk worth the pictures
 MARGIN = 0.004       # shadows and neighbours just outside a chunk
+TILES = ("t39_32", "t40_32")  # where it was taught and scored. On Muğla's two-floor houses it is worse than no measuring at all
+UNSEEN_FLOORS = 6    # taller than this without any shade behind it: a guess, not a measurement
+SCHOOL_FLOORS = 5
+MARK = "height:source"
 
 
 @dataclass
@@ -58,7 +64,8 @@ def footprints(path: Path | str) -> list[Footprint]:
         except Exception:
             continue
         floors = _number(o.tags.get("building:levels"))
-        known = floors is not None or _number(o.tags.get("height")) is not None or _number(o.tags.get("building:height")) is not None
+        ours = o.tags.get(MARK) == "shadow"  # from an earlier run: measure again
+        known = floors is not None or not ours and ( _number(o.tags.get("height")) is not None or _number(o.tags.get("building:height")) is not None)
         out.append(Footprint(f"{'w' if o.from_way() else 'r'}{o.orig_id()}", o.tags.get("building"), geom, floors, known))
     return out
 
@@ -109,20 +116,38 @@ def floors(x: np.ndarray, model: dict | None = None) -> np.ndarray:
     return np.exp(total)
 
 
-def measure(buildings: Path | str, now: datetime) -> dict[str, float]:
+def sensible(x: np.ndarray, said: np.ndarray) -> np.ndarray:
+    """What the model said, NaN where the pictures do not bear it out."""
+    seen = np.nanmax(np.nan_to_num(x[:, [shadows.FEATURES.index(f"height_{c}") for c in shadows.CUTS]]), axis=1) > 0
+    school = x[:, len(shadows.FEATURES) + KINDS.index("school")] > 0
+    out = np.where(school, np.minimum(said, SCHOOL_FLOORS), said)
+    return np.where(~seen & (out > UNSEEN_FLOORS), np.nan, out)
+
+
+def _chunk(job) -> dict[str, float] | None:
+    box, items, now = job
+    looks = shadows.fetch(box, now)
+    if looks is None:
+        return None
+    found, x = table(items, list(range(len(items))), looks, lambda f: not f.known)
+    said = sensible(x, floors(x)) if found else []
+    return {items[k].key: round(float(v) * FLOOR_M + ROOF_M, 1) for k, v in zip(found, said) if np.isfinite(v)}
+
+
+def measure(buildings: Path | str, now: datetime, workers: int = 3) -> dict[str, float]:
     """OSM key → height (m) for the buildings of an OSM file that have none."""
     items, out = footprints(buildings), {}
-    for box, ks in chunks(items).items():
-        if sum(not items[k].known and items[k].kind in MEASURED_KINDS for k in ks) < MIN_BUILDINGS:
-            continue
-        looks = shadows.fetch(box, now)
-        if looks is None:
-            log.warning("%s: no clear low-sun pictures, heights stay unknown", box)
-            continue
-        found, x = table(items, ks, looks, lambda f: not f.known)
-        if found:
-            out |= {items[k].key: round(float(v) * FLOOR_M + ROOF_M, 1) for k, v in zip(found, floors(x))}
-        log.info("%.1f, %.1f: %d heights", box[1] + MARGIN, box[0] + MARGIN, len(found))
+    jobs = [(box, [items[k] for k in ks], now) for box, ks in chunks(items).items()
+            if sum(not items[k].known and items[k].kind in MEASURED_KINDS for k in ks) >= MIN_BUILDINGS]
+    if not jobs:
+        return out
+    with ProcessPoolExecutor(workers) as pool:
+        for (box, *_), got in zip(jobs, pool.map(_chunk, jobs)):
+            if got is None:
+                log.warning("%s: no clear low-sun pictures, heights stay unknown", box)
+                continue
+            out |= got
+            log.info("%.1f, %.1f: %d heights", box[1] + MARGIN, box[0] + MARGIN, len(got))
     return out
 
 
@@ -133,11 +158,15 @@ def write(heights: dict[str, float], buildings: Path, targets: list[Path]) -> No
     with osmium.SimpleWriter(str(change)) as w:
         for o in osmium.FileProcessor(str(buildings), osmium.osm.WAY | osmium.osm.RELATION):
             h = heights.get(f"{'w' if o.is_way() else 'r'}{o.id}")
-            if h is not None:
-                w.add(o.replace(tags={**dict(o.tags), "height": str(h), "height:source": "shadow"}))
+            ours = o.tags.get(MARK) == "shadow"
+            if h is None and not ours:
+                continue
+            tags = {k: v for k, v in dict(o.tags).items() if not (ours and k in ("height", MARK))}
+            w.add(o.replace(tags=tags if h is None else {**tags, "height": str(h), MARK: "shadow"}))
     for t in targets:
         part = t.with_name("part-" + t.name)
         subprocess.run(["osmium", "apply-changes", str(t), str(change), "-o", str(part), "--overwrite"], check=True, capture_output=True)
+        shutil.copystat(t, part)  # same age as before: the other layers cut from it are still good
         part.replace(t)
 
 
