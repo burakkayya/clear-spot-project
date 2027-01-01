@@ -19,6 +19,7 @@ docker compose --profile pipeline up -d pipeline   # long-running scheduler (liv
 | `model` | tomorrow blocks + 15-day ensemble | each ECMWF run |
 | `sea` | 72 h cove waves, clarity, foam | each ECMWF run |
 | `clarity` | sea clarity measured in front of every cove: Copernicus Marine, then Sentinel-2 at 20 m → `data/raw/clarity/` (read by `sea`) | daily, beside the live loop |
+| `heights` | heights of Ankara's buildings from their shadows, written into the OSM file (before the map tiles and `static`) | monthly, by `monthly-host.sh` |
 | `static` | candidate places, horizon, wind shelter, sea attributes | monthly |
 | `light` | city light: night-sky brightness from VIIRS night lights (64 MB download, once a year; all of Turkey in half a minute) | monthly |
 | `travel` | OSRM travel tables (needs `osrm`) | monthly |
@@ -46,7 +47,13 @@ Right at the beach (`pipeline/tools/check_shore.py`; the laser needs a free NASA
 - The laser scatters too much to count right words one by one. Worked back from its scatter, the word is right in about 73–86 % of cases (the old rule 64–72 %, always saying "calm" 28 %), and in 92–98 % give or take 10 cm, where always saying "calm" would reach 91–93 %. An estimate, not a count; do not quote it as measured.
 - *Clarity*: Sentinel-2 at 10 m, 36 clear days from May to October 2026. The water 50–100 m off the beach gets the same word as that 150–250 m off in 95 % of 2,334 looks (69 coves) and as that 350–450 m off in 89 % of 1,113 (33 coves); the satellite's own noise alone would give 96 and 93 %. So the figure measured further out holds to about 50 m. Not seen: murk a cove always has (it looks like a bright sand bed), the first metres where people stir up sand, and cloudy or rough days.
 
-Map tiles: `infra/planetiler/build.sh` (Turkey, ~20 min, 6 GB RAM).
+Building heights (`clearspot/buildings/`, Ankara tiles only): OpenStreetMap has no height for most buildings, and the map tiles then say 5 m, so towers stood in the 3D scene as low boxes. `heights` reads low-sun Sentinel-2 pictures from an open archive (no account, about 5 MB kept per 0.1° square in `data/raw/shadows/`), measures how long the shade behind a building is, and writes `height` with `height:source=shadow` into the OSM file. Heights mapped by people are never touched.
+- Scored on 5,861 Ankara buildings with mapped floors, each 2 km square left out of the training it is scored on (`tools/fit_heights.py`): off by 2 floors at 8–19 floors and by 5 at 20 and more, where it tends to be too low; within 30 % for 67 % of all buildings. The published 3D-GloBFP heights say 42 m for towers of 81 m.
+- Not used on Muğla: at 211 Bodrum houses it is off by 6.9 m, the 5 m of the map tiles by 2.5 m.
+- A building nobody has drawn stays missing. Microsoft's and Overture's extra outlines around İstanbul Yolu metro were mostly car parks and old sheds, so they are not used. The cure is to draw the building in OpenStreetMap; the next monthly run picks it up.
+- The changed OSM data falls under the ODbL: whoever asks gets `data/raw/osm/heights.json`.
+
+Map tiles: `infra/planetiler/build.sh` (Turkey, ~20 min, 6 GB RAM; with 4 GB and `--threads=5 --storage=mmap` 15 min).
 
 The scheduler runs the monthly jobs (`light`, `static`, `travel`, `climate`, `terrain`) in a side thread so live updates keep their 10-minute rhythm, retries a failed `sea` run on the next loop, and prunes the ECMWF GRIB cache (48 h) and the forecast archive (365 days) every night. Nightly `verify` pools the last 7 verified days per tile (`data/verify/daily.json`) and adds the anonymous feedback counts to `metrics.json`.
 
@@ -57,7 +64,7 @@ Host cron (outside the pipeline container):
 | When | Script | What |
 |---|---|---|
 | daily 01:30 UTC | `scripts/rebuild-site.sh` | re-prerender city/cove/climate pages, then upload `app/dist/app/browser` |
-| 1st of month 02:00 UTC | `scripts/monthly-host.sh` | fresh Geofabrik Turkey extract → map tiles, OSRM, Photon (before the monthly pipeline jobs) |
+| 1st of month 02:00 UTC | `scripts/monthly-host.sh` | fresh Geofabrik Turkey extract → building heights → map tiles, OSRM, Photon (before the monthly pipeline jobs) |
 
 ## Tests
 

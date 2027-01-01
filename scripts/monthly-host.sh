@@ -6,7 +6,8 @@ cd "$(dirname "$0")/.."
 mkdir -p data/raw/osm
 curl -fsSL -o data/raw/osm/turkey-latest.osm.pbf.part https://download.geofabrik.de/europe/turkey-latest.osm.pbf
 mv data/raw/osm/turkey-latest.osm.pbf.part data/raw/osm/turkey-latest.osm.pbf
-rm -rf data/raw/osm/layers   # prefilter cache for the static job
+rm -rf data/raw/osm/layers   # per-layer cache of the heights and static jobs
+docker compose run --rm pipeline clearspot heights --tiles pilot   # heights of buildings from their shadows, before the map is drawn
 infra/planetiler/build.sh
 infra/osrm/prepare.sh && docker compose --profile routing restart osrm
 infra/photon/prepare.sh && docker compose --profile search restart photon
